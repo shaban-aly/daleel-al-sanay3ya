@@ -100,7 +100,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">
         <Input
           label="اسم المهنة"
-          placeholder="مثال: سباكة وصحي، كهربائي منازل..."
+          placeholder="مثال: سباكة وصحي، كهربائي منازل…"
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -124,7 +124,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
           <label className="block text-sm font-semibold text-foreground">
             أيقونة المهنة
           </label>
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1 max-h-40 overflow-y-auto p-1 border border-border rounded-xl bg-elevated">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 max-h-40 overflow-y-auto overscroll-contain p-1 border border-border rounded-xl bg-elevated">
             {COMMON_TRADE_ICONS.map((item) => {
               const Icon = item.icon;
               const isSelected = icon === item.id;
@@ -133,7 +133,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => setIcon(item.id)}
-                  className={`flex items-center gap-2 p-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer text-right ${
+                  className={`min-h-10 flex items-center gap-2 p-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
                     isSelected
                       ? "bg-accent text-on-accent border-accent"
                       : "bg-card text-foreground border-border hover:bg-popover"
@@ -177,7 +177,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
             type="submit"
             variant="primary"
             isLoading={isPending}
-            loadingText="جاري الحفظ..."
+            loadingText="جاري الحفظ…"
           >
             {category ? "حفظ التعديلات" : "إضافة المهنة"}
           </Button>

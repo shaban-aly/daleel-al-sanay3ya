@@ -32,7 +32,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const resolvedInputMode = inputMode || (isTel ? "tel" : undefined);
 
     return (
-      <div className="w-full space-y-1.5 text-right">
+      <div className="w-full space-y-1.5 text-start">
         {label && (
           <label
             htmlFor={inputId}
@@ -73,6 +73,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {error && (
           <p
             id={`${inputId}-error`}
+            role="alert"
             className="text-xs font-semibold text-danger leading-relaxed"
           >
             {error}

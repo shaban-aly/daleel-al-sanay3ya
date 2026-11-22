@@ -91,7 +91,7 @@ export const AreaFormModal: React.FC<AreaFormModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">
         <Input
           label="اسم المنطقة"
-          placeholder="مثال: مدينة نصر، المعادي، الشيخ زايد..."
+          placeholder="مثال: مدينة نصر، المعادي، الشيخ زايد…"
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -133,7 +133,7 @@ export const AreaFormModal: React.FC<AreaFormModalProps> = ({
             type="submit"
             variant="primary"
             isLoading={isPending}
-            loadingText="جاري الحفظ..."
+            loadingText="جاري الحفظ…"
           >
             {area ? "حفظ التعديلات" : "إضافة المنطقة"}
           </Button>

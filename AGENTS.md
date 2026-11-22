@@ -10,6 +10,10 @@
 - `docs/SCHEMA.sql` — الجداول، الـ View (`public_technicians`)، دوال الـ RPC، وسياسات RLS و Storage.
 - `docs/DESIGN.md` — متغيرات الثيم (`globals.css`)، ربط Tailwind v4، خط `Cairo`، وقواعد RTL والموبايل.
 - `design_draft.md` و `concepts_brief.md` — التصميم التقني المعتمد وخطة المهام المرحلية.
+- **أولوية المراجع عند التعارض (Conflict Precedence):** عند استخدام أي مهارة تصميم خارجية (مثل `impeccable` أو `web-design-guidelines`)، تكون الأولوية العليا دائماً لـ `AGENTS.md` و `docs/DESIGN.md` في:
+  1. الـ Semantic Tokens من `globals.css` فقط (ممنوع الألوان الخام وممنوع `dark:` اليدوي، والاستثناء الوحيد المعتمد هو `bg-black/60` و `bg-black/75` للـ Backdrop).
+  2. اللغة العربية وخط `Cairo` واتجاه `RTL`: ممنوع `tracking-wider`/`tracking-widest` على النصوص العربية، استخدام الخصائص المنطقية فقط (`ps/pe/ms/me/start/end/text-start`)، وعرض الأرقام والهواتف والتواريخ بـ `dir="ltr" tabular-nums`.
+  3. البنية المعمارية: صقل بصري فقط (ممنوع لمس `queries.ts` أو `actions.ts` أو `proxy.ts`)، كل المكونات داخل `components/`، وبحد أقصى 300 سطر لكل ملف.
 
 ---
 

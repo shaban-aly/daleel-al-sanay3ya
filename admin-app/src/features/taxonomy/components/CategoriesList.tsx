@@ -63,14 +63,14 @@ export const CategoriesList: React.FC<CategoriesListProps> = ({
   return (
     <div className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-right text-sm border-collapse min-w-[680px]">
+        <table className="w-full text-start text-sm border-collapse min-w-[680px]">
           <thead>
             <tr className="border-b border-border bg-elevated text-muted-foreground text-xs font-bold">
-              <th className="py-3.5 px-4">المهنة</th>
-              <th className="py-3.5 px-4">الرابط اللطيف (Slug)</th>
-              <th className="py-3.5 px-4 text-center">الترتيب</th>
-              <th className="py-3.5 px-4 text-center">الحالة</th>
-              <th className="py-3.5 px-4 text-left">الإجراءات</th>
+              <th scope="col" className="py-3.5 px-4">المهنة</th>
+              <th scope="col" className="py-3.5 px-4">الرابط اللطيف (Slug)</th>
+              <th scope="col" className="py-3.5 px-4 text-center">الترتيب</th>
+              <th scope="col" className="py-3.5 px-4 text-center">الحالة</th>
+              <th scope="col" className="py-3.5 px-4 text-end">الإجراءات</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -112,7 +112,9 @@ export const CategoriesList: React.FC<CategoriesListProps> = ({
 
                   {/* الترتيب */}
                   <td className="py-3.5 px-4 text-center font-semibold text-muted-foreground">
-                    {cat.sort_order}
+                    <span dir="ltr" className="tabular-nums">
+                      {cat.sort_order}
+                    </span>
                   </td>
 
                   {/* الحالة */}
@@ -125,14 +127,19 @@ export const CategoriesList: React.FC<CategoriesListProps> = ({
                   </td>
 
                   {/* الإجراءات */}
-                  <td className="py-3.5 px-4 text-left">
+                  <td className="py-3.5 px-4 text-end">
                     <div className="inline-flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => handleToggle(cat)}
                         disabled={isPending}
+                        aria-label={
+                          cat.is_active
+                            ? `تعطيل مهنة ${cat.name}`
+                            : `تفعيل مهنة ${cat.name}`
+                        }
                         title={cat.is_active ? "تعطيل المهنة" : "تفعيل المهنة"}
-                        className={`p-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                        className={`min-h-10 min-w-10 p-2 inline-flex items-center justify-center rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
                           cat.is_active
                             ? "bg-elevated text-danger border-border hover:bg-danger/10"
                             : "bg-action/10 text-action border-action/30 hover:bg-action/20"
@@ -146,7 +153,7 @@ export const CategoriesList: React.FC<CategoriesListProps> = ({
                         variant="secondary"
                         onClick={() => onEdit(cat)}
                         disabled={isPending}
-                        className="min-h-9 px-3 py-1 text-xs"
+                        className="min-h-10 px-3.5 py-2 text-xs"
                         icon={<Edit2 className="size-3.5" />}
                       >
                         تعديل

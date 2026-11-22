@@ -101,11 +101,17 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
       {/* الشريط العلوي للتحكم: التبويبات وزر الإضافة الرئيسي */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         {/* التبويبات */}
-        <div className="inline-flex items-center p-1.5 rounded-xl bg-card border border-border">
+        <div
+          role="tablist"
+          aria-label="أقسام التصنيف"
+          className="inline-flex items-center p-1.5 rounded-xl bg-card border border-border"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "categories"}
             onClick={() => setActiveTab("categories")}
-            className={`flex items-center gap-2.5 px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2.5 px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               activeTab === "categories"
                 ? "bg-accent text-on-accent shadow-xs"
                 : "text-muted-foreground hover:text-foreground hover:bg-elevated"
@@ -126,8 +132,10 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "areas"}
             onClick={() => setActiveTab("areas")}
-            className={`flex items-center gap-2.5 px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2.5 px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               activeTab === "areas"
                 ? "bg-accent text-on-accent shadow-xs"
                 : "text-muted-foreground hover:text-foreground hover:bg-elevated"
@@ -180,17 +188,17 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
       {/* شريط الفلاتر والبحث */}
       <div className="bg-card border border-border rounded-[var(--radius-card)] p-4 shadow-[var(--card-shadow)] flex flex-col sm:flex-row items-center gap-3">
         <div className="relative w-full sm:flex-1">
-          <Search className="size-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Search className="size-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             placeholder={
               activeTab === "categories"
-                ? "ابحث باسم المهنة أو المعرّف (Slug)..."
-                : "ابحث باسم المنطقة أو المعرّف (Slug)..."
+                ? "ابحث باسم المهنة أو المعرّف (Slug)…"
+                : "ابحث باسم المنطقة أو المعرّف (Slug)…"
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full min-h-11 pr-10 pl-3.5 rounded-xl bg-elevated border border-border-strong text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+            className="w-full min-h-11 ps-10 pe-3.5 rounded-xl bg-elevated border border-border-strong text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
           />
         </div>
 
@@ -198,7 +206,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter("all")}
-            className={`px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+            className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               statusFilter === "all"
                 ? "bg-accent text-on-accent border-accent"
                 : "bg-elevated text-muted-foreground border-border hover:bg-popover"
@@ -209,7 +217,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter("active")}
-            className={`px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+            className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               statusFilter === "active"
                 ? "bg-action text-on-action border-action"
                 : "bg-elevated text-muted-foreground border-border hover:bg-popover"
@@ -220,7 +228,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter("inactive")}
-            className={`px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+            className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               statusFilter === "inactive"
                 ? "bg-warning text-on-warning border-warning"
                 : "bg-elevated text-muted-foreground border-border hover:bg-popover"

@@ -59,14 +59,14 @@ export const AreasList: React.FC<AreasListProps> = ({
   return (
     <div className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-right text-sm border-collapse min-w-[680px]">
+        <table className="w-full text-start text-sm border-collapse min-w-[680px]">
           <thead>
             <tr className="border-b border-border bg-elevated text-muted-foreground text-xs font-bold">
-              <th className="py-3.5 px-4">اسم المنطقة</th>
-              <th className="py-3.5 px-4">الرابط اللطيف (Slug)</th>
-              <th className="py-3.5 px-4 text-center">الترتيب</th>
-              <th className="py-3.5 px-4 text-center">الحالة</th>
-              <th className="py-3.5 px-4 text-left">الإجراءات</th>
+              <th scope="col" className="py-3.5 px-4">اسم المنطقة</th>
+              <th scope="col" className="py-3.5 px-4">الرابط اللطيف (Slug)</th>
+              <th scope="col" className="py-3.5 px-4 text-center">الترتيب</th>
+              <th scope="col" className="py-3.5 px-4 text-center">الحالة</th>
+              <th scope="col" className="py-3.5 px-4 text-end">الإجراءات</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -96,7 +96,9 @@ export const AreasList: React.FC<AreasListProps> = ({
 
                 {/* الترتيب */}
                 <td className="py-3.5 px-4 text-center font-semibold text-muted-foreground">
-                  {area.sort_order}
+                  <span dir="ltr" className="tabular-nums">
+                    {area.sort_order}
+                  </span>
                 </td>
 
                 {/* الحالة */}
@@ -109,16 +111,21 @@ export const AreasList: React.FC<AreasListProps> = ({
                 </td>
 
                 {/* الإجراءات */}
-                <td className="py-3.5 px-4 text-left">
+                <td className="py-3.5 px-4 text-end">
                   <div className="inline-flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => handleToggle(area)}
                       disabled={isPending}
+                      aria-label={
+                        area.is_active
+                          ? `تعطيل منطقة ${area.name}`
+                          : `تفعيل منطقة ${area.name}`
+                      }
                       title={
                         area.is_active ? "تعطيل المنطقة" : "تفعيل المنطقة"
                       }
-                      className={`p-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                      className={`min-h-10 min-w-10 p-2 inline-flex items-center justify-center rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
                         area.is_active
                           ? "bg-elevated text-danger border-border hover:bg-danger/10"
                           : "bg-action/10 text-action border-action/30 hover:bg-action/20"
@@ -132,7 +139,7 @@ export const AreasList: React.FC<AreasListProps> = ({
                       variant="secondary"
                       onClick={() => onEdit(area)}
                       disabled={isPending}
-                      className="min-h-9 px-3 py-1 text-xs"
+                      className="min-h-10 px-3.5 py-2 text-xs"
                       icon={<Edit2 className="size-3.5" />}
                     >
                       تعديل

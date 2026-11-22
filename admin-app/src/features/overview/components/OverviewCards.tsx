@@ -75,92 +75,117 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
       : 0;
 
   return (
-    <div className="space-y-6">
-      {/* 1) شبكة البطاقات الأربع */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <div className="space-y-4 sm:space-y-6">
+      {/* 1) شبكة البطاقات الأربع (عمودان متناسقان على الموبايل و 4 على الشاشات الكبيرة) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         {cards.map((card) => {
           const Icon = card.icon;
           return (
-            <div
+            <Link
               key={card.title}
-              className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-5 flex flex-col justify-between transition-shadow hover:shadow-md"
+              href={card.href}
+              className="group bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-3.5 sm:p-5 flex flex-col justify-between transition-all duration-200 hover:shadow-md hover:border-border-strong hover:bg-elevated/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <div className="flex items-start justify-between gap-3 mb-4">
+              {/* ترويسة الكارت: الأيقونة والشارة */}
+              <div className="flex items-start justify-between gap-2 mb-3 sm:mb-4">
                 <div
-                  className={`size-11 rounded-xl border flex items-center justify-center shrink-0 ${card.iconBoxClass}`}
+                  className={`size-9 sm:size-11 rounded-lg sm:rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${card.iconBoxClass}`}
                 >
-                  <Icon className="size-5" />
+                  <Icon className="size-4 sm:size-5" />
                 </div>
                 <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${card.tagClass}`}
+                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold shrink-0 ${card.tagClass}`}
                 >
                   {card.tag}
                 </span>
               </div>
 
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-muted-foreground">
+              {/* الأرقام والخطوط الإحصائية */}
+              <div className="space-y-0.5 sm:space-y-1">
+                <p className="text-xs sm:text-sm font-semibold text-muted-foreground line-clamp-1">
                   {card.title}
                 </p>
-                <p className="text-3xl font-extrabold text-foreground">
-                  {card.value}
+                <p className="text-2xl sm:text-3xl font-extrabold text-foreground">
+                  <span dir="ltr" className="tabular-nums">
+                    {card.value}
+                  </span>
                 </p>
-                <p className="text-xs text-muted-foreground pt-1">
+                <p className="hidden sm:block text-xs text-muted-foreground pt-1 line-clamp-2">
                   {card.description}
                 </p>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-border">
-                <Link
-                  href={card.href}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
-                >
-                  <span>عرض التفاصيل</span>
-                  <ArrowUpRight className="size-4 rtl:rotate-270" />
-                </Link>
+              {/* أسفل الكارت: مؤشر الانتقال التفاعلي وسهم النقر المتجاوب */}
+              <div className="pt-2.5 sm:pt-4 mt-2.5 sm:mt-4 border-t border-border flex items-center justify-between text-[11px] sm:text-xs font-semibold text-accent">
+                <span className="transition-colors group-hover:underline">عرض التفاصيل</span>
+                <ArrowUpRight className="size-3.5 sm:size-4 rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-y-[-2px] rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>
 
       {/* 2) شريط التوزيع البصري للاشتراكات (Chart Tokens: --chart-1 و --chart-2) */}
-      <div className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-5 space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
+      <div className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
           <div className="flex items-center gap-2">
-            <TrendingUp className="size-5 text-chart-1" />
-            <h2 className="text-sm md:text-base font-bold text-foreground">
+            <TrendingUp className="size-4 sm:size-5 text-chart-1 shrink-0" />
+            <h2 className="text-xs sm:text-sm md:text-base font-bold text-foreground">
               نسبة صحة الاشتراكات ونشاط الدليل
             </h2>
           </div>
-          <span className="text-xs font-bold text-chart-label">
-            إجمالي الصنايعية الموثقين: {totalSubscribers} صنايعي
+          <span className="text-[11px] sm:text-xs font-bold text-chart-label">
+            إجمالي الصنايعية الموثقين:{" "}
+            <span dir="ltr" className="tabular-nums">
+              {totalSubscribers}
+            </span>{" "}
+            صنايعي
           </span>
         </div>
 
         {/* شريط التقدم اللوني */}
         <div className="space-y-2">
-          <div className="h-3 w-full bg-elevated rounded-full overflow-hidden flex border border-border-strong">
+          <div className="h-2.5 sm:h-3 w-full bg-elevated rounded-full overflow-hidden flex border border-border-strong">
             <div
               style={{ width: `${activePercentage}%` }}
-              className="bg-chart-2 transition-all duration-500 rounded-r-full"
+              className="bg-chart-2 transition-all duration-500 rounded-s-full"
               title={`النشطون: ${metrics.activeTechnicians} (${activePercentage}%)`}
             />
             <div
               style={{ width: `${100 - activePercentage}%` }}
-              className="bg-chart-1 opacity-70 transition-all duration-500 rounded-l-full"
+              className="bg-chart-1 opacity-70 transition-all duration-500 rounded-e-full"
               title={`المنتهون: ${metrics.expiredSubscriptions} (${100 - activePercentage}%)`}
             />
           </div>
 
-          <div className="flex items-center justify-between text-xs text-chart-label font-semibold">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-chart-label font-semibold">
             <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full bg-chart-2 inline-block shrink-0" />
-              <span>اشتراكات سارية بالدليل: {metrics.activeTechnicians} ({activePercentage}%)</span>
+              <span className="size-2 sm:size-2.5 rounded-full bg-chart-2 inline-block shrink-0" />
+              <span>
+                اشتراكات سارية بالدليل:{" "}
+                <span dir="ltr" className="tabular-nums">
+                  {metrics.activeTechnicians}
+                </span>{" "}
+                (
+                <span dir="ltr" className="tabular-nums">
+                  {activePercentage}%
+                </span>
+                )
+              </span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full bg-chart-1 opacity-70 inline-block shrink-0" />
-              <span>اشتراكات منتهية أو متوقفة: {metrics.expiredSubscriptions} ({100 - activePercentage}%)</span>
+              <span className="size-2 sm:size-2.5 rounded-full bg-chart-1 opacity-70 inline-block shrink-0" />
+              <span>
+                اشتراكات منتهية أو متوقفة:{" "}
+                <span dir="ltr" className="tabular-nums">
+                  {metrics.expiredSubscriptions}
+                </span>{" "}
+                (
+                <span dir="ltr" className="tabular-nums">
+                  {100 - activePercentage}%
+                </span>
+                )
+              </span>
             </div>
           </div>
         </div>

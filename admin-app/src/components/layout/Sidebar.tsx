@@ -131,7 +131,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-colors duration-150",
+                  "flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
                   active
                     ? "bg-accent text-on-accent shadow-xs"
                     : "text-muted-foreground hover:text-foreground hover:bg-popover"
@@ -156,7 +156,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* كارت معلومات الأدمن */}
-        <div className="p-3 rounded-xl bg-card border border-border text-right space-y-1">
+        <div className="p-3 rounded-xl bg-card border border-border text-start space-y-1">
           <p className="text-sm font-bold text-foreground truncate">{adminName}</p>
           <p
             className="text-xs text-muted-foreground truncate"
@@ -172,10 +172,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={handleSignOut}
           disabled={isLoggingOut}
-          className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-danger hover:bg-popover border border-transparent hover:border-border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-danger hover:bg-popover border border-transparent hover:border-border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
           <LogOut className="size-4 shrink-0" />
-          <span>{isLoggingOut ? "جاري الخروج..." : "تسجيل الخروج"}</span>
+          <span>{isLoggingOut ? "جاري الخروج…" : "تسجيل الخروج"}</span>
         </button>
       </div>
     </div>
@@ -184,7 +184,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* 1. القائمة الجانبية الثابتة للشاشات الكبيرة (Desktop) */}
-      <aside className="w-64 bg-elevated border-l border-border min-h-screen p-4 flex-col justify-between hidden md:flex shrink-0">
+      <aside className="w-64 bg-elevated border-e border-border min-h-screen p-4 flex-col justify-between hidden md:flex shrink-0">
         {navContent}
       </aside>
 
@@ -202,7 +202,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
-          className="p-2 rounded-xl bg-card border border-border text-foreground hover:bg-popover transition-colors cursor-pointer"
+          className="p-2 min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl bg-card border border-border text-foreground hover:bg-popover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           aria-label="فتح القائمة الرئيسية"
         >
           <Menu className="size-6" />
@@ -211,7 +211,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* 3. القائمة المنبثقة للموبايل (Drawer) */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex justify-end">
+        <div className="fixed inset-0 z-50 md:hidden flex justify-start">
           {/* الخلفية المعتمة */}
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
@@ -220,7 +220,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
 
           {/* درج القائمة المنزلق من اليمين (RTL) */}
-          <div className="relative w-72 bg-elevated border-l border-border min-h-full p-4 flex flex-col justify-between z-10 shadow-2xl overflow-y-auto">
+          <div className="relative w-72 bg-elevated border-e border-border min-h-full p-4 flex flex-col justify-between z-10 shadow-2xl overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between pb-4 border-b border-border mb-4">
               <span className="text-base font-bold text-foreground">
                 القائمة الرئيسية
@@ -228,7 +228,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-popover transition-colors cursor-pointer"
+                className="p-1.5 min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-popover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                 aria-label="إغلاق القائمة"
               >
                 <X className="size-5" />
