@@ -1,0 +1,257 @@
+"use client";
+
+import * as React from "react";
+import { Modal, Button, Badge } from "@/components/ui";
+import {
+  Receipt,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  ExternalLink,
+  Loader2,
+  Calendar,
+} from "lucide-react";
+import type { SubscriptionRequestItem } from "../types";
+import { getSignedReceiptUrlAction } from "../actions";
+
+export interface ReceiptModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  request: SubscriptionRequestItem | null;
+  onApprove: (
+    req: SubscriptionRequestItem,
+    days: number,
+    adminNote?: string
+  ) => Promise<void>;
+  onReject: (req: SubscriptionRequestItem, adminNote: string) => Promise<void>;
+  isProcessing: boolean;
+}
+
+export const ReceiptModal: React.FC<ReceiptModalProps> = ({
+  isOpen,
+  onClose,
+  request,
+  onApprove,
+  onReject,
+  isProcessing,
+}) => {
+  const [imageUrl, setImageUrl] = React.useState<string | null>(null);
+  const [isLoadingImage, setIsLoadingImage] = React.useState(false);
+  const [imageError, setImageError] = React.useState<string | null>(null);
+
+  const [adminNote, setAdminNote] = React.useState("");
+  const [rejectError, setRejectError] = React.useState<string | null>(null);
+
+  // جلب رابط صورة الإيصال المؤقت والموقع عند فتح النافذة
+  React.useEffect(() => {
+    if (!isOpen || !request?.receipt_path) {
+      setImageUrl(null);
+      setImageError(null);
+      setAdminNote("");
+      setRejectError(null);
+      return;
+    }
+
+    let isMounted = true;
+    setIsLoadingImage(true);
+    setImageError(null);
+
+    getSignedReceiptUrlAction(request.receipt_path)
+      .then((res) => {
+        if (!isMounted) return;
+        if (res.success && res.data) {
+          setImageUrl(res.data);
+        } else {
+          setImageError(res.error || "تعذر تحميل صورة الإيصال");
+        }
+      })
+      .catch((err) => {
+        if (!isMounted) return;
+        console.error("Error loading signed receipt URL:", err);
+        setImageError("حدث خطأ أثناء تحميل صورة الإيصال");
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingImage(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, request?.receipt_path]);
+
+  if (!request) return null;
+
+  const isPending = request.status === "pending";
+
+  const handleApprove = async () => {
+    setRejectError(null);
+    await onApprove(request, 30, adminNote.trim() || undefined);
+  };
+
+  const handleReject = async () => {
+    if (!adminNote.trim()) {
+      setRejectError("يجب كتابة سبب الرفض لتوضيحه للصنايعي");
+      return;
+    }
+    setRejectError(null);
+    await onReject(request, adminNote.trim());
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={isProcessing ? () => {} : onClose}
+      maxWidth="xl"
+      title={
+        <div className="flex items-center gap-2">
+          <Receipt className="size-5 text-accent shrink-0" aria-hidden="true" />
+          <span>معاينة إيصال تجديد الاشتراك</span>
+        </div>
+      }
+      description={`مراجعة إيصال السداد للصنايعي: ${request.technician_name}`}
+      footer={
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            disabled={isProcessing}
+            className="w-full sm:w-auto"
+          >
+            إغلاق
+          </Button>
+
+          {isPending && (
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Button
+                variant="danger"
+                onClick={handleReject}
+                isLoading={isProcessing}
+                loadingText="جاري الرفض..."
+                icon={<XCircle className="size-4" />}
+                className="w-full sm:w-auto"
+              >
+                رفض الطلب
+              </Button>
+
+              <Button
+                variant="action"
+                onClick={handleApprove}
+                isLoading={isProcessing}
+                loadingText="جاري القبول..."
+                icon={<CheckCircle2 className="size-4" />}
+                className="w-full sm:w-auto"
+              >
+                قبول وتمديد 30 يوم
+              </Button>
+            </div>
+          )}
+        </div>
+      }
+    >
+      <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1 pl-1">
+        {/* بيانات مختصرة للصنايعي */}
+        <div className="bg-elevated border border-border-strong rounded-xl p-3.5 text-xs space-y-2">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <span className="font-bold text-foreground text-sm">
+                {request.technician_name}
+              </span>
+              <span className="text-muted-foreground mr-2">
+                ({request.category_name} — {request.area_name})
+              </span>
+            </div>
+            {request.status === "pending" && (
+              <Badge variant="pending">قيد المراجعة</Badge>
+            )}
+            {request.status === "approved" && (
+              <Badge variant="approved">تم القبول</Badge>
+            )}
+            {request.status === "rejected" && (
+              <Badge variant="rejected">مرفوض</Badge>
+            )}
+          </div>
+
+          <div className="flex items-center gap-4 text-muted-foreground flex-wrap pt-1 border-t border-border">
+            <span>الهاتف: <span dir="ltr" className="font-semibold text-foreground">{request.technician_phone}</span></span>
+            {request.subscription_ends_at && (
+              <span>نهاية الاشتراك الحالي: <span dir="ltr" className="font-semibold text-foreground">{request.subscription_ends_at.slice(0, 10)}</span></span>
+            )}
+          </div>
+
+          {request.note && (
+            <div className="bg-card border border-border p-2 rounded-lg text-foreground mt-1">
+              <span className="font-bold text-muted-foreground">ملاحظة الصنايعي المرفقة: </span>
+              {request.note}
+            </div>
+          )}
+        </div>
+
+        {/* عرض صورة الإيصال */}
+        <div className="relative border-2 border-dashed border-border-strong rounded-xl bg-elevated/40 min-h-56 flex flex-col items-center justify-center p-3 overflow-hidden">
+          {isLoadingImage && (
+            <div className="flex flex-col items-center gap-2 text-muted-foreground py-8">
+              <Loader2 className="size-8 animate-spin text-accent" />
+              <p className="text-xs">جاري تحميل صورة الإيصال بأمان...</p>
+            </div>
+          )}
+
+          {imageError && !isLoadingImage && (
+            <div className="flex flex-col items-center gap-2 text-danger py-6 text-center">
+              <AlertCircle className="size-8" />
+              <p className="text-xs font-bold">{imageError}</p>
+            </div>
+          )}
+
+          {imageUrl && !isLoadingImage && (
+            <div className="space-y-2 w-full flex flex-col items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={imageUrl}
+                alt="إيصال السداد"
+                className="max-h-72 w-auto max-w-full rounded-lg object-contain border border-border shadow-xs"
+              />
+              <a
+                href={imageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline pt-1"
+              >
+                <span>فتح الصورة بالحجم الكامل في نافذة جديدة</span>
+                <ExternalLink className="size-3.5" />
+              </a>
+            </div>
+          )}
+        </div>
+
+        {/* حقل ملاحظة الأدمن إذا كان الطلب قيد المراجعة */}
+        {isPending ? (
+          <div className="space-y-1.5 pt-1">
+            <label className="block text-xs font-bold text-foreground">
+              ملاحظة الإدارة (إلزامية في حالة الرفض، واختيارية للقبول):
+            </label>
+            <textarea
+              value={adminNote}
+              onChange={(e) => {
+                setAdminNote(e.target.value);
+                if (rejectError) setRejectError(null);
+              }}
+              rows={2}
+              placeholder="مثال: تم التأكد من التحويل بنجاح، أو: صورة الإيصال غير واضحة..."
+              className="w-full rounded-xl bg-elevated border border-border-strong px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+            />
+            {rejectError && (
+              <p className="text-xs text-danger font-semibold">{rejectError}</p>
+            )}
+          </div>
+        ) : (
+          request.admin_note && (
+            <div className="bg-elevated border border-border p-3 rounded-xl text-xs space-y-1">
+              <span className="font-bold text-foreground">ملاحظة المراجعة السابقة: </span>
+              <p className="text-muted-foreground">{request.admin_note}</p>
+            </div>
+          )
+        )}
+      </div>
+    </Modal>
+  );
+};
