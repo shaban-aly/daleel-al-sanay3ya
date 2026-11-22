@@ -1,0 +1,53 @@
+# ============================================================
+# .gitignore — دليل الصنايعية (Monorepo)
+# ينطبق على جميع المجلدات الفرعية (admin-app, client-app, supabase)
+# ============================================================
+
+# --- Dependencies ---
+node_modules/
+**/node_modules/
+
+# --- Next.js build output ---
+.next/
+**/.next/
+out/
+**/out/
+
+# --- Environment variables (ممنوع commit نهائياً) ---
+.env
+.env.local
+.env.*.local
+**/.env
+**/.env.local
+**/.env.*.local
+
+# --- Vercel ---
+.vercel/
+**/.vercel/
+
+# --- Supabase temp ---
+supabase/.temp/
+
+# --- OS files ---
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+# --- Logs ---
+*.log
+**/*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# --- TypeScript build info ---
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# --- Editor ---
+.vscode/settings.json
+.idea/
+
+# --- Misc ---
+.cache/
+**/.cache/
