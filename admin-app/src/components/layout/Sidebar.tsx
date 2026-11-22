@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { cn } from "@/lib/utils";
+import { signOut } from "@/features/auth/actions";
 
 export interface NavItem {
   label: string;
@@ -58,11 +59,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [prevPathname, setPrevPathname] = React.useState(pathname);
+  const [isLoggingOut, startTransition] = React.useTransition();
 
-  // إغلاق القائمة الجانبية في الموبايل عند تغيير المسار
-  React.useEffect(() => {
+  // إغلاق القائمة الجانبية في الموبايل عند تغيير المسار (نمط React 19 الموصى به)
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
     setMobileOpen(false);
-  }, [pathname]);
+  }
+
+  const handleSignOut = () => {
+    startTransition(async () => {
+      if (onSignOut) {
+        await onSignOut();
+      } else {
+        await signOut();
+      }
+    });
+  };
 
   // إغلاق المودال بـ ESC وقفل السكرول
   React.useEffect(() => {
@@ -154,16 +168,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* زر تسجيل الخروج */}
-        {onSignOut && (
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-danger hover:bg-popover border border-transparent hover:border-border transition-colors cursor-pointer"
-          >
-            <LogOut className="size-4 shrink-0" />
-            <span>تسجيل الخروج</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={isLoggingOut}
+          className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-danger hover:bg-popover border border-transparent hover:border-border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <LogOut className="size-4 shrink-0" />
+          <span>{isLoggingOut ? "جاري الخروج..." : "تسجيل الخروج"}</span>
+        </button>
       </div>
     </div>
   );
