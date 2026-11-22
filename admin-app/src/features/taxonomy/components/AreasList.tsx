@@ -43,7 +43,7 @@ export const AreasList: React.FC<AreasListProps> = ({
   if (areas.length === 0) {
     return (
       <div className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-12 text-center space-y-3">
-        <MapPin className="size-12 mx-auto text-muted-foreground opacity-60" />
+        <MapPin className="size-12 mx-auto text-muted-foreground opacity-60" aria-hidden="true" />
         <h3 className="text-base font-bold text-foreground">
           لا توجد مناطق مطابقة
         </h3>
@@ -79,7 +79,7 @@ export const AreasList: React.FC<AreasListProps> = ({
                 <td className="py-3.5 px-4">
                   <div className="flex items-center gap-2.5">
                     <div className="size-8 rounded-lg bg-elevated border border-border flex items-center justify-center shrink-0 text-accent">
-                      <MapPin className="size-4" />
+                      <MapPin className="size-4" aria-hidden="true" />
                     </div>
                     <span className="font-bold text-foreground">
                       {area.name}
@@ -125,13 +125,13 @@ export const AreasList: React.FC<AreasListProps> = ({
                       title={
                         area.is_active ? "تعطيل المنطقة" : "تفعيل المنطقة"
                       }
-                      className={`min-h-10 min-w-10 p-2 inline-flex items-center justify-center rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+                      className={`min-h-11 min-w-11 p-2.5 inline-flex items-center justify-center rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
                         area.is_active
                           ? "bg-elevated text-danger border-border hover:bg-danger/10"
                           : "bg-action/10 text-action border-action/30 hover:bg-action/20"
                       }`}
                     >
-                      <Power className="size-4 shrink-0" />
+                      <Power className="size-4 shrink-0" aria-hidden="true" />
                     </button>
 
                     <Button
@@ -139,8 +139,8 @@ export const AreasList: React.FC<AreasListProps> = ({
                       variant="secondary"
                       onClick={() => onEdit(area)}
                       disabled={isPending}
-                      className="min-h-10 px-3.5 py-2 text-xs"
-                      icon={<Edit2 className="size-3.5" />}
+                      className="min-h-11 px-3.5 py-2.5 text-xs"
+                      icon={<Edit2 className="size-3.5" aria-hidden="true" />}
                     >
                       تعديل
                     </Button>

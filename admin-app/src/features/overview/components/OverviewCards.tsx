@@ -84,14 +84,14 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
             <Link
               key={card.title}
               href={card.href}
-              className="group bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-3.5 sm:p-5 flex flex-col justify-between transition-all duration-200 hover:shadow-md hover:border-border-strong hover:bg-elevated/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="group bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-3.5 sm:p-5 flex flex-col justify-between transition-[background-color,border-color,box-shadow] duration-200 hover:shadow-md hover:border-border-strong hover:bg-elevated/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {/* ترويسة الكارت: الأيقونة والشارة */}
               <div className="flex items-start justify-between gap-2 mb-3 sm:mb-4">
                 <div
                   className={`size-9 sm:size-11 rounded-lg sm:rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${card.iconBoxClass}`}
                 >
-                  <Icon className="size-4 sm:size-5" />
+                  <Icon className="size-4 sm:size-5" aria-hidden="true" />
                 </div>
                 <span
                   className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] sm:text-xs font-bold shrink-0 ${card.tagClass}`}
@@ -118,7 +118,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
               {/* أسفل الكارت: مؤشر الانتقال التفاعلي وسهم النقر المتجاوب */}
               <div className="pt-2.5 sm:pt-4 mt-2.5 sm:mt-4 border-t border-border flex items-center justify-between text-[11px] sm:text-xs font-semibold text-accent">
                 <span className="transition-colors group-hover:underline">عرض التفاصيل</span>
-                <ArrowUpRight className="size-3.5 sm:size-4 rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-y-[-2px] rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
+                <ArrowUpRight className="size-3.5 sm:size-4 rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-y-[-2px] rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" aria-hidden="true" />
               </div>
             </Link>
           );
@@ -129,7 +129,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
       <div className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-3.5 sm:p-5 space-y-3 sm:space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
           <div className="flex items-center gap-2">
-            <TrendingUp className="size-4 sm:size-5 text-chart-1 shrink-0" />
+            <TrendingUp className="size-4 sm:size-5 text-chart-1 shrink-0" aria-hidden="true" />
             <h2 className="text-xs sm:text-sm md:text-base font-bold text-foreground">
               نسبة صحة الاشتراكات ونشاط الدليل
             </h2>
@@ -145,7 +145,14 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
 
         {/* شريط التقدم اللوني */}
         <div className="space-y-2">
-          <div className="h-2.5 sm:h-3 w-full bg-elevated rounded-full overflow-hidden flex border border-border-strong">
+          <div
+            role="progressbar"
+            aria-valuenow={activePercentage}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="نسبة الاشتراكات السارية"
+            className="h-2.5 sm:h-3 w-full bg-elevated rounded-full overflow-hidden flex border border-border-strong"
+          >
             <div
               style={{ width: `${activePercentage}%` }}
               className="bg-chart-2 transition-all duration-500 rounded-s-full"

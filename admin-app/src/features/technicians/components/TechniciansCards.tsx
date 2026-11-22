@@ -31,10 +31,24 @@ function formatDaysRemaining(tech: TechnicianListItem) {
   }
 
   if (days <= 7) {
-    return { label: `متبقي ${days} يوم (أوشك)`, isWarning: true };
+    return {
+      label: (
+        <span>
+          متبقي <span dir="ltr" className="tabular-nums">{days}</span> يوم (أوشك)
+        </span>
+      ),
+      isWarning: true,
+    };
   }
 
-  return { label: `متبقي ${days} يوم`, isWarning: false };
+  return {
+    label: (
+      <span>
+        متبقي <span dir="ltr" className="tabular-nums">{days}</span> يوم
+      </span>
+    ),
+    isWarning: false,
+  };
 }
 
 export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
@@ -67,6 +81,9 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                     <img
                       src={tech.full_avatar_url}
                       alt={tech.full_name}
+                      width={40}
+                      height={40}
+                      loading="lazy"
                       className="size-full object-cover"
                     />
                   ) : (
@@ -80,7 +97,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                     </h4>
                     {isAdminManaged && (
                       <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold bg-accent/15 text-accent border border-accent/20">
-                        <Sparkles className="size-2.5 shrink-0" />
+                        <Sparkles className="size-2.5 shrink-0" aria-hidden="true" />
                         <span>مُضاف من الإدارة</span>
                       </span>
                     )}
@@ -118,7 +135,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                 className="font-mono flex items-center gap-1 hover:text-accent"
                 dir="ltr"
               >
-                <Phone className="size-3 text-accent shrink-0" />
+                <Phone className="size-3 text-accent shrink-0" aria-hidden="true" />
                 <span>{tech.phone}</span>
               </a>
               <a
@@ -128,7 +145,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                 className="text-action hover:underline flex items-center gap-1 font-mono"
                 dir="ltr"
               >
-                <MessageSquare className="size-3 shrink-0" />
+                <MessageSquare className="size-3 shrink-0" aria-hidden="true" />
                 <span>واتساب</span>
               </a>
             </div>
@@ -138,31 +155,38 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                 type="button"
                 onClick={() => onOpenVerification(tech)}
                 disabled={isProcessing}
-                className="py-2 px-2 rounded-lg bg-elevated hover:bg-popover border border-border text-accent text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                aria-label={`فحص ومعاينة بطاقة الصنايعي ${tech.full_name}`}
+                className="min-h-11 py-2 px-2 rounded-lg bg-elevated hover:bg-popover border border-border text-accent text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <ShieldCheck className="size-3.5" />
+                <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>البطاقة</span>
               </button>
               <button
                 type="button"
                 onClick={() => onOpenExtend(tech)}
                 disabled={isProcessing}
-                className="py-2 px-2 rounded-lg bg-elevated hover:bg-popover border border-border text-action text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                aria-label={`تمديد اشتراك الصنايعي ${tech.full_name}`}
+                className="min-h-11 py-2 px-2 rounded-lg bg-elevated hover:bg-popover border border-border text-action text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <CalendarPlus className="size-3.5" />
+                <CalendarPlus className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>تمديد</span>
               </button>
               <button
                 type="button"
                 onClick={() => onToggleActive(tech)}
                 disabled={isProcessing}
-                className={`py-2 px-2 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer ${
+                aria-label={
+                  tech.is_active
+                    ? `تعطيل حساب الصنايعي ${tech.full_name}`
+                    : `تنشيط حساب الصنايعي ${tech.full_name}`
+                }
+                className={`min-h-11 py-2 px-2 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   tech.is_active
                     ? "bg-elevated hover:bg-popover border-border text-muted-foreground hover:text-danger"
                     : "bg-action/10 border-action/30 text-action"
                 }`}
               >
-                <Power className="size-3.5" />
+                <Power className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{tech.is_active ? "تعطيل" : "تنشيط"}</span>
               </button>
             </div>

@@ -82,15 +82,15 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
     <div className="space-y-4">
       {/* 1) عرض الجدول للشاشات المتوسطة والكبيرة */}
       <div className="hidden md:block overflow-x-auto bg-card border border-border rounded-xl shadow-xs">
-        <table className="w-full text-right border-collapse">
+        <table className="w-full text-start border-collapse">
           <thead>
             <tr className="border-b border-border bg-elevated/50 text-xs font-bold text-muted-foreground">
-              <th className="py-3 px-4">الصنايعي</th>
-              <th className="py-3 px-4">المهنة والمنطقة</th>
-              <th className="py-3 px-4">حالة التوثيق</th>
-              <th className="py-3 px-4">صلاحية الاشتراك</th>
-              <th className="py-3 px-4">حالة الحساب</th>
-              <th className="py-3 px-4 text-left">إجراءات سريعة</th>
+              <th scope="col" className="py-3 px-4">الصنايعي</th>
+              <th scope="col" className="py-3 px-4">المهنة والمنطقة</th>
+              <th scope="col" className="py-3 px-4">حالة التوثيق</th>
+              <th scope="col" className="py-3 px-4">صلاحية الاشتراك</th>
+              <th scope="col" className="py-3 px-4">حالة الحساب</th>
+              <th scope="col" className="py-3 px-4 text-end">إجراءات سريعة</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border text-sm">
@@ -116,6 +116,9 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                           <img
                             src={tech.full_avatar_url}
                             alt={tech.full_name}
+                            width={40}
+                            height={40}
+                            loading="lazy"
                             className="size-full object-cover"
                           />
                         ) : (
@@ -129,7 +132,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                           </span>
                           {isAdminManaged && (
                             <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold bg-accent/15 text-accent border border-accent/20">
-                              <Sparkles className="size-3 shrink-0" />
+                              <Sparkles className="size-3 shrink-0" aria-hidden="true" />
                               <span>مُضاف من الإدارة</span>
                             </span>
                           )}
@@ -140,7 +143,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                             className="font-mono flex items-center gap-1 hover:text-accent"
                             dir="ltr"
                           >
-                            <Phone className="size-3 shrink-0" />
+                            <Phone className="size-3 shrink-0" aria-hidden="true" />
                             <span>{tech.phone}</span>
                           </a>
                           <span>•</span>
@@ -152,7 +155,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                             dir="ltr"
                             title="محادثة واتساب"
                           >
-                            <MessageSquare className="size-3 shrink-0" />
+                            <MessageSquare className="size-3 shrink-0" aria-hidden="true" />
                           </a>
                         </div>
                       </div>
@@ -188,9 +191,9 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-1.5 text-xs font-semibold">
                       {tech.is_subscription_active ? (
-                        <CheckCircle2 className="size-3.5 text-action shrink-0" />
+                        <CheckCircle2 className="size-3.5 text-action shrink-0" aria-hidden="true" />
                       ) : (
-                        <Clock className="size-3.5 text-muted-foreground shrink-0" />
+                        <Clock className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
                       )}
                       <span
                         className={
@@ -218,17 +221,18 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                   </td>
 
                   {/* أزرار الإجراءات */}
-                  <td className="py-3 px-4 text-left">
+                  <td className="py-3 px-4 text-end">
                     <div className="flex items-center justify-end gap-1.5">
                       {/* زر فحص البطاقة والتوثيق */}
                       <button
                         type="button"
                         onClick={() => onOpenVerification(tech)}
                         disabled={isProcessing}
+                        aria-label={`فحص ومعاينة بطاقة الصنايعي ${tech.full_name}`}
                         title="فحص ومعاينة البطاقة"
-                        className="p-1.5 rounded-lg bg-elevated hover:bg-popover border border-border text-accent hover:border-accent transition-colors cursor-pointer"
+                        className="min-h-11 min-w-11 inline-flex items-center justify-center p-2.5 rounded-lg bg-elevated hover:bg-popover border border-border text-accent hover:border-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
-                        <ShieldCheck className="size-4" />
+                        <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
                       </button>
 
                       {/* زر تمديد الاشتراك */}
@@ -236,10 +240,11 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                         type="button"
                         onClick={() => onOpenExtend(tech)}
                         disabled={isProcessing}
+                        aria-label={`تمديد اشتراك الصنايعي ${tech.full_name}`}
                         title="تمديد الاشتراك"
-                        className="p-1.5 rounded-lg bg-elevated hover:bg-popover border border-border text-action hover:border-action transition-colors cursor-pointer"
+                        className="min-h-11 min-w-11 inline-flex items-center justify-center p-2.5 rounded-lg bg-elevated hover:bg-popover border border-border text-action hover:border-action transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
-                        <CalendarPlus className="size-4" />
+                        <CalendarPlus className="size-4 shrink-0" aria-hidden="true" />
                       </button>
 
                       {/* زر تبديل التفعيل (تعطيل/تنشيط) */}
@@ -247,14 +252,19 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                         type="button"
                         onClick={() => onToggleActive(tech)}
                         disabled={isProcessing}
+                        aria-label={
+                          tech.is_active
+                            ? `تعطيل حساب الصنايعي ${tech.full_name}`
+                            : `تنشيط حساب الصنايعي ${tech.full_name}`
+                        }
                         title={tech.is_active ? "تعطيل الحساب" : "تنشيط الحساب"}
-                        className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                        className={`min-h-11 min-w-11 inline-flex items-center justify-center p-2.5 rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                           tech.is_active
                             ? "bg-elevated hover:bg-popover border-border text-muted-foreground hover:text-danger"
                             : "bg-action/10 border-action/30 text-action hover:bg-action/20"
                         }`}
                       >
-                        <Power className="size-4" />
+                        <Power className="size-4 shrink-0" aria-hidden="true" />
                       </button>
                     </div>
                   </td>

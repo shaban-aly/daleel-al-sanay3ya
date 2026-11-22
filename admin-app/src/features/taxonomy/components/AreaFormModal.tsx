@@ -88,7 +88,7 @@ export const AreaFormModal: React.FC<AreaFormModalProps> = ({
       title={area ? "تعديل المنطقة" : "إضافة منطقة جديدة"}
       description="المناطق الجغرافية التي يخدمها الصنايعية في المنصة"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+      <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 pt-2">
         <Input
           label="اسم المنطقة"
           placeholder="مثال: مدينة نصر، المعادي، الشيخ زايد…"

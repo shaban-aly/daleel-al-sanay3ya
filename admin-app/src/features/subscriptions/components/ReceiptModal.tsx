@@ -148,7 +148,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         </div>
       }
     >
-      <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1 pl-1">
+      <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1">
         {/* بيانات مختصرة للصنايعي */}
         <div className="bg-elevated border border-border-strong rounded-xl p-3.5 text-xs space-y-2">
           <div className="flex items-center justify-between flex-wrap gap-2">
@@ -156,7 +156,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <span className="font-bold text-foreground text-sm">
                 {request.technician_name}
               </span>
-              <span className="text-muted-foreground mr-2">
+              <span className="text-muted-foreground ms-2">
                 ({request.category_name} — {request.area_name})
               </span>
             </div>

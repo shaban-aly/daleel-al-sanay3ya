@@ -33,7 +33,7 @@ export const AvatarUploadField: React.FC<AvatarUploadFieldProps> = ({
   };
 
   return (
-    <div className="space-y-1.5 text-right">
+    <div className="space-y-1.5 text-start">
       <label className="block text-sm font-semibold text-foreground select-none">
         الصورة الشخصية (اختيارية)
       </label>
@@ -50,15 +50,16 @@ export const AvatarUploadField: React.FC<AvatarUploadFieldProps> = ({
               type="button"
               onClick={handleRemove}
               disabled={disabled}
-              className="absolute inset-0 bg-black/60 flex items-center justify-center text-on-accent opacity-0 hover:opacity-100 transition-opacity cursor-pointer"
+              className="absolute inset-0 bg-black/60 flex items-center justify-center text-on-accent opacity-0 hover:opacity-100 transition-opacity cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               title="حذف الصورة"
+              aria-label="حذف الصورة الشخصية المختارة"
             >
-              <X className="size-4" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
         ) : (
           <div className="size-16 rounded-full border-2 border-dashed border-border-strong flex items-center justify-center bg-elevated/50 text-muted-foreground shrink-0">
-            <UploadCloud className="size-6" />
+            <UploadCloud className="size-6" aria-hidden="true" />
           </div>
         )}
         <div className="flex-1">
@@ -73,9 +74,16 @@ export const AvatarUploadField: React.FC<AvatarUploadFieldProps> = ({
           />
           <label
             htmlFor="avatar-upload"
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-elevated hover:bg-popover border border-border-strong text-foreground cursor-pointer transition-colors"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-elevated hover:bg-popover border border-border-strong text-foreground cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <UploadCloud className="size-4 text-accent" />
+            <UploadCloud className="size-4 text-accent" aria-hidden="true" />
             <span>{avatarPreview ? "تغيير الصورة" : "رفع صورة بروفايل"}</span>
           </label>
           <p className="text-[11px] text-muted-foreground mt-1">

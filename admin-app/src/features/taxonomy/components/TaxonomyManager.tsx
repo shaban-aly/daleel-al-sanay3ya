@@ -83,6 +83,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
       {feedback && (
         <div
           role="alert"
+          aria-live="polite"
           className={`flex items-center gap-3 p-4 rounded-xl border transition-all ${
             feedback.type === "success"
               ? "bg-action/10 border-action text-foreground"
@@ -90,9 +91,9 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           }`}
         >
           {feedback.type === "success" ? (
-            <Check className="size-5 text-action shrink-0" />
+            <Check className="size-5 text-action shrink-0" aria-hidden="true" />
           ) : (
-            <AlertCircle className="size-5 text-danger shrink-0" />
+            <AlertCircle className="size-5 text-danger shrink-0" aria-hidden="true" />
           )}
           <span className="text-sm font-semibold">{feedback.message}</span>
         </div>
@@ -109,6 +110,8 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           <button
             type="button"
             role="tab"
+            id="tab-categories"
+            aria-controls="panel-categories"
             aria-selected={activeTab === "categories"}
             onClick={() => setActiveTab("categories")}
             className={`flex items-center gap-2.5 px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
@@ -117,7 +120,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
                 : "text-muted-foreground hover:text-foreground hover:bg-elevated"
             }`}
           >
-            <Layers className="size-4 shrink-0" />
+            <Layers className="size-4 shrink-0" aria-hidden="true" />
             <span>المهن</span>
             <span
               className={`inline-flex items-center justify-center px-2 py-0.5 text-xs rounded-full ${
@@ -133,6 +136,8 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           <button
             type="button"
             role="tab"
+            id="tab-areas"
+            aria-controls="panel-areas"
             aria-selected={activeTab === "areas"}
             onClick={() => setActiveTab("areas")}
             className={`flex items-center gap-2.5 px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
@@ -141,7 +146,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
                 : "text-muted-foreground hover:text-foreground hover:bg-elevated"
             }`}
           >
-            <MapPin className="size-4 shrink-0" />
+            <MapPin className="size-4 shrink-0" aria-hidden="true" />
             <span>المناطق</span>
             <span
               className={`inline-flex items-center justify-center px-2 py-0.5 text-xs rounded-full ${
@@ -188,9 +193,10 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
       {/* شريط الفلاتر والبحث */}
       <div className="bg-card border border-border rounded-[var(--radius-card)] p-4 shadow-[var(--card-shadow)] flex flex-col sm:flex-row items-center gap-3">
         <div className="relative w-full sm:flex-1">
-          <Search className="size-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Search className="size-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true" />
           <input
             type="text"
+            aria-label="البحث في التصنيفات"
             placeholder={
               activeTab === "categories"
                 ? "ابحث باسم المهنة أو المعرّف (Slug)…"
@@ -198,7 +204,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full min-h-11 ps-10 pe-3.5 rounded-xl bg-elevated border border-border-strong text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+            className="w-full min-h-11 ps-10 pe-3.5 rounded-xl bg-elevated border border-border-strong text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
         </div>
 
@@ -241,19 +247,23 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
 
       {/* المحتوى حسب التبويب النشط */}
       {activeTab === "categories" ? (
-        <CategoriesList
-          categories={filteredCategories}
-          isSearchingOrFiltered={isSearchingOrFiltered}
-          onEdit={(cat) => setEditingCategory(cat)}
-          onFeedback={setFeedback}
-        />
+        <div id="panel-categories" role="tabpanel" aria-labelledby="tab-categories">
+          <CategoriesList
+            categories={filteredCategories}
+            isSearchingOrFiltered={isSearchingOrFiltered}
+            onEdit={(cat) => setEditingCategory(cat)}
+            onFeedback={setFeedback}
+          />
+        </div>
       ) : (
-        <AreasList
-          areas={filteredAreas}
-          isSearchingOrFiltered={isSearchingOrFiltered}
-          onEdit={(area) => setEditingArea(area)}
-          onFeedback={setFeedback}
-        />
+        <div id="panel-areas" role="tabpanel" aria-labelledby="tab-areas">
+          <AreasList
+            areas={filteredAreas}
+            isSearchingOrFiltered={isSearchingOrFiltered}
+            onEdit={(area) => setEditingArea(area)}
+            onFeedback={setFeedback}
+          />
+        </div>
       )}
 
       {/* نافذة المهن */}

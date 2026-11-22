@@ -19,8 +19,11 @@ export const SubscriptionDaysPicker: React.FC<SubscriptionDaysPickerProps> = ({
   disabled = false,
 }) => {
   return (
-    <div className="space-y-2 text-right">
-      <label className="block text-sm font-semibold text-foreground select-none">
+    <div className="space-y-2 text-start">
+      <label
+        htmlFor="custom-subscription-days"
+        className="block text-sm font-semibold text-foreground select-none"
+      >
         مدة تفعيل الاشتراك الأولية
       </label>
       <div className="grid grid-cols-3 gap-2">
@@ -30,22 +33,26 @@ export const SubscriptionDaysPicker: React.FC<SubscriptionDaysPickerProps> = ({
             type="button"
             onClick={() => onSelectDays(d)}
             disabled={disabled}
-            className={`py-2 px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+            className={`min-h-11 py-2 px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               subscriptionDays === d && !customDays
                 ? "bg-accent text-on-accent border-accent"
                 : "bg-elevated text-muted-foreground hover:text-foreground border-border"
             }`}
           >
-            {d} يوماً
+            <span dir="ltr" className="tabular-nums">
+              {d}
+            </span>{" "}
+            يوماً
           </button>
         ))}
       </div>
       <div className="pt-1">
         <Input
+          id="custom-subscription-days"
           type="number"
           min={0}
           max={365}
-          placeholder="أو أدخل عدد الأيام يدوياً (مثال: 180)..."
+          placeholder="أو أدخل عدد الأيام يدوياً (مثال: 180)…"
           value={customDays}
           onChange={(e) => onCustomDaysChange(e.target.value)}
           disabled={disabled}

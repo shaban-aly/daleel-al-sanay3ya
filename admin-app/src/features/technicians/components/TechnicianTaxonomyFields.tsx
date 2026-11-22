@@ -24,15 +24,19 @@ export const TechnicianTaxonomyFields: React.FC<TechnicianTaxonomyFieldsProps> =
 }) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div className="space-y-1.5 text-right">
-        <label className="block text-sm font-semibold text-foreground select-none">
+      <div className="space-y-1.5 text-start">
+        <label
+          htmlFor="tech-category-select"
+          className="block text-sm font-semibold text-foreground select-none"
+        >
           المهنة *
         </label>
         <select
+          id="tech-category-select"
           value={categoryId}
           onChange={(e) => onCategoryChange(e.target.value)}
           disabled={disabled}
-          className="min-h-12 w-full rounded-xl bg-elevated border border-border-strong px-3.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+          className="min-h-12 w-full rounded-xl bg-elevated border border-border-strong px-3.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           required
         >
           <option value="" disabled>
@@ -46,15 +50,19 @@ export const TechnicianTaxonomyFields: React.FC<TechnicianTaxonomyFieldsProps> =
         </select>
       </div>
 
-      <div className="space-y-1.5 text-right">
-        <label className="block text-sm font-semibold text-foreground select-none">
+      <div className="space-y-1.5 text-start">
+        <label
+          htmlFor="tech-area-select"
+          className="block text-sm font-semibold text-foreground select-none"
+        >
           المنطقة *
         </label>
         <select
+          id="tech-area-select"
           value={areaId}
           onChange={(e) => onAreaChange(e.target.value)}
           disabled={disabled}
-          className="min-h-12 w-full rounded-xl bg-elevated border border-border-strong px-3.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+          className="min-h-12 w-full rounded-xl bg-elevated border border-border-strong px-3.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           required
         >
           <option value="" disabled>

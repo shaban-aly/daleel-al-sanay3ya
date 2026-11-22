@@ -95,10 +95,10 @@ export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = (
             variant="action"
             onClick={handleConfirm}
             isLoading={isProcessing}
-            loadingText="جاري التمديد..."
-            icon={<Clock className="size-4 shrink-0" />}
+            loadingText="جاري التمديد…"
+            icon={<Clock className="size-4 shrink-0" aria-hidden="true" />}
           >
-            تأكيد التمديد (+{selectedDays} يوم)
+            تأكيد التمديد (+<span dir="ltr" className="tabular-nums">{selectedDays}</span> يوم)
           </Button>
         </div>
       }
@@ -146,13 +146,25 @@ export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = (
                   type="button"
                   onClick={() => setSelectedDays(days)}
                   disabled={isProcessing}
-                  className={`py-2 px-3 text-center rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  className={`min-h-11 py-2 px-3 text-center rounded-xl text-xs font-bold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
                     isSelected
                       ? "bg-accent text-on-accent border-accent shadow-xs"
                       : "bg-card text-foreground border-border hover:bg-elevated"
                   }`}
                 >
-                  {days === 30 ? "شهر (30 يوم)" : days === 60 ? "شهران (60 يوم)" : "3 أشهر (90 يوم)"}
+                  {days === 30 ? (
+                    <>
+                      شهر (<span dir="ltr" className="tabular-nums">30</span> يوم)
+                    </>
+                  ) : days === 60 ? (
+                    <>
+                      شهران (<span dir="ltr" className="tabular-nums">60</span> يوم)
+                    </>
+                  ) : (
+                    <>
+                      3 أشهر (<span dir="ltr" className="tabular-nums">90</span> يوم)
+                    </>
+                  )}
                 </button>
               );
             })}

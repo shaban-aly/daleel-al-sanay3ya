@@ -165,13 +165,13 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
       }
       description="إنشاء ملف صنايعي مفعل وموثق مباشرة بدون الحاجة لتسجيل حساب مسبق"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 py-1 text-sm text-foreground">
+      <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 py-1 text-sm text-foreground">
         {error && (
           <div
             role="alert"
             className="p-3 rounded-xl border bg-danger/10 border-danger/30 text-danger text-xs font-semibold flex items-center gap-2"
           >
-            <AlertCircle className="size-4 shrink-0" />
+            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
@@ -220,17 +220,21 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
         />
 
         {/* 5) نبذة مختصرة */}
-        <div className="space-y-1.5 text-right">
-          <label className="block text-sm font-semibold text-foreground select-none">
+        <div className="space-y-1.5 text-start">
+          <label
+            htmlFor="tech-bio"
+            className="block text-sm font-semibold text-foreground select-none"
+          >
             نبذة مختصرة (اختياري)
           </label>
           <textarea
+            id="tech-bio"
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            placeholder="خبرات الصنايعي أو الخدمات التي يقدمها..."
+            placeholder="خبرات الصنايعي أو الخدمات التي يقدمها…"
             rows={2}
             disabled={isSubmitting}
-            className="w-full text-xs p-3 rounded-xl bg-elevated border border-border-strong text-foreground focus:outline-none focus:ring-2 focus:ring-accent placeholder:text-muted-foreground resize-none"
+            className="w-full text-xs p-3 rounded-xl bg-elevated border border-border-strong text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent placeholder:text-muted-foreground resize-none"
           />
         </div>
 
@@ -264,9 +268,9 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
             type="submit"
             variant="primary"
             isLoading={isSubmitting}
-            loadingText="جاري الإضافة والتفعيل..."
+            loadingText="جاري الإضافة والتفعيل…"
             className="w-full sm:w-auto"
-            icon={<Sparkles className="size-4 shrink-0" />}
+            icon={<Sparkles className="size-4 shrink-0" aria-hidden="true" />}
           >
             إضافة وتفعيل الصنايعي
           </Button>

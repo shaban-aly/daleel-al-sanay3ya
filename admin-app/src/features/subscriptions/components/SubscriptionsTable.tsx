@@ -51,15 +51,15 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
     <div className="space-y-4">
       {/* 1) جدول الديسكتوب والتابلت */}
       <div className="hidden md:block overflow-x-auto bg-card border border-border rounded-xl shadow-xs">
-        <table className="w-full text-right border-collapse">
+        <table className="w-full text-start border-collapse">
           <thead>
             <tr className="border-b border-border bg-elevated/50 text-xs font-bold text-muted-foreground">
-              <th className="py-3 px-4">الصنايعي</th>
-              <th className="py-3 px-4">المهنة والمنطقة</th>
-              <th className="py-3 px-4">تاريخ الرفع</th>
-              <th className="py-3 px-4">الحالة</th>
-              <th className="py-3 px-4">ملاحظات</th>
-              <th className="py-3 px-4 text-left">الإجراءات</th>
+              <th scope="col" className="py-3 px-4">الصنايعي</th>
+              <th scope="col" className="py-3 px-4">المهنة والمنطقة</th>
+              <th scope="col" className="py-3 px-4">تاريخ الرفع</th>
+              <th scope="col" className="py-3 px-4">الحالة</th>
+              <th scope="col" className="py-3 px-4">ملاحظات</th>
+              <th scope="col" className="py-3 px-4 text-end">الإجراءات</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border text-sm">
@@ -154,13 +154,14 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
                   </td>
 
                   {/* زر المعاينة */}
-                  <td className="py-3 px-4 text-left">
+                  <td className="py-3 px-4 text-end">
                     <button
                       type="button"
                       onClick={() => onViewReceipt(req)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent text-on-accent hover:opacity-90 transition-opacity cursor-pointer"
+                      aria-label={`معاينة إيصال سداد الصنايعي ${req.technician_name}`}
+                      className="min-h-11 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-accent text-on-accent hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
-                      <Eye className="size-3.5" />
+                      <Eye className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>معاينة الإيصال</span>
                     </button>
                   </td>

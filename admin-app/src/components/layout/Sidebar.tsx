@@ -110,7 +110,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* الشعار واسم اللوحة */}
         <div className="flex items-center gap-3 px-2 py-1">
           <div className="size-10 rounded-xl bg-accent text-on-accent flex items-center justify-center font-bold shadow-xs shrink-0">
-            <ShieldCheck className="size-6" />
+            <ShieldCheck className="size-6" aria-hidden="true" />
           </div>
           <div>
             <h1 className="text-base font-bold leading-tight text-foreground">
@@ -130,6 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
                   active
@@ -137,7 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     : "text-muted-foreground hover:text-foreground hover:bg-popover"
                 )}
               >
-                <Icon className="size-5 shrink-0" />
+                <Icon className="size-5 shrink-0" aria-hidden="true" />
                 <span>{item.label}</span>
               </Link>
             );
@@ -172,9 +173,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={handleSignOut}
           disabled={isLoggingOut}
+          aria-busy={isLoggingOut}
           className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-danger hover:bg-popover border border-transparent hover:border-border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
-          <LogOut className="size-4 shrink-0" />
+          <LogOut className="size-4 shrink-0" aria-hidden="true" />
           <span>{isLoggingOut ? "جاري الخروج…" : "تسجيل الخروج"}</span>
         </button>
       </div>
@@ -192,7 +194,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-elevated border-b border-border shadow-xs">
         <div className="flex items-center gap-2.5">
           <div className="size-8 rounded-lg bg-accent text-on-accent flex items-center justify-center font-bold shrink-0">
-            <ShieldCheck className="size-5" />
+            <ShieldCheck className="size-5" aria-hidden="true" />
           </div>
           <span className="text-base font-bold text-foreground">
             لوحة الإدارة
@@ -205,13 +207,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="p-2 min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl bg-card border border-border text-foreground hover:bg-popover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           aria-label="فتح القائمة الرئيسية"
         >
-          <Menu className="size-6" />
+          <Menu className="size-6" aria-hidden="true" />
         </button>
       </header>
 
       {/* 3. القائمة المنبثقة للموبايل (Drawer) */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex justify-start">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="القائمة الرئيسية"
+          className="fixed inset-0 z-50 md:hidden flex justify-start"
+        >
           {/* الخلفية المعتمة */}
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
@@ -231,7 +238,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 className="p-1.5 min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-popover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                 aria-label="إغلاق القائمة"
               >
-                <X className="size-5" />
+                <X className="size-5" aria-hidden="true" />
               </button>
             </div>
 

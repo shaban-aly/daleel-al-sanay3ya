@@ -71,11 +71,12 @@ export const Modal: React.FC<ModalProps> = ({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs transition-opacity duration-200"
       onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={title ? "modal-title" : undefined}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? "modal-title" : undefined}
+        aria-describedby={description ? "modal-description" : undefined}
         className={cn(
           "bg-popover border border-border-strong rounded-[var(--radius-card)] shadow-[var(--card-shadow)]",
           "w-full p-6 relative flex flex-col max-h-[90vh] overflow-hidden text-foreground text-start",
@@ -88,10 +89,10 @@ export const Modal: React.FC<ModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 end-4 p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-elevated transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          className="absolute top-4 end-4 p-2 min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-elevated transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           aria-label="إغلاق النافذة"
         >
-          <X className="size-5 shrink-0" />
+          <X className="size-5 shrink-0" aria-hidden="true" />
         </button>
 
         {/* رأس النافذة المنبثقة */}
@@ -106,7 +107,10 @@ export const Modal: React.FC<ModalProps> = ({
               </h2>
             )}
             {description && (
-              <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+              <p
+                id="modal-description"
+                className="mt-1 text-sm text-muted-foreground leading-relaxed"
+              >
                 {description}
               </p>
             )}

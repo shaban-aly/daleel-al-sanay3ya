@@ -20,6 +20,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       dir,
       inputMode,
       disabled,
+      spellCheck,
       ...props
     },
     ref
@@ -28,8 +29,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const inputId = id || generatedId;
 
     const isTel = type === "tel";
+    const isEmail = type === "email";
     const resolvedDir = dir || (isTel ? "ltr" : undefined);
     const resolvedInputMode = inputMode || (isTel ? "tel" : undefined);
+    const resolvedSpellCheck =
+      spellCheck ?? (isTel || isEmail ? false : undefined);
 
     return (
       <div className="w-full space-y-1.5 text-start">
@@ -48,15 +52,15 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           type={type}
           dir={resolvedDir}
           inputMode={resolvedInputMode}
+          spellCheck={resolvedSpellCheck}
           disabled={disabled}
           className={cn(
             "min-h-12 w-full rounded-xl bg-elevated border px-3.5 text-base text-foreground",
             "placeholder:text-muted-foreground transition-colors duration-150",
-            "focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed",
-            isTel && "text-right",
+            "focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50 disabled:cursor-not-allowed",
             error
-              ? "border-danger focus:ring-danger focus:border-danger"
-              : "border-border-strong focus:ring-accent focus:border-accent",
+              ? "border-danger focus-visible:ring-danger focus-visible:border-danger"
+              : "border-border-strong focus-visible:ring-accent focus-visible:border-accent",
             className
           )}
           aria-invalid={Boolean(error)}

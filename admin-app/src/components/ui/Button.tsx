@@ -13,11 +13,14 @@ export interface ButtonProps
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-on-accent hover:opacity-90 active:scale-[0.99]",
-  action: "bg-action text-on-action hover:opacity-90 active:scale-[0.99]",
+  primary:
+    "bg-accent text-on-accent hover:opacity-90 active:scale-[0.99] motion-reduce:transform-none",
+  action:
+    "bg-action text-on-action hover:opacity-90 active:scale-[0.99] motion-reduce:transform-none",
   secondary:
-    "bg-elevated text-foreground border border-border-strong hover:bg-popover active:scale-[0.99]",
-  danger: "bg-danger text-on-danger hover:opacity-90 active:scale-[0.99]",
+    "bg-elevated text-foreground border border-border-strong hover:bg-popover active:scale-[0.99] motion-reduce:transform-none",
+  danger:
+    "bg-danger text-on-danger hover:opacity-90 active:scale-[0.99] motion-reduce:transform-none",
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -57,12 +60,19 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {isLoading ? (
           <>
-            <Loader2 className="size-5 animate-spin shrink-0" aria-hidden="true" />
+            <Loader2
+              className="size-5 animate-spin motion-reduce:animate-none shrink-0"
+              aria-hidden="true"
+            />
             <span>{loadingText || "جاري التحميل…"}</span>
           </>
         ) : (
           <>
-            {icon && <span className="shrink-0">{icon}</span>}
+            {icon && (
+              <span className="shrink-0" aria-hidden="true">
+                {icon}
+              </span>
+            )}
             {children}
           </>
         )}

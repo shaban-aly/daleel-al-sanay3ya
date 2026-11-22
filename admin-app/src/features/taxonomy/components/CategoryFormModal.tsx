@@ -97,7 +97,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
       title={category ? "تعديل المهنة" : "إضافة مهنة جديدة"}
       description="المهن المتاحة ستظهر للصنايعية أثناء التسجيل وللعملاء في شريط الفلاتر"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+      <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 pt-2">
         <Input
           label="اسم المهنة"
           placeholder="مثال: سباكة وصحي، كهربائي منازل…"
@@ -121,10 +121,14 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
         />
 
         <div className="space-y-1.5">
-          <label className="block text-sm font-semibold text-foreground">
+          <label id="category-icon-label" className="block text-sm font-semibold text-foreground">
             أيقونة المهنة
           </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 max-h-40 overflow-y-auto overscroll-contain p-1 border border-border rounded-xl bg-elevated">
+          <div
+            role="group"
+            aria-labelledby="category-icon-label"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 max-h-40 overflow-y-auto overscroll-contain p-1 border border-border rounded-xl bg-elevated"
+          >
             {COMMON_TRADE_ICONS.map((item) => {
               const Icon = item.icon;
               const isSelected = icon === item.id;
@@ -133,13 +137,14 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => setIcon(item.id)}
+                  aria-pressed={isSelected}
                   className={`min-h-10 flex items-center gap-2 p-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
                     isSelected
                       ? "bg-accent text-on-accent border-accent"
                       : "bg-card text-foreground border-border hover:bg-popover"
                   }`}
                 >
-                  <Icon className="size-4 shrink-0" />
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{item.label}</span>
                 </button>
               );
@@ -149,6 +154,8 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
             يمكنك أيضاً كتابة اسم مخصص لأيقونة من مكتبة Lucide أدناه
           </p>
           <Input
+            id="category-custom-icon"
+            aria-label="اسم أيقونة المهنة المخصص"
             placeholder="اسم الأيقونة (مثل: wrench, zap, hammer)"
             value={icon}
             onChange={(e) => setIcon(e.target.value)}

@@ -124,7 +124,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
                 onClick={() => setIsRejectFormOpen(true)}
                 disabled={isProcessing}
                 className="w-full sm:w-auto"
-                icon={<XCircle className="size-4 shrink-0" />}
+                icon={<XCircle className="size-4 shrink-0" aria-hidden="true" />}
               >
                 {isApproved ? "إلغاء التوثيق والرفض" : "رفض مع تحديد السبب"}
               </Button>
@@ -132,9 +132,9 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
                 variant="action"
                 onClick={handleApprove}
                 isLoading={isProcessing}
-                loadingText="جاري الاعتماد..."
+                loadingText="جاري الاعتماد…"
                 className="w-full sm:w-auto"
-                icon={<CheckCircle2 className="size-4 shrink-0" />}
+                icon={<CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />}
               >
                 {isApproved ? "تحديث الاعتماد" : "قبول واعتماد (30 يوم تجريبي)"}
               </Button>
@@ -180,7 +180,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
               className="font-mono text-foreground font-medium flex items-center gap-1 hover:text-accent"
               dir="ltr"
             >
-              <Phone className="size-3.5 text-accent shrink-0" />
+              <Phone className="size-3.5 text-accent shrink-0" aria-hidden="true" />
               <span>{technician.phone}</span>
             </a>
           </div>
@@ -194,7 +194,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
               className="font-mono text-action font-medium flex items-center gap-1 hover:underline"
               dir="ltr"
             >
-              <MessageSquare className="size-3.5 shrink-0" />
+              <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
               <span>{technician.whatsapp}</span>
             </a>
           </div>
@@ -203,7 +203,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
         {/* سبب الرفض إن وجد */}
         {technician.verification_status === "rejected" && technician.rejection_reason && (
           <div className="bg-elevated border border-danger/40 rounded-xl p-3 text-xs flex items-start gap-2.5">
-            <AlertCircle className="size-4 text-danger shrink-0 mt-0.5" />
+            <AlertCircle className="size-4 text-danger shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <strong className="text-danger block mb-0.5">سبب الرفض الحالي:</strong>
               <p className="text-foreground leading-relaxed">
@@ -217,7 +217,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <FileText className="size-4 text-accent shrink-0" />
+              <FileText className="size-4 text-accent shrink-0" aria-hidden="true" />
               <span>مستند التحقق من الهوية:</span>
             </span>
             {imageUrl && (
@@ -228,7 +228,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
                 className="text-xs text-accent hover:underline flex items-center gap-1"
               >
                 <span>فتح بالحجم الكامل</span>
-                <ExternalLink className="size-3.5 shrink-0" />
+                <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
               </a>
             )}
           </div>
@@ -237,7 +237,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
             {!hasIdCard ? (
               <div className="flex flex-col items-center justify-center text-center p-6 space-y-2">
                 <div className="size-12 rounded-full bg-accent/15 text-accent flex items-center justify-center">
-                  <UserCheck className="size-6" />
+                  <UserCheck className="size-6" aria-hidden="true" />
                 </div>
                 <h4 className="text-sm font-bold text-foreground">
                   تم التوثيق إدارياً
@@ -248,12 +248,12 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
               </div>
             ) : isLoadingImage ? (
               <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                <Loader2 className="size-8 animate-spin text-accent" />
+                <Loader2 className="size-8 animate-spin motion-reduce:animate-none text-accent" aria-hidden="true" />
                 <span className="text-xs">جاري تجهيز وتحميل صورة البطاقة بأمان...</span>
               </div>
             ) : imageError ? (
               <div className="flex flex-col items-center gap-2 text-danger p-4 text-center">
-                <AlertCircle className="size-8" />
+                <AlertCircle className="size-8" aria-hidden="true" />
                 <span className="text-xs font-medium">{imageError}</span>
               </div>
             ) : imageUrl ? (
@@ -261,6 +261,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
               <img
                 src={imageUrl}
                 alt={`بطاقة الرقم القومي لـ ${technician.full_name}`}
+                loading="lazy"
                 className="max-h-[360px] w-auto max-w-full object-contain rounded-lg shadow-xs"
               />
             ) : (

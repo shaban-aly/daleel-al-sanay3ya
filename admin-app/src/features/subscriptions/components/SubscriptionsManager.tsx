@@ -259,12 +259,13 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
         {/* شريط البحث */}
         <div className="relative w-full md:w-72">
           <Input
-            placeholder="بحث بالاسم أو الهاتف أو المهنة..."
+            aria-label="البحث في طلبات الاشتراكات"
+            placeholder="بحث بالاسم أو الهاتف أو المهنة…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="text-xs min-h-10 pr-9"
+            className="text-xs min-h-10 pe-9"
           />
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
         </div>
       </div>
 

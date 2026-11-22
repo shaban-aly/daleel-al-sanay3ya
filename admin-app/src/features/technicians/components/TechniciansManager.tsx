@@ -103,16 +103,17 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="بحث بالاسم، الهاتف، المهنة..."
-              className="text-xs min-h-10 pr-9"
+              placeholder="بحث بالاسم، الهاتف، المهنة…"
+              aria-label="البحث في قائمة الصنايعية"
+              className="text-xs min-h-10 pe-9"
             />
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
           </div>
 
           <Button
             variant="primary"
             onClick={() => setIsAddModalOpen(true)}
-            icon={<UserPlus className="size-4 shrink-0" />}
+            icon={<UserPlus className="size-4 shrink-0" aria-hidden="true" />}
             className="min-h-10 text-xs px-4 whitespace-nowrap w-full sm:w-auto"
           >
             إضافة صنايعي

@@ -82,11 +82,11 @@ export default async function AdminOverviewPage() {
               <Link
                 key={action.title}
                 href={action.href}
-                className="bg-card border border-border rounded-[var(--radius-card)] p-3.5 sm:p-4 flex flex-col justify-between hover:bg-elevated hover:border-border-strong transition-all group shadow-xs cursor-pointer"
+                className="bg-card border border-border rounded-[var(--radius-card)] p-3.5 sm:p-4 flex flex-col justify-between hover:bg-elevated hover:border-border-strong transition-[background-color,border-color,box-shadow] group shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <div className="space-y-2">
                   <div className="size-9 sm:size-10 rounded-lg sm:rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
-                    <Icon className="size-4 sm:size-5" />
+                    <Icon className="size-4 sm:size-5" aria-hidden="true" />
                   </div>
                   <h3 className="text-xs sm:text-sm font-bold text-foreground group-hover:text-accent transition-colors">
                     {action.title}
@@ -98,7 +98,7 @@ export default async function AdminOverviewPage() {
 
                 <div className="pt-3 mt-3 border-t border-border flex items-center justify-between text-[11px] sm:text-xs font-semibold text-accent">
                   <span className="transition-colors group-hover:underline">الانتقال للقسم</span>
-                  <ArrowUpRight className="size-3.5 sm:size-4 rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-y-[-2px] rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
+                  <ArrowUpRight className="size-3.5 sm:size-4 rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-y-[-2px] rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" aria-hidden="true" />
                 </div>
               </Link>
             );

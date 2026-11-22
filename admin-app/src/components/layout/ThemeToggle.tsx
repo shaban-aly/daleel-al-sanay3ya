@@ -64,8 +64,9 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
       <button
         type="button"
         className={cn(
-          "min-h-10 px-3 py-2 rounded-xl bg-elevated hover:bg-popover border border-border",
+          "min-h-11 min-w-11 px-3 py-2.5 rounded-xl bg-elevated hover:bg-popover border border-border",
           "text-foreground transition-colors flex items-center justify-center gap-2 cursor-pointer",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
           className
         )}
         aria-label="تبديل مظهر العرض"
@@ -83,17 +84,18 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
       type="button"
       onClick={toggleTheme}
       className={cn(
-        "min-h-10 px-3 py-2 rounded-xl bg-elevated hover:bg-popover border border-border",
+        "min-h-11 min-w-11 px-3 py-2.5 rounded-xl bg-elevated hover:bg-popover border border-border",
         "text-foreground transition-colors flex items-center justify-center gap-2 cursor-pointer select-none",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
         className
       )}
       aria-label={isDark ? "التحويل للوضع الفاتح" : "التحويل للوضع الداكن"}
       title={isDark ? "التحويل للوضع الفاتح" : "التحويل للوضع الداكن"}
     >
       {isDark ? (
-        <Sun className="size-5 text-warning shrink-0" />
+        <Sun className="size-5 text-warning shrink-0" aria-hidden="true" />
       ) : (
-        <Moon className="size-5 text-accent shrink-0" />
+        <Moon className="size-5 text-accent shrink-0" aria-hidden="true" />
       )}
       {showLabel && (
         <span className="text-sm font-semibold">
