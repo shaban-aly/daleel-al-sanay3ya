@@ -34,7 +34,7 @@
 - **`src/lib/storage.ts`:** المكان الوحيد لرفع الصور، توليد Signed URLs، وبناء روابط الصور العامة (`buildAvatarUrl`, `getSignedUrl`).
 - **`src/app/**/page.tsx` خفيفة جداً (Thin Pages):** دورها جلب البيانات الأولية عبر `queries.ts` وتمريرها للمكون الرئيسي فقط — بدون لوجيك أو JSX طويل.
 - **`src/components/ui/` صمّاء (Pure UI):** مكونات قابلة لإعادة الاستخدام لا ترتبط بأي جدول أو ميزة محددة.
-- **`src/middleware.ts` داخل `src/`:** في المشروعين، الـ middleware يوجد في `src/middleware.ts` وليس خارج `src/`.
+- **`src/proxy.ts` داخل `src/` (معيار Next.js 16+):** في المشروعين، يتم استخدام `src/proxy.ts` وتصدير دالة `proxy` بدلاً من `middleware.ts` وفقاً لمعايير Next.js 16+.
 
 ### مجلدات الميزات المعتمدة
 ```
@@ -55,7 +55,7 @@ client-app/src/features/
 ### القرارات التقنية الثابتة
 - **Redirect بعد login:** Middleware خفيف (session refresh + حماية `/dashboard` و `/onboarding` فقط). فحص وجود سجل `technicians` يتم في `/auth/callback/route.ts` وفي Server Components.
 - **`avatar_url` في DB:** يُخزَّن كـ path نسبي (`{user_id}/avatar.jpg`). بناء الرابط العام يتم حصرياً في `src/lib/storage.ts` عبر `buildAvatarUrl()`. `next.config.ts` يحتوي `images.remotePatterns` لدومين Supabase في المشروعين.
-- **رقم واتساب الإدارة:** `NEXT_PUBLIC_ADMIN_WHATSAPP` في `.env.local` بصيغة دولية بدون `+` (مثال: `2010xxxxxxxx`).
+- **رقم هاتف وواتساب الإدارة:** يُعرّف مركزياً داخل الكود في `src/lib/constants.ts` (بصيغة دولية بدون `+` مثل `2010xxxxxxxx`) عبر دالة مساعدة (مثل `getAdminContact()`) لسهولة تحويل مصدره لاحقاً ليُجلب من قاعدة البيانات عند الحاجة.
 - **منع تكرار طلبات الإيصال:** `UNIQUE INDEX` جزئي في DB (`idx_one_pending_per_technician`) + إخفاء فورم الرفع في UI مع رسالة واضحة.
 
 ## 5. قواعد Git — Monorepo (غير قابلة للتفاوض)
