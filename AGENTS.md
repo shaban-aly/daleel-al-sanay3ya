@@ -19,6 +19,10 @@
 - **الألوان والثيم:** استخدام الـ Semantic Tokens المعرّفة في `globals.css` فقط (`bg-card`, `bg-accent`, `text-on-accent`, `bg-action`, ...). ممنوع تماماً ألوان Tailwind الخام (`bg-white`, `text-gray-900`) وممنوع كتابة `dark:...` يدوياً.
 - **اللغة والاتجاه:** `lang="ar" dir="rtl"` بالكامل، كل النصوص الظاهرة بالعربية البسيطة، وأرقام الهواتف والواتساب بـ `dir="ltr"`.
 - **الأمان:** صفحات العميل العامة تقرأ حصرياً من `public_technicians` (ممنوع قراءة جدول `technicians` مباشرة)، وصور `id-cards` و `receipts` تُعرض فقط عبر `Signed URLs` مؤقتة.
+- **سياسة الإصدارات المستقرة (Version Policy):**
+  - اعتماد أحدث الإصدارات المستقرة (Latest Stable عبر `@latest`) من Next.js (App Router) و React و TypeScript و Tailwind CSS و Supabase (`@supabase/supabase-js` و `@supabase/ssr`) و `lucide-react` بدلاً من التقيّد بأي أرقام إصدارات قديمة مذكورة في المستندات.
+  - ممنوع نهائياً استخدام أي إصدارات تجريبية (`canary`, `beta`, `rc`, `alpha`).
+  - يجب التأكد لاحقاً أن `client-app` يستخدم نفس أرقام الإصدارات المثبتة في `admin-app`.
 
 ## 4. بنية الكود المعتمدة (Feature-Based Architecture)
 المشروعان يتبعان تقسيمة `src/features/<feature>/` بالقواعد الصارمة التالية:
