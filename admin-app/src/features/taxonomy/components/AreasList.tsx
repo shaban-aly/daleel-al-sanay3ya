@@ -1,0 +1,149 @@
+"use client";
+
+import * as React from "react";
+import { MapPin, Power, Edit2 } from "lucide-react";
+import { Button, Badge } from "@/components/ui";
+import { Area, TaxonomyFeedback } from "../types";
+import { toggleAreaActive } from "../actions";
+
+export interface AreasListProps {
+  areas: Area[];
+  isSearchingOrFiltered: boolean;
+  onEdit: (area: Area) => void;
+  onFeedback: (feedback: TaxonomyFeedback) => void;
+}
+
+export const AreasList: React.FC<AreasListProps> = ({
+  areas,
+  isSearchingOrFiltered,
+  onEdit,
+  onFeedback,
+}) => {
+  const [isPending, startTransition] = React.useTransition();
+
+  const handleToggle = (area: Area) => {
+    startTransition(async () => {
+      const res = await toggleAreaActive(area.id, area.is_active);
+      if (res.success) {
+        onFeedback({
+          type: "success",
+          message: area.is_active
+            ? `تم تعطيل منطقة «${area.name}».`
+            : `تم تفعيل منطقة «${area.name}».`,
+        });
+      } else {
+        onFeedback({
+          type: "error",
+          message: res.error || "فشل تغيير حالة المنطقة.",
+        });
+      }
+    });
+  };
+
+  if (areas.length === 0) {
+    return (
+      <div className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-12 text-center space-y-3">
+        <MapPin className="size-12 mx-auto text-muted-foreground opacity-60" />
+        <h3 className="text-base font-bold text-foreground">
+          لا توجد مناطق مطابقة
+        </h3>
+        <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+          {isSearchingOrFiltered
+            ? "جرب تعديل خيارات البحث أو الفلترة لعرض نتائج أكثر."
+            : "لم يتم تسجيل أي مناطق حتى الآن. يمكنك البدء بإضافة منطقة جديدة."}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-right text-sm border-collapse min-w-[680px]">
+          <thead>
+            <tr className="border-b border-border bg-elevated text-muted-foreground text-xs font-bold">
+              <th className="py-3.5 px-4">اسم المنطقة</th>
+              <th className="py-3.5 px-4">الرابط اللطيف (Slug)</th>
+              <th className="py-3.5 px-4 text-center">الترتيب</th>
+              <th className="py-3.5 px-4 text-center">الحالة</th>
+              <th className="py-3.5 px-4 text-left">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {areas.map((area) => (
+              <tr
+                key={area.id}
+                className="hover:bg-elevated/40 transition-colors"
+              >
+                {/* اسم المنطقة */}
+                <td className="py-3.5 px-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="size-8 rounded-lg bg-elevated border border-border flex items-center justify-center shrink-0 text-accent">
+                      <MapPin className="size-4" />
+                    </div>
+                    <span className="font-bold text-foreground">
+                      {area.name}
+                    </span>
+                  </div>
+                </td>
+
+                {/* Slug */}
+                <td className="py-3.5 px-4">
+                  <code className="text-xs font-mono bg-elevated border border-border px-2 py-1 rounded-md text-foreground">
+                    {area.slug}
+                  </code>
+                </td>
+
+                {/* الترتيب */}
+                <td className="py-3.5 px-4 text-center font-semibold text-muted-foreground">
+                  {area.sort_order}
+                </td>
+
+                {/* الحالة */}
+                <td className="py-3.5 px-4 text-center">
+                  {area.is_active ? (
+                    <Badge variant="approved">نشط</Badge>
+                  ) : (
+                    <Badge variant="expired">معطل</Badge>
+                  )}
+                </td>
+
+                {/* الإجراءات */}
+                <td className="py-3.5 px-4 text-left">
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggle(area)}
+                      disabled={isPending}
+                      title={
+                        area.is_active ? "تعطيل المنطقة" : "تفعيل المنطقة"
+                      }
+                      className={`p-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                        area.is_active
+                          ? "bg-elevated text-danger border-border hover:bg-danger/10"
+                          : "bg-action/10 text-action border-action/30 hover:bg-action/20"
+                      }`}
+                    >
+                      <Power className="size-4 shrink-0" />
+                    </button>
+
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => onEdit(area)}
+                      disabled={isPending}
+                      className="min-h-9 px-3 py-1 text-xs"
+                      icon={<Edit2 className="size-3.5" />}
+                    >
+                      تعديل
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};

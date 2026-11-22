@@ -1,7 +1,10 @@
 import * as React from "react";
 import { connection } from "next/server";
-import { fetchCategories, fetchAreas } from "@/features/taxonomy/queries";
-import { TaxonomyManager } from "@/features/taxonomy/TaxonomyManager";
+import {
+  fetchCategories,
+  fetchAreas,
+  TaxonomyManager,
+} from "@/features/taxonomy";
 
 export const metadata = {
   title: "المهن والمناطق — لوحة الإدارة",

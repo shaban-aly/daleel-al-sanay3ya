@@ -1,23 +1,7 @@
 import { createServerClient } from "@/lib/supabase/server";
+import type { Category, Area } from "./types";
 
-export interface Category {
-  id: string;
-  name: string;
-  slug: string;
-  icon: string | null;
-  is_active: boolean;
-  sort_order: number;
-  created_at: string;
-}
-
-export interface Area {
-  id: string;
-  name: string;
-  slug: string;
-  is_active: boolean;
-  sort_order: number;
-  created_at: string;
-}
+export type { Category, Area };
 
 /**
  * استعلام جدول categories بجميع الحالات، مرتباً حسب sort_order ASC, name ASC

@@ -1,3 +1,4 @@
+export * from "./types";
 export * from "./queries";
 export * from "./actions";
-export * from "./TaxonomyManager";
+export * from "./components";

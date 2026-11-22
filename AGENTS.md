@@ -49,6 +49,13 @@
 - **`admin-app/src/features/`** (بورت `3001`): `auth` · `overview` · `taxonomy` · `technicians` · `subscriptions`
 - **`client-app/src/features/`** (بورت `3000`): `auth` · `onboarding` · `dashboard` · `directory`
 
+### قواعد تنظيم المكونات وحجم الملفات (Modularity & Line Cap)
+- **مجلد `components/` إلزامي داخل كل ميزة:** ممنوع وضع أي ملف مكون `.tsx` مباشرة داخل `src/features/<feature>/`. جذر الميزة يحتوي فقط على ملفات اللوجيك والأنواع (`queries.ts`, `actions.ts`, `types.ts`)، بينما كل ملفات الواجهة تُوضع حصراً داخل `src/features/<feature>/components/`.
+- **الحد الأقصى لحجم المكون والفصل المنطقي:**
+  - الهدف لكل مكون `.tsx` هو 150–250 سطر، والحد الأقصى الصارم هو **300 سطر** (ممنوع نهائياً إنتاج ملفات ضخمة تجمع الجداول والـ Modals والفورمز معاً).
+  - يتم الفصل منطقياً حسب المسؤولية: غلاف التبويبات/الحالة (Container)، مكون العرض/الجدول (List/Table)، مكون الفورم أو النافذة المنبثقة (FormModal)، وشريط الفلاتر (Filters) في ملفات مستقلة.
+  - لو تكرر جزء واجهة داخل الميزة يُفصل في مكون فرعي خاص به بدلاً من تكرار الكود.
+
 ---
 
 ## 5. الخطوط الحمراء (Non-Negotiable Rules)
@@ -96,5 +103,6 @@
 - [ ] عدم وجود أي استيراد لـ `@/lib/supabase/*` أو `.from()` أو `.rpc()` داخل `src/app/` (عدا `route.ts`) أو `components/`.
 - [ ] عدم وجود `signOut()` أو تعديل Cookies داخل أي Server Component.
 - [ ] عدم وجود أي ألوان Tailwind خام أو كلاسات `dark:` يدوية في الملفات المعدّلة.
+- [ ] جميع مكونات الواجهة موجودة داخل `src/features/<feature>/components/`، ولا يتجاوز أي ملف مكون 300 سطر، مع فصل الجداول والـ Modals والفورمز منطقياً.
 - [ ] التحقق من الأدمن عبر `rpc('is_admin')` فقط، وقراءة الدليل العام عبر `public_technicians` فقط.
 - [ ] عدم وجود ملفات `.env.local` في `git status` وعدم وجود `.git` داخلي.

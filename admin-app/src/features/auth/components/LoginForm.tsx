@@ -4,7 +4,7 @@ import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { ShieldCheck, AlertCircle } from "lucide-react";
 import { Button, Input } from "@/components/ui";
-import { signIn, type AuthActionState } from "./actions";
+import { signIn, type AuthActionState } from "../actions";
 
 export const LoginForm: React.FC = () => {
   const searchParams = useSearchParams();

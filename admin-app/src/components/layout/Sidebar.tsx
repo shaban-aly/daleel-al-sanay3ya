@@ -26,7 +26,7 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   {
     label: "الرئيسية",
-    href: "/overview",
+    href: "/",
     icon: LayoutDashboard,
   },
   {
@@ -97,8 +97,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [mobileOpen]);
 
   const isItemActive = (href: string) => {
-    if (href === "/overview") {
-      return pathname === "/" || pathname === "/overview";
+    if (href === "/") {
+      return pathname === "/";
     }
     return pathname.startsWith(href);
   };

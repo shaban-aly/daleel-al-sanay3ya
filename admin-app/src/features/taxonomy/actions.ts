@@ -2,27 +2,9 @@
 
 import { createServerClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import type { CategoryInput, AreaInput, ActionResult } from "./types";
 
-export interface CategoryInput {
-  name: string;
-  slug?: string;
-  icon?: string | null;
-  sort_order?: number;
-  is_active?: boolean;
-}
-
-export interface AreaInput {
-  name: string;
-  slug?: string;
-  sort_order?: number;
-  is_active?: boolean;
-}
-
-export interface ActionResult<T = unknown> {
-  success: boolean;
-  error?: string;
-  data?: T;
-}
+export type { CategoryInput, AreaInput, ActionResult };
 
 /**
  * توليد slug صالح للروابط ويدعم الحروف العربية والإنجليزية والأرقام

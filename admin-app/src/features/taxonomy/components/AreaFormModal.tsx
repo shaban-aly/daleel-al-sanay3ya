@@ -1,0 +1,144 @@
+"use client";
+
+import * as React from "react";
+import { Input, Button, Modal } from "@/components/ui";
+import { Area, TaxonomyFeedback } from "../types";
+import { createArea, updateArea } from "../actions";
+
+export interface AreaFormModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  area: Area | null;
+  defaultSortOrder?: number;
+  onFeedback: (feedback: TaxonomyFeedback) => void;
+}
+
+export const AreaFormModal: React.FC<AreaFormModalProps> = ({
+  isOpen,
+  onClose,
+  area,
+  defaultSortOrder = 0,
+  onFeedback,
+}) => {
+  const [name, setName] = React.useState("");
+  const [slug, setSlug] = React.useState("");
+  const [sortOrder, setSortOrder] = React.useState(0);
+  const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const [isPending, startTransition] = React.useTransition();
+
+  React.useEffect(() => {
+    if (isOpen) {
+      if (area) {
+        setName(area.name);
+        setSlug(area.slug);
+        setSortOrder(area.sort_order);
+      } else {
+        setName("");
+        setSlug("");
+        setSortOrder(defaultSortOrder);
+      }
+      setErrors({});
+    }
+  }, [isOpen, area, defaultSortOrder]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setErrors({ name: "اسم المنطقة مطلوب" });
+      return;
+    }
+
+    startTransition(async () => {
+      let res;
+      if (area) {
+        res = await updateArea(area.id, {
+          name,
+          slug,
+          sort_order: sortOrder,
+        });
+      } else {
+        res = await createArea({
+          name,
+          slug,
+          sort_order: sortOrder,
+        });
+      }
+
+      if (res.success) {
+        onFeedback({
+          type: "success",
+          message: area
+            ? "تم تحديث المنطقة بنجاح."
+            : "تمت إضافة المنطقة الجديدة بنجاح.",
+        });
+        onClose();
+      } else {
+        onFeedback({
+          type: "error",
+          message: res.error || "حدث خطأ أثناء حفظ المنطقة.",
+        });
+      }
+    });
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={area ? "تعديل المنطقة" : "إضافة منطقة جديدة"}
+      description="المناطق الجغرافية التي يخدمها الصنايعية في المنصة"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+        <Input
+          label="اسم المنطقة"
+          placeholder="مثال: مدينة نصر، المعادي، الشيخ زايد..."
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (errors.name) {
+              setErrors((prev) => ({ ...prev, name: "" }));
+            }
+          }}
+          error={errors.name}
+          required
+        />
+
+        <Input
+          label="الرابط اللطيف (Slug)"
+          placeholder="يُترك فارغاً للتوليد التلقائي من الاسم"
+          value={slug}
+          onChange={(e) => setSlug(e.target.value)}
+          helperText="يُستخدم في روابط التصفية والبحث (مثال: nasr-city)"
+        />
+
+        <Input
+          type="number"
+          label="ترتيب العرض (sort_order)"
+          placeholder="0"
+          value={sortOrder}
+          onChange={(e) => setSortOrder(Number(e.target.value))}
+          helperText="الرقم الأقل يظهر أولاً في الفلاتر والقوائم"
+        />
+
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onClose}
+            disabled={isPending}
+          >
+            إلغاء
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            isLoading={isPending}
+            loadingText="جاري الحفظ..."
+          >
+            {area ? "حفظ التعديلات" : "إضافة المنطقة"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+};

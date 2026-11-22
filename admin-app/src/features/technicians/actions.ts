@@ -1,0 +1,248 @@
+"use server";
+
+import { createServerClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
+import { getSignedUrl } from "@/lib/storage";
+
+export interface TechnicianActionResult<T = unknown> {
+  success: boolean;
+  error?: string;
+  data?: T;
+}
+
+/**
+ * قبول واعتماد بطاقة الصنايعي مع منح 30 يوماً فترة تجريبية مجانية لأول مرة (ذرياً عبر RPC)
+ */
+export async function approveTechnicianAction(
+  id: string
+): Promise<TechnicianActionResult<{ subscription_ends_at: string | null }>> {
+  try {
+    if (!id) {
+      return { success: false, error: "معرف الصنايعي مطلوب" };
+    }
+
+    const supabase = await createServerClient();
+    const { data, error } = await supabase.rpc("approve_technician", {
+      p_technician_id: id,
+      p_trial_days: 30,
+    });
+
+    if (error) {
+      console.error("Error approving technician:", error.message);
+      return {
+        success: false,
+        error: `فشل اعتماد الصنايعي: ${error.message}`,
+      };
+    }
+
+    revalidatePath("/technicians");
+    return {
+      success: true,
+      data: { subscription_ends_at: (data as string) || null },
+    };
+  } catch (err) {
+    console.error("Exception in approveTechnicianAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء اعتماد الصنايعي",
+    };
+  }
+}
+
+/**
+ * رفض بطاقة الصنايعي مع تسجيل سبب الرفض الإلزامي
+ */
+export async function rejectTechnicianAction(
+  id: string,
+  reason: string
+): Promise<TechnicianActionResult<void>> {
+  try {
+    if (!id) {
+      return { success: false, error: "معرف الصنايعي مطلوب" };
+    }
+
+    const trimmedReason = reason?.trim();
+    if (!trimmedReason) {
+      return {
+        success: false,
+        error: "يجب كتابة سبب الرفض لتوضيحه للصنايعي في لوحة تحكمه",
+      };
+    }
+
+    const supabase = await createServerClient();
+    const { error } = await supabase
+      .from("technicians")
+      .update({
+        verification_status: "rejected",
+        rejection_reason: trimmedReason,
+      })
+      .eq("id", id);
+
+    if (error) {
+      console.error("Error rejecting technician:", error.message);
+      return {
+        success: false,
+        error: `فشل رفض طلب الصنايعي: ${error.message}`,
+      };
+    }
+
+    revalidatePath("/technicians");
+    return { success: true };
+  } catch (err) {
+    console.error("Exception in rejectTechnicianAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء رفض طلب الصنايعي",
+    };
+  }
+}
+
+/**
+ * تبديل حالة تفعيل حساب الصنايعي (تعطيل أو تنشيط)
+ */
+export async function toggleTechnicianActiveAction(
+  id: string,
+  currentStatus: boolean
+): Promise<TechnicianActionResult<{ is_active: boolean }>> {
+  try {
+    if (!id) {
+      return { success: false, error: "معرف الصنايعي مطلوب" };
+    }
+
+    const nextStatus = !currentStatus;
+    const supabase = await createServerClient();
+    const { error } = await supabase
+      .from("technicians")
+      .update({ is_active: nextStatus })
+      .eq("id", id);
+
+    if (error) {
+      console.error("Error toggling technician status:", error.message);
+      return {
+        success: false,
+        error: `فشل تغيير حالة تفعيل الصنايعي: ${error.message}`,
+      };
+    }
+
+    revalidatePath("/technicians");
+    return { success: true, data: { is_active: nextStatus } };
+  } catch (err) {
+    console.error("Exception in toggleTechnicianActiveAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء تغيير حالة الصنايعي",
+    };
+  }
+}
+
+/**
+ * تمديد اشتراك الصنايعي يدوياً مع فحص استباقي لمنع التمديد المزدوج
+ * إذا كان هناك طلب إيصال معلق، يُلزم الأدمن باعتماده من قسم الاشتراكات
+ */
+export async function manualExtendSubscriptionAction(
+  technicianId: string,
+  days: number = 30
+): Promise<TechnicianActionResult<{ subscription_ends_at: string }>> {
+  try {
+    if (!technicianId) {
+      return { success: false, error: "معرف الصنايعي مطلوب" };
+    }
+
+    if (days <= 0 || days > 365) {
+      return {
+        success: false,
+        error: "عدد أيام التمديد يجب أن يكون بين 1 و 365 يوماً",
+      };
+    }
+
+    const supabase = await createServerClient();
+
+    // 1) فحص استباقي: هل يوجد طلب إيصال معلق لهذا الصنايعي؟
+    const { data: pendingRequests, error: checkError } = await supabase
+      .from("subscription_requests")
+      .select("id")
+      .eq("technician_id", technicianId)
+      .eq("status", "pending")
+      .limit(1);
+
+    if (checkError) {
+      console.error(
+        "Error checking pending subscription requests:",
+        checkError.message
+      );
+      return {
+        success: false,
+        error: "فشل التحقق من طلبات التجديد المعلقة للصنايعي",
+      };
+    }
+
+    if (pendingRequests && pendingRequests.length > 0) {
+      return {
+        success: false,
+        error:
+          "يوجد طلب إيصال معلق لهذا الصنايعي. يرجى مراجعة واعتماد الإيصال من قسم الاشتراكات بدلاً من التمديد اليدوي.",
+      };
+    }
+
+    // 2) تنفيذ RPC التمديد
+    const { data: newEnd, error: rpcError } = await supabase.rpc(
+      "extend_technician_subscription",
+      {
+        p_technician_id: technicianId,
+        p_days: days,
+      }
+    );
+
+    if (rpcError) {
+      console.error(
+        "Error extending technician subscription:",
+        rpcError.message
+      );
+      return {
+        success: false,
+        error: `فشل تمديد الاشتراك: ${rpcError.message}`,
+      };
+    }
+
+    revalidatePath("/technicians");
+    return {
+      success: true,
+      data: { subscription_ends_at: newEnd as string },
+    };
+  } catch (err) {
+    console.error("Exception in manualExtendSubscriptionAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء تمديد الاشتراك",
+    };
+  }
+}
+
+/**
+ * توليد رابط موقع وآمن لمعاينة صورة بطاقة الرقم القومي من المتصفح
+ */
+export async function getSignedIdCardUrlAction(
+  idCardPath: string
+): Promise<TechnicianActionResult<string>> {
+  try {
+    if (!idCardPath) {
+      return { success: false, error: "مسار صورة البطاقة غير متوفر" };
+    }
+
+    const url = await getSignedUrl("id-cards", idCardPath, 300);
+    if (!url) {
+      return {
+        success: false,
+        error: "تعذر توليد رابط معاينة البطاقة أو أن الملف غير موجود",
+      };
+    }
+
+    return { success: true, data: url };
+  } catch (err) {
+    console.error("Exception in getSignedIdCardUrlAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ أثناء إعداد رابط معاينة البطاقة",
+    };
+  }
+}
