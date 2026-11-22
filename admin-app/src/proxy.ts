@@ -52,16 +52,11 @@ export async function proxy(request: NextRequest) {
     return supabaseResponse;
   }
 
-  // ب) إذا وُجدت جلسة، التحقق من أن المستخدم مسجل في جدول admin_users
-  const { data: adminRecord, error: adminError } = await supabase
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  // التحقق من صلاحية الأدمن عبر دالة الـ RPC الموحدة is_admin
+  const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
+  const hasAdminAccess = !adminError && Boolean(isAdmin);
 
-  const isAdmin = !adminError && !!adminRecord;
-
-  if (!isAdmin) {
+  if (!hasAdminAccess) {
     // ليس أدمن: تسجيل الخروج فوراً وإعادة التوجيه إلى صفحة تسجيل الدخول مع رسالة خطأ
     await supabase.auth.signOut();
     const url = request.nextUrl.clone();

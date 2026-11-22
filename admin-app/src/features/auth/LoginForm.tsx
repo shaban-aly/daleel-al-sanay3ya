@@ -52,7 +52,7 @@ export const LoginForm: React.FC = () => {
           type="email"
           name="email"
           id="email"
-          placeholder="admin@sanay3ya.local"
+          placeholder="admin@example.com"
           autoComplete="email"
           required
           dir="ltr"

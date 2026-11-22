@@ -25,6 +25,8 @@ const maxWidthStyles: Record<NonNullable<ModalProps["maxWidth"]>, string> = {
   full: "max-w-4xl",
 };
 
+const emptySubscribe = () => () => {};
+
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
@@ -35,11 +37,11 @@ export const Modal: React.FC<ModalProps> = ({
   className,
   maxWidth = "lg",
 }) => {
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   // إغلاق المودال عند ضغط مفتاح Escape وقفل تمرير الصفحة
   React.useEffect(() => {

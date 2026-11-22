@@ -4,7 +4,7 @@ type ClassValue =
   | boolean
   | undefined
   | null
-  | { [key: string]: any }
+  | { [key: string]: unknown }
   | ClassValue[];
 
 /**

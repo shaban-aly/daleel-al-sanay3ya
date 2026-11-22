@@ -53,7 +53,7 @@ export interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  adminEmail = "admin@sanay3ya.local",
+  adminEmail = "",
   adminName = "مدير النظام",
   onSignOut,
 }) => {

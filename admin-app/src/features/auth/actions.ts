@@ -32,14 +32,10 @@ export async function signIn(
     return { error: "البريد الإلكتروني أو كلمة المرور غير صحيحة" };
   }
 
-  // التحقق من أن المستخدم مسجل في جدول admin_users
-  const { data: adminRecord, error: adminError } = await supabase
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id", data.user.id)
-    .maybeSingle();
+  // التحقق من صلاحيات الإدارة عبر دالة RPC الموحدة is_admin
+  const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
 
-  if (adminError || !adminRecord) {
+  if (adminError || !isAdmin) {
     await supabase.auth.signOut();
     return { error: "هذا الحساب ليس لديه صلاحيات الإدارة" };
   }

@@ -1,16 +1,13 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { createServerClient } from "@/lib/supabase/server";
+import { connection } from "next/server";
 import { LoginForm } from "@/features/auth";
+import { checkAdminSession } from "@/features/auth/queries";
 
 export const metadata = {
   title: "تسجيل الدخول — لوحة الإدارة",
   description: "تسجيل دخول المشرفين للوصول إلى لوحة إدارة دليل الصنايعية",
 };
-
-export const instant = false;
-
-
 
 function LoginFormSkeleton() {
   return (
@@ -30,21 +27,11 @@ function LoginFormSkeleton() {
 }
 
 export default async function LoginPage() {
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  await connection();
+  const isAdmin = await checkAdminSession();
 
-  if (user) {
-    const { data: adminRecord } = await supabase
-      .from("admin_users")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (adminRecord) {
-      redirect("/");
-    }
+  if (isAdmin) {
+    redirect("/");
   }
 
   return (
