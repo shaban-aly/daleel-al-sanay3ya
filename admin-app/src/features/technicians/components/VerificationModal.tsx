@@ -12,7 +12,9 @@ import {
   Phone,
   MessageSquare,
   FileText,
+  UserCheck,
 } from "lucide-react";
+import { RejectionForm } from "./RejectionForm";
 import type { TechnicianListItem } from "../queries";
 import { getSignedIdCardUrlAction } from "../actions";
 
@@ -25,13 +27,6 @@ export interface VerificationModalProps {
   isProcessing: boolean;
 }
 
-const COMMON_REJECTION_REASONS = [
-  "صورة البطاقة غير واضحة أو مقطوعة الأطراف",
-  "الاسم في البطاقة لا يطابق الاسم المسجل في الحساب",
-  "صورة البطاقة منتهية الصلاحية أو غير رسمية",
-  "الصورة المرفوعة ليست بطاقة رقم قومي",
-];
-
 export const VerificationModal: React.FC<VerificationModalProps> = ({
   isOpen,
   onClose,
@@ -43,10 +38,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
   const [imageUrl, setImageUrl] = React.useState<string | null>(null);
   const [isLoadingImage, setIsLoadingImage] = React.useState(false);
   const [imageError, setImageError] = React.useState<string | null>(null);
-
-  // حالة نموذج الرفض
   const [isRejectFormOpen, setIsRejectFormOpen] = React.useState(false);
-  const [rejectionReason, setRejectionReason] = React.useState("");
 
   // جلب رابط صورة البطاقة الموقع عند فتح النافذة
   React.useEffect(() => {
@@ -54,7 +46,6 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
       setImageUrl(null);
       setImageError(null);
       setIsRejectFormOpen(false);
-      setRejectionReason("");
       return;
     }
 
@@ -91,13 +82,17 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
     await onApprove(technician);
   };
 
-  const handleConfirmReject = async () => {
-    if (!rejectionReason.trim()) return;
-    await onReject(technician, rejectionReason.trim());
+  const handleConfirmReject = async (reason: string) => {
+    await onReject(technician, reason);
   };
 
   const isApproved = technician.verification_status === "approved";
-  const whatsappUrl = `https://wa.me/20${technician.whatsapp.replace(/^[0+]/, "")}`;
+  const isAdminManaged = technician.user_id === null;
+  const hasIdCard = Boolean(technician.id_card_path);
+  const whatsappNumber = technician.whatsapp.startsWith("20")
+    ? technician.whatsapp
+    : `20${technician.whatsapp.replace(/^[0+]/, "")}`;
+  const whatsappUrl = `https://wa.me/${whatsappNumber}`;
 
   return (
     <Modal
@@ -113,16 +108,14 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
       description={`مراجعة مستندات الصنايعي: ${technician.full_name}`}
       footer={
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Button
-              variant="secondary"
-              onClick={onClose}
-              disabled={isProcessing}
-              className="w-full sm:w-auto"
-            >
-              إغلاق
-            </Button>
-          </div>
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            disabled={isProcessing}
+            className="w-full sm:w-auto"
+          >
+            إغلاق
+          </Button>
 
           {!isRejectFormOpen && (
             <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -155,7 +148,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
         <div className="bg-card border border-border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div>
             <span className="text-muted-foreground block mb-0.5">الاسم والمهنة:</span>
-            <div className="font-bold text-sm text-foreground flex items-center gap-2">
+            <div className="font-bold text-sm text-foreground flex items-center gap-2 flex-wrap">
               <span>{technician.full_name}</span>
               <span className="text-xs font-normal text-muted-foreground">
                 ({technician.category_name} — {technician.area_name})
@@ -164,9 +157,14 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           </div>
 
           <div>
-            <span className="text-muted-foreground block mb-0.5">الحالة الحالية:</span>
-            <div className="flex items-center gap-2">
+            <span className="text-muted-foreground block mb-0.5">الحالة ونوع الحساب:</span>
+            <div className="flex items-center gap-2 flex-wrap">
               <Badge variant={technician.verification_status} />
+              {isAdminManaged && (
+                <span className="bg-accent/15 text-accent border border-accent/20 px-2 py-0.5 rounded-full text-[11px] font-bold">
+                  مُضاف من الإدارة
+                </span>
+              )}
               {!technician.is_active && (
                 <span className="bg-elevated text-muted-foreground border border-border-strong px-2 py-0.5 rounded-full text-[11px] font-bold">
                   حساب معطل
@@ -202,7 +200,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           </div>
         </div>
 
-        {/* عرض سبب الرفض إن كان مرفوضاً سابقاً */}
+        {/* سبب الرفض إن وجد */}
         {technician.verification_status === "rejected" && technician.rejection_reason && (
           <div className="bg-elevated border border-danger/40 rounded-xl p-3 text-xs flex items-start gap-2.5">
             <AlertCircle className="size-4 text-danger shrink-0 mt-0.5" />
@@ -215,12 +213,12 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           </div>
         )}
 
-        {/* صندوق صورة البطاقة */}
+        {/* صندوق صورة البطاقة أو رسالة التوثيق الإداري */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
               <FileText className="size-4 text-accent shrink-0" />
-              <span>صورة وجه بطاقة الرقم القومي:</span>
+              <span>مستند التحقق من الهوية:</span>
             </span>
             {imageUrl && (
               <a
@@ -235,8 +233,20 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
             )}
           </div>
 
-          <div className="relative w-full min-h-[220px] max-h-[380px] bg-card border border-border rounded-xl overflow-hidden flex items-center justify-center p-2">
-            {isLoadingImage ? (
+          <div className="relative w-full min-h-[180px] max-h-[380px] bg-card border border-border rounded-xl overflow-hidden flex items-center justify-center p-4">
+            {!hasIdCard ? (
+              <div className="flex flex-col items-center justify-center text-center p-6 space-y-2">
+                <div className="size-12 rounded-full bg-accent/15 text-accent flex items-center justify-center">
+                  <UserCheck className="size-6" />
+                </div>
+                <h4 className="text-sm font-bold text-foreground">
+                  تم التوثيق إدارياً
+                </h4>
+                <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
+                  تم التوثيق إدارياً — لا توجد بطاقة مرفوعة لهذا الحساب
+                </p>
+              </div>
+            ) : isLoadingImage ? (
               <div className="flex flex-col items-center gap-2 text-muted-foreground">
                 <Loader2 className="size-8 animate-spin text-accent" />
                 <span className="text-xs">جاري تجهيز وتحميل صورة البطاقة بأمان...</span>
@@ -261,67 +271,13 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           </div>
         </div>
 
-        {/* نموذج إدخال سبب الرفض (ينبثق عند الضغط على زر الرفض) */}
+        {/* نموذج إدخال سبب الرفض المنفصل */}
         {isRejectFormOpen && (
-          <div className="bg-card border border-border-strong rounded-xl p-4 space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-border">
-              <span className="text-xs font-bold text-danger flex items-center gap-1.5">
-                <XCircle className="size-4 shrink-0" />
-                <span>يرجى توضيح سبب الرفض للصنايعي:</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsRejectFormOpen(false)}
-                className="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-              >
-                إلغاء الرفض
-              </button>
-            </div>
-
-            {/* أسباب سريعة للاختيار */}
-            <div className="flex flex-wrap gap-1.5">
-              {COMMON_REJECTION_REASONS.map((reason) => (
-                <button
-                  key={reason}
-                  type="button"
-                  onClick={() => setRejectionReason(reason)}
-                  className="text-[11px] bg-elevated hover:bg-popover border border-border text-foreground px-2.5 py-1 rounded-lg transition-colors cursor-pointer text-right"
-                >
-                  {reason}
-                </button>
-              ))}
-            </div>
-
-            <textarea
-              value={rejectionReason}
-              onChange={(e) => setRejectionReason(e.target.value)}
-              placeholder="اكتب سبب الرفض هنا بوضوح ليتمكن الصنايعي من معالجته..."
-              rows={3}
-              className="w-full text-xs p-3 rounded-xl bg-elevated border border-border text-foreground focus:outline-hidden focus:ring-2 focus:ring-accent placeholder:text-muted-foreground resize-none"
-              disabled={isProcessing}
-            />
-
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <Button
-                variant="secondary"
-                onClick={() => setIsRejectFormOpen(false)}
-                disabled={isProcessing}
-                className="text-xs min-h-9 px-3"
-              >
-                تراجع
-              </Button>
-              <Button
-                variant="danger"
-                onClick={handleConfirmReject}
-                isLoading={isProcessing}
-                loadingText="جاري الرفض..."
-                disabled={!rejectionReason.trim()}
-                className="text-xs min-h-9 px-4"
-              >
-                تأكيد الرفض وإشعار الصنايعي
-              </Button>
-            </div>
-          </div>
+          <RejectionForm
+            onCancel={() => setIsRejectFormOpen(false)}
+            onConfirm={handleConfirmReject}
+            isProcessing={isProcessing}
+          />
         )}
       </div>
     </Modal>

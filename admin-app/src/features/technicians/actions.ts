@@ -222,14 +222,15 @@ export async function manualExtendSubscriptionAction(
  * توليد رابط موقع وآمن لمعاينة صورة بطاقة الرقم القومي من المتصفح
  */
 export async function getSignedIdCardUrlAction(
-  idCardPath: string
+  idCardPath: string | null
 ): Promise<TechnicianActionResult<string>> {
   try {
     if (!idCardPath) {
       return { success: false, error: "مسار صورة البطاقة غير متوفر" };
     }
 
-    const url = await getSignedUrl("id-cards", idCardPath, 300);
+    const supabase = await createServerClient();
+    const url = await getSignedUrl("id-cards", idCardPath, 300, supabase);
     if (!url) {
       return {
         success: false,
@@ -243,6 +244,149 @@ export async function getSignedIdCardUrlAction(
     return {
       success: false,
       error: "حدث خطأ أثناء إعداد رابط معاينة البطاقة",
+    };
+  }
+}
+
+/**
+ * دالة مساعدة لتحويل الأرقام المشرقية (٠-٩) إلى أرقام لاتينية (0-9)
+ */
+function normalizeDigits(str: string): string {
+  const arabicDigits = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+  return str.replace(/[٠-٩]/g, (w) => String(arabicDigits.indexOf(w)));
+}
+
+/**
+ * تطهير رقم الهاتف المحمول المصري بصيغة محلية موحدة (01xxxxxxxxx)
+ */
+function sanitizePhoneNumber(input: string): string {
+  let cleaned = normalizeDigits(input.trim()).replace(/[^\d+]/g, "");
+  if (cleaned.startsWith("+20")) {
+    cleaned = "0" + cleaned.slice(3);
+  } else if (cleaned.startsWith("0020")) {
+    cleaned = "0" + cleaned.slice(4);
+  } else if (cleaned.startsWith("20") && cleaned.length === 12) {
+    cleaned = "0" + cleaned.slice(2);
+  } else if (
+    !cleaned.startsWith("0") &&
+    cleaned.length === 10 &&
+    /^(10|11|12|15)/.test(cleaned)
+  ) {
+    cleaned = "0" + cleaned;
+  }
+  return cleaned;
+}
+
+/**
+ * تطهير رقم الواتساب الموحد بصيغة دولية صالحة لروابط wa.me (201xxxxxxxxx)
+ */
+function sanitizeWhatsappNumber(input: string): string {
+  let cleaned = normalizeDigits(input.trim()).replace(/[^\d]/g, "");
+  if (cleaned.startsWith("0020")) {
+    cleaned = cleaned.slice(2);
+  } else if (cleaned.startsWith("01") && cleaned.length === 11) {
+    cleaned = "20" + cleaned.slice(1);
+  } else if (cleaned.startsWith("1") && cleaned.length === 10) {
+    cleaned = "20" + cleaned;
+  }
+  return cleaned;
+}
+
+export interface CreateAdminTechnicianInput {
+  fullName: string;
+  categoryId: string;
+  areaId: string;
+  phone: string;
+  whatsapp: string;
+  bio?: string;
+  avatarUrl?: string;
+  subscriptionDays?: number;
+}
+
+/**
+ * إضافة صنايعي جديد مباشرة من لوحة الأدمن بدون الحاجة لحساب Auth
+ * مع تفعيل الحساب فورياً واعتماده ومنحه فترة اشتراك أولية
+ */
+export async function createTechnicianByAdminAction(
+  formData: CreateAdminTechnicianInput
+): Promise<TechnicianActionResult<{ id: string }>> {
+  try {
+    const fullName = formData.fullName?.trim();
+    if (!fullName || fullName.length < 2) {
+      return { success: false, error: "الاسم الكامل مطلوب (حرفان على الأقل)" };
+    }
+
+    if (!formData.categoryId?.trim()) {
+      return { success: false, error: "يرجى اختيار المهنة" };
+    }
+
+    if (!formData.areaId?.trim()) {
+      return { success: false, error: "يرجى اختيار المنطقة" };
+    }
+
+    const cleanPhone = sanitizePhoneNumber(formData.phone || "");
+    if (!/^01[0125][0-9]{8}$/.test(cleanPhone)) {
+      return {
+        success: false,
+        error: "رقم الهاتف غير صالح، يجب أن يكون رقم محمول مصري (01xxxxxxxxx)",
+      };
+    }
+
+    const cleanWhatsapp = sanitizeWhatsappNumber(formData.whatsapp || "");
+    if (!/^201[0125][0-9]{8}$/.test(cleanWhatsapp)) {
+      return {
+        success: false,
+        error: "رقم الواتساب غير صالح، يجب أن يبدأ بـ 01 أو 201 ويتكون من أرقام صحيحة",
+      };
+    }
+
+    const subscriptionDays =
+      typeof formData.subscriptionDays === "number"
+        ? formData.subscriptionDays
+        : 30;
+
+    if (subscriptionDays < 0 || subscriptionDays > 365) {
+      return {
+        success: false,
+        error: "فترة الاشتراك يجب أن تكون بين 0 و 365 يوماً",
+      };
+    }
+
+    const supabase = await createServerClient();
+    const { data: newId, error } = await supabase.rpc(
+      "admin_create_technician",
+      {
+        p_full_name: fullName,
+        p_category_id: formData.categoryId,
+        p_area_id: formData.areaId,
+        p_phone: cleanPhone,
+        p_whatsapp: cleanWhatsapp,
+        p_bio: formData.bio?.trim() || null,
+        p_avatar_url: formData.avatarUrl?.trim() || null,
+        p_subscription_days: subscriptionDays,
+      }
+    );
+
+    if (error) {
+      console.error("Error creating admin-managed technician:", error.message);
+      return {
+        success: false,
+        error: `فشل إنشاء حساب الصنايعي: ${error.message}`,
+      };
+    }
+
+    revalidatePath("/technicians");
+    revalidatePath("/");
+
+    return {
+      success: true,
+      data: { id: newId as string },
+    };
+  } catch (err) {
+    console.error("Exception in createTechnicianByAdminAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء إضافة الصنايعي",
     };
   }
 }

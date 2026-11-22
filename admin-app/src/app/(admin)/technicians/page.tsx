@@ -1,6 +1,7 @@
 import * as React from "react";
 import { connection } from "next/server";
 import { fetchTechnicians } from "@/features/technicians/queries";
+import { fetchCategories, fetchAreas } from "@/features/taxonomy/queries";
 import { TechniciansManager } from "@/features/technicians/components";
 
 export const metadata = {
@@ -11,12 +12,19 @@ export const metadata = {
 /**
  * صفحة إدارة الصنايعية والتوثيق (Thin Page - Server Component)
  * تطبق مبادئ Next.js 16+ وفصل المسؤوليات المعماري:
- * لا اتصال مباشر بقاعدة البيانات، جلب البيانات عبر queries.ts والتفاعل عبر TechniciansManager
+ * لا اتصال مباشر بقاعدة البيانات، جلب البيانات بالتوازي عبر queries.ts والتفاعل عبر TechniciansManager
  */
 export default async function TechniciansPage() {
   await connection();
 
-  const technicians = await fetchTechnicians();
+  const [technicians, categories, areas] = await Promise.all([
+    fetchTechnicians(),
+    fetchCategories(),
+    fetchAreas(),
+  ]);
+
+  const activeCategories = categories.filter((c) => c.is_active);
+  const activeAreas = areas.filter((a) => a.is_active);
 
   return (
     <div className="space-y-6">
@@ -31,7 +39,11 @@ export default async function TechniciansPage() {
         </div>
       </div>
 
-      <TechniciansManager initialTechnicians={technicians} />
+      <TechniciansManager
+        initialTechnicians={technicians}
+        categories={activeCategories}
+        areas={activeAreas}
+      />
     </div>
   );
 }

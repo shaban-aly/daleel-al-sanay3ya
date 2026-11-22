@@ -85,7 +85,7 @@ CREATE POLICY "Admins manage areas"
 -- منطقة واحدة فقط لكل صنايعي + صورة وجه البطاقة فقط
 CREATE TABLE public.technicians (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE, -- NULL للصنايعية المضافين إدارياً
   full_name text NOT NULL,
   category_id uuid NOT NULL REFERENCES public.categories(id) ON DELETE RESTRICT,
   area_id uuid NOT NULL REFERENCES public.areas(id) ON DELETE RESTRICT,
@@ -93,7 +93,7 @@ CREATE TABLE public.technicians (
   whatsapp text NOT NULL,
   bio text,
   avatar_url text,
-  id_card_path text NOT NULL, -- مسار الصورة داخل Private Bucket (id-cards)
+  id_card_path text, -- مسار الصورة داخل Private Bucket (id-cards) أو NULL إذا أُضيف إدارياً
   verification_status public.verification_status_enum NOT NULL DEFAULT 'pending',
   rejection_reason text,
   subscription_ends_at timestamptz, -- NULL حتى يفعّل الأدمن الاشتراك
@@ -441,6 +441,69 @@ BEGIN
 END;
 $$;
 
+-- هـ) إضافة صنايعي مباشرة من لوحة الأدمن بدون حساب Auth (Admin-Managed Technician)
+CREATE OR REPLACE FUNCTION public.admin_create_technician(
+  p_full_name text,
+  p_category_id uuid,
+  p_area_id uuid,
+  p_phone text,
+  p_whatsapp text,
+  p_bio text DEFAULT NULL,
+  p_avatar_url text DEFAULT NULL,
+  p_subscription_days int DEFAULT 30
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_new_id uuid;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Forbidden: Admin access required';
+  END IF;
+
+  IF p_subscription_days < 0 OR p_subscription_days > 365 THEN
+    RAISE EXCEPTION 'Invalid subscription days (must be between 0 and 365)';
+  END IF;
+
+  INSERT INTO public.technicians (
+    user_id,
+    full_name,
+    category_id,
+    area_id,
+    phone,
+    whatsapp,
+    bio,
+    avatar_url,
+    id_card_path,
+    verification_status,
+    is_active,
+    subscription_ends_at
+  ) VALUES (
+    NULL,
+    p_full_name,
+    p_category_id,
+    p_area_id,
+    p_phone,
+    p_whatsapp,
+    p_bio,
+    p_avatar_url,
+    NULL,
+    'approved',
+    true,
+    CASE
+      WHEN p_subscription_days > 0 THEN now() + make_interval(days => p_subscription_days)
+      ELSE NULL
+    END
+  )
+  RETURNING id INTO v_new_id;
+
+  RETURN v_new_id;
+END;
+$$;
+
 -- 9) إعدادات مخازن الصور (Storage Buckets & Policies)
 -- مسار الملفات داخل كل مخزن يجب أن يبدأ بمعرف المستخدم: {user_id}/filename.jpg
 
@@ -478,6 +541,30 @@ CREATE POLICY "User deletes own avatar"
   USING (
     bucket_id = 'avatars'
     AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+CREATE POLICY "Admins upload avatars"
+  ON storage.objects FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'avatars'
+    AND public.is_admin()
+  );
+
+CREATE POLICY "Admins update avatars"
+  ON storage.objects FOR UPDATE
+  TO authenticated
+  USING (
+    bucket_id = 'avatars'
+    AND public.is_admin()
+  );
+
+CREATE POLICY "Admins delete avatars"
+  ON storage.objects FOR DELETE
+  TO authenticated
+  USING (
+    bucket_id = 'avatars'
+    AND public.is_admin()
   );
 
 -- سياسات id-cards (خاص تماماً: يراه الأدمن أو صاحبه عبر Signed URL، ويُقفل التعديل بعد القبول)

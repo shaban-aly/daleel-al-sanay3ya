@@ -5,7 +5,7 @@ export type VerificationStatus = "pending" | "approved" | "rejected";
 
 export interface TechnicianListItem {
   id: string;
-  user_id: string;
+  user_id: string | null;
   full_name: string;
   category_id: string;
   category_name: string;
@@ -19,7 +19,7 @@ export interface TechnicianListItem {
   bio: string | null;
   avatar_url: string | null;
   full_avatar_url: string | null;
-  id_card_path: string;
+  id_card_path: string | null;
   verification_status: VerificationStatus;
   rejection_reason: string | null;
   subscription_ends_at: string | null;
@@ -63,7 +63,7 @@ interface RawArea {
 
 interface RawTechnicianRow {
   id: string;
-  user_id: string;
+  user_id: string | null;
   full_name: string;
   category_id: string;
   area_id: string;
@@ -71,7 +71,7 @@ interface RawTechnicianRow {
   whatsapp: string;
   bio: string | null;
   avatar_url: string | null;
-  id_card_path: string;
+  id_card_path: string | null;
   verification_status: VerificationStatus;
   rejection_reason: string | null;
   subscription_ends_at: string | null;
@@ -185,8 +185,9 @@ export async function fetchTechnicians(
  * الصلاحية: 300 ثانية
  */
 export async function getTechnicianIdCardUrl(
-  idCardPath: string
+  idCardPath: string | null
 ): Promise<string | null> {
   if (!idCardPath) return null;
-  return getSignedUrl("id-cards", idCardPath, 300);
+  const supabase = await createServerClient();
+  return getSignedUrl("id-cards", idCardPath, 300, supabase);
 }

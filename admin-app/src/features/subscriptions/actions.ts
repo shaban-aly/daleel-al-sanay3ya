@@ -119,7 +119,8 @@ export async function getSignedReceiptUrlAction(
       return { success: false, error: "مسار ملف الإيصال غير متوفر" };
     }
 
-    const url = await getSignedUrl("receipts", receiptPath, 300);
+    const supabase = await createServerClient();
+    const url = await getSignedUrl("receipts", receiptPath, 300, supabase);
     if (!url) {
       return {
         success: false,
