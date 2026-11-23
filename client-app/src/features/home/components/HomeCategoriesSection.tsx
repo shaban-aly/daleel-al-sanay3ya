@@ -53,10 +53,10 @@ export function HomeCategoriesSection({
               className="group flex flex-col items-center justify-center gap-2.5 rounded-[var(--radius-card)] border border-border bg-card p-4 sm:p-5 shadow-[var(--card-shadow)] text-center transition-all duration-200 hover:-translate-y-1 hover:border-accent hover:shadow-md active:scale-[0.98]"
             >
               <div
-                className="flex size-12 sm:size-14 items-center justify-center rounded-2xl shadow-xs transition-transform duration-200 group-hover:scale-110"
+                className="flex size-12 sm:size-14 items-center justify-center rounded-2xl shadow-2xs transition-transform duration-200 group-hover:scale-110"
                 style={{
-                  backgroundColor: `var(${colorVar})`,
-                  color: "#ffffff",
+                  backgroundColor: `color-mix(in srgb, var(${colorVar}) 15%, transparent)`,
+                  color: `var(${colorVar})`,
                 }}
               >
                 <Icon className="size-6 sm:size-7" strokeWidth={2} aria-hidden="true" />

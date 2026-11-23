@@ -34,9 +34,9 @@ export function HomeHero({ stats }: HomeHeroProps) {
           />
         </picture>
 
-        {/* تدرج لوني زجاجي لضمان وضوح النصوص بدون كلاسات dark يدوية */}
-        <div className="absolute inset-0 bg-linear-to-b from-background/75 via-background/65 to-background" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-b from-transparent to-background" />
+        {/* تدرج لوني زجاجي لضمان وضوح النصوص في الوضعين الفاتح والغامق */}
+        <div className="absolute inset-0 bg-linear-to-b from-background/85 via-background/70 to-background" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-linear-to-b from-transparent to-background" />
       </div>
 
       {/* المحتوى الرئيسي للهيرو */}
@@ -53,7 +53,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
         </div>
 
         {/* العنوان الرئيسي */}
-        <h1 className="mx-auto max-w-3xl text-3xl sm:text-5xl font-extrabold text-foreground leading-tight tracking-tight">
+        <h1 className="mx-auto max-w-3xl text-3xl sm:text-5xl font-extrabold text-foreground leading-tight">
           الصنايعي اللي محتاجه
           <br />
           <span className="text-accent">في السويس</span> خلال ثواني
@@ -72,10 +72,10 @@ export function HomeHero({ stats }: HomeHeroProps) {
             type="button"
             onClick={() => openSearch()}
             aria-label="ابحث عن صنايعي، مهنة، أو منطقة في السويس"
-            className="group flex min-h-12 sm:min-h-14 w-full items-center justify-between gap-1 sm:gap-2 rounded-full border border-border/80 bg-card/85 p-1 sm:p-1.5 shadow-[var(--card-shadow)] backdrop-blur-md transition-all hover:bg-card hover:ring-2 hover:ring-accent active:scale-[0.99] cursor-pointer"
+            className="group flex min-h-12 sm:min-h-14 w-full items-center justify-between gap-1 sm:gap-2 rounded-full border border-border/80 bg-card/90 p-1 sm:p-1.5 shadow-[var(--card-shadow)] backdrop-blur-md transition-all hover:bg-card hover:border-accent hover:ring-2 hover:ring-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99] cursor-pointer"
           >
             <div className="flex flex-1 items-center gap-2 ps-3 text-start min-w-0">
-              <Search className="size-4 sm:size-5 text-muted-foreground group-hover:text-accent transition-colors shrink-0" aria-hidden="true" />
+              <Search className="size-4 sm:size-5 text-muted-foreground group-hover:text-accent group-focus-visible:text-accent transition-colors shrink-0" aria-hidden="true" />
               <span className="text-xs sm:text-sm md:text-base font-medium text-muted-foreground truncate">
                 ابحث باسم الصنايعي، المهنة، أو المنطقة...
               </span>
@@ -86,14 +86,14 @@ export function HomeHero({ stats }: HomeHeroProps) {
               <span>السويس</span>
             </div>
 
-            <div className="flex size-9 sm:size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-xs transition-all group-hover:opacity-90 group-active:scale-95">
+            <div className="flex size-9 sm:size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-xs transition-all group-hover:opacity-95 group-focus-visible:ring-2 group-focus-visible:ring-offset-1 group-focus-visible:ring-accent group-active:scale-95">
               <Search className="size-4 sm:size-5 stroke-[2.2]" aria-hidden="true" />
             </div>
           </button>
         </div>
 
         {/* كارت الإحصائيات الشفاف المتجاوب */}
-        <div className="mx-auto mt-6 sm:mt-8 max-w-xl sm:max-w-2xl rounded-2xl border border-border/70 bg-card/70 p-3 sm:p-5 backdrop-blur-md shadow-[var(--card-shadow)]">
+        <div className="mx-auto mt-6 sm:mt-8 max-w-xl sm:max-w-2xl rounded-2xl border border-border/80 bg-card/80 p-3 sm:p-5 backdrop-blur-md shadow-[var(--card-shadow)]">
           <div className="grid grid-cols-3 divide-x divide-x-reverse divide-border">
             <div className="flex flex-col items-center justify-center px-2">
               <div className="flex items-center gap-1.5 text-accent mb-1">

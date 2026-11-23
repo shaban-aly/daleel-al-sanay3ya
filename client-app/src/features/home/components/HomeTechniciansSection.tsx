@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ShieldCheck, ArrowLeft } from "lucide-react";
+import { ShieldCheck, ArrowLeft, LayoutGrid, UserPlus } from "lucide-react";
 import { TechnicianCard } from "@/features/technicians";
+import { getTechnicianPortalUrl } from "@/lib/constants";
 import type { PublicTechnician } from "@/features/technicians/types";
 
 export interface HomeTechniciansSectionProps {
@@ -10,9 +11,8 @@ export interface HomeTechniciansSectionProps {
 export function HomeTechniciansSection({
   technicians,
 }: HomeTechniciansSectionProps) {
-  if (!technicians || technicians.length === 0) {
-    return null;
-  }
+  const hasTechnicians = Boolean(technicians && technicians.length > 0);
+  const portalUrl = getTechnicianPortalUrl();
 
   return (
     <section aria-labelledby="home-technicians-title" className="space-y-6">
@@ -43,27 +43,67 @@ export function HomeTechniciansSection({
         </Link>
       </div>
 
-      {/* شبكة كروت الصنايعية المشتركة */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-        {technicians.map((technician, idx) => (
-          <TechnicianCard
-            key={technician.id}
-            technician={technician}
-            priority={idx < 3}
-          />
-        ))}
-      </div>
+      {hasTechnicians ? (
+        <>
+          {/* شبكة كروت الصنايعية المشتركة */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {technicians.map((technician, idx) => (
+              <TechnicianCard
+                key={technician.id}
+                technician={technician}
+                priority={idx < 3}
+              />
+            ))}
+          </div>
 
-      {/* زر استعراض كل الصنايعية */}
-      <div className="text-center pt-2">
-        <Link
-          href="/categories"
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-elevated border border-border px-6 py-2.5 text-sm sm:text-base font-semibold text-foreground hover:bg-popover transition-all shadow-xs active:scale-[0.98]"
-        >
-          <span>تصفح جميع الصنايعية حسب المهنة</span>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-        </Link>
-      </div>
+          {/* زر استعراض كل الصنايعية */}
+          <div className="text-center pt-2">
+            <Link
+              href="/categories"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-elevated border border-border px-6 py-2.5 text-sm sm:text-base font-semibold text-foreground hover:bg-popover transition-all shadow-xs active:scale-[0.98]"
+            >
+              <span>تصفح جميع الصنايعية حسب المهنة</span>
+              <ArrowLeft className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </>
+      ) : (
+        /* كارت الحالة الفارغة الدافئة والراقية عند عدم توفر صنايعية حالياً */
+        <div className="rounded-[var(--radius-card)] border border-dashed border-border-strong bg-card p-8 sm:p-12 text-center space-y-4 shadow-2xs">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+            <ShieldCheck className="size-7" aria-hidden="true" />
+          </div>
+
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <h3 className="text-base sm:text-lg font-bold text-foreground">
+              جاري اعتماد وتوثيق المزيد من الصنايعية بالسويس
+            </h3>
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              يقوم فريق دليل الصنايعية بمراجعة طلبات التوثيق وفحص البطاقات الشخصية لضمان تجربة آمنة ومباشرة لأهل السويس.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              href="/categories"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity shadow-xs active:scale-[0.98]"
+            >
+              <LayoutGrid className="size-4" aria-hidden="true" />
+              <span>استعراض جميع التخصصات</span>
+            </Link>
+
+            <a
+              href={portalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-elevated border border-border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-popover transition-colors shadow-2xs active:scale-[0.98]"
+            >
+              <UserPlus className="size-4 text-action" aria-hidden="true" />
+              <span>انضم كصنايعي موثّق</span>
+            </a>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
