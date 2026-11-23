@@ -10,10 +10,11 @@
 
 منصة دليل محلي رقمي تربط العميل بالصنايعي مباشرة عبر الاتصال الهاتفي (`tel:`) أو محادثات واتساب الفورية (`wa.me/`)، بنظام اشتراك شهري مسبق الدفع للصنايعي وتوثيق صارم للهوية الشخصية عبر فحص صورة البطاقة الشخصية (الوجه الأمامي فقط).
 
-تم تصميم النظام بهندسة Monorepo بمستودع Git موحد يضم:
-1. `admin-app`: تطبيق Next.js مستقل للوحة الإدارة (تحكم بالمهن والمناطق، مراجعة وتوثيق البطاقات، وتأكيد الإيصالات والاشتراكات).
-2. `client-app`: تطبيق Next.js (Mobile-First) موجه للعملاء (تصفح وبحث وتواصل مباشر بدون تسجيل) وللصنايعية (تسجيل، إكمال البيانات، ولوحة متابعة الاشتراك).
-3. `supabase/`: البنية التحتية لقاعدة البيانات، سياسات الأمان (RLS)، الدوال البرمجية (RPCs)، ومخازن الملفات (Storage Buckets).
+تم تصميم النظام بهندسة Monorepo بمستودع Git موحد يضم 3 تطبيقات مستقلة وبنية قاعدة البيانات:
+1. `admin-app` (Port 3001): تطبيق Next.js مستقل للوحة الإدارة (تحكم بالمهن والمناطق، مراجعة وتوثيق البطاقات، وتأكيد الإيصالات والاشتراكات، وإضافة صنايعي إدارياً).
+2. `client-app` (Port 3000): تطبيق Next.js (Mobile-First) موجه للعملاء فقط — تصفح وبحث وتواصل مباشر **بدون أي تسجيل دخول أو Auth أو حسابات مستخدمين نهائياً**، يقرأ حصراً من View `public_technicians`.
+3. `technician-app` (Port 3002): تطبيق Next.js (Mobile-First) مستقل لبوابة الصنايعية — تسجيل الدخول (Google/Email)، إكمال البيانات وتصوير البطاقة، ولوحة متابعة وتجديد الاشتراك وتعديل البيانات.
+4. `supabase/`: البنية التحتية لقاعدة البيانات، سياسات الأمان (RLS)، الدوال البرمجية (RPCs)، ومخازن الملفات (Storage Buckets).
 
 ### Architectural Conventions & Glossary
 *   **RLS (Row Level Security):** سياسات أمان مشددة على مستوى محرك قاعدة بيانات PostgreSQL في Supabase لتقييد القراءة والكتابة بناءً على هوية المستخدم (`auth.uid()`).
@@ -72,12 +73,16 @@
 
 ## Alternatives Considered
 
-### 1. Unified Single Next.js App vs. Monorepo Dual-App (`admin-app` & `client-app`)
-*   **Option A (Rejected):** تطبيق Next.js واحد بمسار `/admin`.  
+### 1. Unified Single App vs. Dual-App vs. Monorepo 3-App Architecture (`admin-app`, `client-app`, `technician-app`)
+*   **Option A (Rejected):** تطبيق Next.js واحد بمسار `/admin` و `/technician`.  
     *Pros:* مستودع وإعدادات حزم وحيدة، سهولة مشاركة المكونات.  
-    *Cons:* تسريب كود ومكونات الإدارة إلى حزم عملاء الموبايل، صعوبة عزل الصلاحيات، وزيادة مساحة الهجوم الأمنية.  
+    *Cons:* تسريب كود ومكونات الإدارة والتوثيق إلى حزم عملاء الموبايل، صعوبة عزل الصلاحيات، وزيادة مساحة الهجوم الأمنية.  
     *Reason for Rejection:* رُفض هذا البديل تقنياً لضمان العزل التام بنسبة 100% لكود الإدارة وحمايته من التسريب إلى أجهزة العملاء، وتقليص حجم حزم الموبايل، وفصل بيئات النشر ومفاتيح الوصول.
-*   **Option B (Selected):** مستودع Monorepo يضم تطبيقين مستقلين يشتركان في قاعدة بيانات Supabase وأنواع TypeScript المشتركة.
+*   **Option B (Rejected):** نظام تطبيقين يدمج الدليل العام للعميل مع بوابة الصنايعي في `client-app`.  
+    *Pros:* تطبيقان فقط بدلاً من ثلاثة.  
+    *Cons:* تحميل كود المصادقة (Auth)، ورفع الملفات، ونماذج التوثيق المعقدة داخل تطبيق العميل الزائر؛ مما يثقل الحزمة (Bundle Size) ويزيد تعقيد الـ Middleware ويمنع الكاش الكامل لصفحات الدليل العامة.  
+    *Reason for Rejection:* رُفض هذا النموذج لصالح عزل كامل: فالعميل يحتاج دليلاً فائق السرعة وخالياً تماماً من أي Auth (`client-app`)، بينما يحتاج الصنايعي بوابة مستقلة للدخول ورفع المستندات وإدارة حسابه (`technician-app`).
+*   **Option C (Selected):** مستودع Monorepo يضم 3 تطبيقات مستقلة (`admin-app` بورت 3001، `client-app` بورت 3000، `technician-app` بورت 3002) تشترك في قاعدة بيانات Supabase ونظام التصميم.
 
 ### 2. Dynamic PostgreSQL View (`public_technicians`) vs. Edge Caching / Materialized Views
 *   **Option A (Rejected):** Materialized View أو طبقة كاش عبر Redis لقائمة الدليل.  
@@ -183,7 +188,7 @@
 ## Technical Plan (Architecture)
 
 ### 1. High-Level Architecture Overview
-يتكون النظام من تطبيقين Next.js منفصلين تحت مستودع Monorepo واحد، يشتركان في نفس قاعدة بيانات Supabase ونفس مخازن الملفات وإعدادات الـ Tailwind CSS v4:
+يتكون النظام من 3 تطبيقات Next.js منفصلة تحت مستودع Monorepo واحد، تشترك في نفس قاعدة بيانات Supabase ونفس مخازن الملفات وإعدادات الـ Tailwind CSS v4 ونظام التصميم:
 
 ```mermaid
 graph TD
@@ -194,31 +199,37 @@ graph TD
     end
 
     subgraph ClientApp["client-app (Next.js - Port 3000)"]
-        PublicDir["الدليل العام: / & /technicians/[id]<br/>(Thin Pages + queries.ts)"]
-        TechAuth["المصادقة والتسجيل: /login & /onboarding"]
-        TechDash["لوحة التحكم: /dashboard<br/>(StatusCard + RenewalForm)"]
-        ClientMid["src/middleware.ts<br/>(Session Refresh & Route Guards)"]
+        PublicDir["الدليل العام: / & /technicians/[id]<br/>(Thin Pages + features/directory/)"]
+        NoAuth["خالٍ تماماً من Auth أو جلسات المستخدمين<br/>(كاش عالي وسرعة فائقة)"]
+    end
+
+    subgraph TechApp["technician-app (Next.js - Port 3002)"]
+        TechAuth["المصادقة: /login & /auth/callback<br/>(Google + Email)"]
+        TechOnboard["التسجيل ورفع البطاقة: /onboarding<br/>(Image Compression & Uploader)"]
+        TechDash["لوحة التحكم: /dashboard<br/>(StatusCard + RenewalSection + EditProfile)"]
+        TechProxy["src/proxy.ts<br/>(Session Refresh & Route Guards)"]
     end
 
     subgraph AdminApp["admin-app (Next.js - Port 3001)"]
         AdminAuth["دخول الأدمن: /login"]
         AdminPages["الإدارة: /overview, /technicians,<br/>/subscriptions, /taxonomy"]
-        AdminMid["src/middleware.ts<br/>(Session & is_admin Check)"]
+        AdminProxy["src/proxy.ts<br/>(Session & is_admin Check)"]
     end
 
     subgraph SupabasePlatform["Supabase Platform (DB & Storage)"]
         PublicView[("View: public_technicians<br/>(SECURITY DEFINER)")]
         Tables[("PostgreSQL Tables:<br/>technicians, categories, areas,<br/>subscription_requests, admin_users")]
-        RPCs["RPC Functions:<br/>extend_technician_subscription<br/>approve_subscription_request<br/>reject_subscription_request"]
+        RPCs["RPC Functions:<br/>approve_technician<br/>extend_technician_subscription<br/>approve_subscription_request<br/>reject_subscription_request<br/>admin_create_technician"]
         Buckets["Storage Buckets:<br/>avatars (Public)<br/>id-cards (Private)<br/>receipts (Private)"]
     end
 
     Guest -->|تصفح وفلترة بدون حساب| PublicDir
-    PublicDir -->|قراءة فقط| PublicView
+    PublicDir -->|قراءة فقط بدون Auth| PublicView
     PublicView -->|عزل مسار البطاقات وتصفية النشطين| Tables
 
     Tech -->|دخول بجوجل / بريد| TechAuth
-    TechAuth -->|تسجيل ورفع البطاقة| TechDash
+    TechAuth -->|تسجيل ورفع البطاقة| TechOnboard
+    TechOnboard -->|إكمال البيانات| TechDash
     TechDash -->|Server Actions| Tables
     TechDash -->|رفع صور مضغوطة| Buckets
 
@@ -226,7 +237,7 @@ graph TD
     AdminAuth -->|فحص جدول admin_users| Tables
     AdminPages -->|Server Actions & RPCs| RPCs
     AdminPages -->|معاينة بـ Signed URLs| Buckets
-    RPCs -->|تعديل ذري للاشتراك| Tables
+    RPCs -->|تعديل ذري للاشتراك والتوثيق| Tables
 ```
 
 ---
@@ -245,7 +256,7 @@ graph TD
 #### مجلدات الميزات وهيكلية الملفات:
 ```text
 admin-app/src/
-├── middleware.ts                  # التحقق من الجلسة والصلاحية عبر is_admin()
+├── proxy.ts                       # التحقق من الجلسة والصلاحية عبر is_admin()
 ├── app/
 │   ├── layout.tsx                 # lang="ar" dir="rtl" + خط Cairo + globals.css
 │   ├── login/page.tsx             # صفحة دخول الأدمن (Thin Page)
@@ -256,11 +267,11 @@ admin-app/src/
 │       ├── subscriptions/page.tsx # طلبات الإيصالات وتمديد الاشتراكات
 │       └── taxonomy/page.tsx      # تصنيفات المهن والمناطق
 ├── features/
-│   ├── auth/                      # actions.ts, LoginForm.tsx
-│   ├── overview/                  # queries.ts, OverviewCards.tsx
-│   ├── taxonomy/                  # queries.ts, actions.ts, TaxonomyManager.tsx
-│   ├── technicians/               # queries.ts, actions.ts, TechniciansList.tsx, VerificationModal.tsx
-│   └── subscriptions/             # queries.ts, actions.ts, SubscriptionsList.tsx, ReceiptModal.tsx
+│   ├── auth/                      # actions.ts, queries.ts, components/LoginForm.tsx
+│   ├── overview/                  # queries.ts, components/OverviewCards.tsx
+│   ├── taxonomy/                  # queries.ts, actions.ts, components/TaxonomyManager.tsx
+│   ├── technicians/               # queries.ts, actions.ts, components/TechniciansList.tsx, components/VerificationModal.tsx
+│   └── subscriptions/             # queries.ts, actions.ts, components/SubscriptionsList.tsx, components/ReceiptModal.tsx
 ├── components/
 │   ├── ui/                        # Button, Input, Badge, Modal, Toast
 │   └── layout/                    # Sidebar.tsx, ThemeToggle.tsx
@@ -270,28 +281,44 @@ admin-app/src/
     └── utils.ts                   # دوال المساعدة وتنسيق التواريخ
 
 client-app/src/
-├── middleware.ts                  # تحديث الجلسات وحماية /dashboard و /onboarding
+├── app/
+│   ├── layout.tsx                 # lang="ar" dir="rtl" + خط Cairo + globals.css + Header
+│   ├── page.tsx                   # الدليل العام للعملاء (Thin Page)
+│   └── technicians/[id]/page.tsx  # صفحة بروفايل الصنايعي (Thin Page)
+├── features/
+│   └── directory/                 # queries.ts, components/DirectoryFilters.tsx,
+│                                  # components/TechnicianCard.tsx, components/TechnicianGrid.tsx,
+│                                  # components/TechnicianProfile.tsx
+├── components/
+│   ├── ui/                        # Button, Input, Badge, Toast, Skeleton
+│   └── layout/                    # Header.tsx (مع زر انضم كصنايعي لبورت 3002), ContactBar.tsx, ThemeToggle.tsx
+└── lib/
+    ├── supabase/                  # client.ts, server.ts (قراءة View public_technicians فقط)
+    ├── storage.ts                 # buildAvatarUrl()
+    ├── phone.ts                   # sanitizePhoneNumber(), buildWhatsAppLink()
+    └── utils.ts
+
+technician-app/src/
+├── proxy.ts                       # تحديث الجلسات وحماية /dashboard و /onboarding
 ├── app/
 │   ├── layout.tsx                 # lang="ar" dir="rtl" + خط Cairo + globals.css
-│   ├── page.tsx                   # الدليل العام (Thin Page)
-│   ├── technicians/[id]/page.tsx  # صفحة بروفايل الصنايعي (Thin Page)
 │   ├── login/page.tsx             # دخول الصنايعية (Google + Email)
 │   ├── onboarding/page.tsx        # استكمال البيانات وتصوير البطاقة
 │   ├── auth/callback/route.ts     # مسار استقبال رد Google OAuth والتوجيه الذكي
 │   └── (dashboard)/
 │       └── dashboard/page.tsx     # لوحة تحكم الصنايعي وتجديد الاشتراك
 ├── features/
-│   ├── auth/                      # actions.ts, LoginForm.tsx
-│   ├── onboarding/                # queries.ts, actions.ts, OnboardingForm.tsx, ImageUploader.tsx
-│   ├── dashboard/                 # queries.ts, actions.ts, StatusCard.tsx, RenewalSection.tsx, EditProfileForm.tsx
-│   └── directory/                 # queries.ts, DirectoryFilters.tsx, TechnicianCard.tsx, TechnicianGrid.tsx
+│   ├── auth/                      # actions.ts, components/LoginForm.tsx
+│   ├── onboarding/                # queries.ts, actions.ts, components/OnboardingForm.tsx, components/ImageUploader.tsx
+│   └── dashboard/                 # queries.ts, actions.ts, components/StatusCard.tsx, components/RenewalSection.tsx, components/EditProfileForm.tsx
 ├── components/
 │   ├── ui/                        # Button, Input, Badge, Toast, Skeleton
-│   └── layout/                    # Header.tsx, ContactBar.tsx, ThemeToggle.tsx
+│   └── layout/                    # Header.tsx, ThemeToggle.tsx
 └── lib/
     ├── supabase/                  # client.ts, server.ts
     ├── storage.ts                 # buildAvatarUrl(), getSignedUrl()
     ├── phone.ts                   # sanitizePhoneNumber(), buildWhatsAppLink()
+    ├── image.ts                   # ضغط الصور بالمتصفح Canvas (< 400KB)
     └── utils.ts
 ```
 
@@ -415,25 +442,25 @@ sequenceDiagram
 ---
 
 ### 5. Routing, Auth & Session Matrix
-الجدول التالي يحدد بدقة سلوك التوجيه والحماية عبر كلا التطبيقين:
+الجدول التالي يحدد بدقة سلوك التوجيه والحماية عبر التطبيقات الثلاثة:
 
 | التطبيق | المسار المطلوب | حالة الجلسة (Auth Session) | حالة الحساب في DB | السلوك والتوجيه (Routing Behavior) |
 |---|---|---|---|---|
-| **client-app** | `/` و `/technicians/[id]` | زائر مجهول أو مسجل | غير مؤثر | يُسمح بالوصول الكامل وعرض الدليل العام بدون تسجيل. |
-| **client-app** | `/login` | غير مسجل | غير مؤثر | يُعرض نموذج الدخول (Google + Email/Password). |
-| **client-app** | `/login` | مسجل دخول | لديه سجل في `technicians` | توجيه تلقائي فوري إلى `/dashboard`. |
-| **client-app** | `/login` | مسجل دخول | لا يوجد سجل في `technicians` | توجيه تلقائي فوري إلى `/onboarding`. |
-| **client-app** | `/onboarding` | غير مسجل | غير مؤثر | حماية الـ Middleware: توجيه فوري إلى `/login`. |
-| **client-app** | `/onboarding` | مسجل دخول | لديه سجل في `technicians` | توجيه فوري إلى `/dashboard` (منع إعادة ملء النموذج). |
-| **client-app** | `/onboarding` | مسجل دخول | لا يوجد سجل في `technicians` | يُسمح بالوصول لإكمال البيانات وتصوير البطاقة. |
-| **client-app** | `/dashboard` | غير مسجل | غير مؤثر | حماية الـ Middleware: توجيه فوري إلى `/login`. |
-| **client-app** | `/dashboard` | مسجل دخول | لا يوجد سجل في `technicians` | توجيه فوري إلى `/onboarding` لإكمال التسجيل أولاً. |
-| **client-app** | `/dashboard` | مسجل دخول | لديه سجل في `technicians` | يُسمح بالوصول للوحة التحكم وعرض بطاقة الحالة. |
-| **client-app** | `/auth/callback` | أثناء استلام OAuth Code | فحص جدول `technicians` | تبادل الـ Code بجلسة؛ إذا وُجد بروفايل يوجه لـ `/dashboard`، وإلا لـ `/onboarding`. |
-| **admin-app** | `/login` | غير مسجل | غير مؤثر | يُعرض نموذج دخول الأدمن بالبريد وكلمة المرور. |
-| **admin-app** | `/(admin)/*` | غير مسجل | غير مؤثر | حماية الـ Middleware: توجيه فوري إلى `/login`. |
-| **admin-app** | `/(admin)/*` | مسجل دخول | معرفه غير مسجل في `admin_users` | إنهاء الجلسة فوراً وتوجيهه إلى `/login` مع رسالة "غير مصرح". |
-| **admin-app** | `/(admin)/*` | مسجل دخول | معرفه مسجل في `admin_users` | يُسمح بالدخول للوحة التحكم الإدارية. |
+| **client-app (3000)** | `/` و `/technicians/[id]` | زائر مجهول أو أي شخص | غير مؤثر | يُسمح بالوصول الكامل وعرض الدليل العام بدون تسجيل أو Auth نهائياً. |
+| **technician-app (3002)** | `/login` | غير مسجل | غير مؤثر | يُعرض نموذج دخول الصنايعي (Google + Email/Password). |
+| **technician-app (3002)** | `/login` | مسجل دخول | لديه سجل في `technicians` | توجيه تلقائي فوري إلى `/dashboard`. |
+| **technician-app (3002)** | `/login` | مسجل دخول | لا يوجد سجل في `technicians` | توجيه تلقائي فوري إلى `/onboarding`. |
+| **technician-app (3002)** | `/onboarding` | غير مسجل | غير مؤثر | حماية الـ Proxy: توجيه فوري إلى `/login`. |
+| **technician-app (3002)** | `/onboarding` | مسجل دخول | لديه سجل في `technicians` | توجيه فوري إلى `/dashboard` (منع إعادة ملء النموذج). |
+| **technician-app (3002)** | `/onboarding` | مسجل دخول | لا يوجد سجل في `technicians` | يُسمح بالوصول لإكمال البيانات وتصوير البطاقة. |
+| **technician-app (3002)** | `/dashboard` | غير مسجل | غير مؤثر | حماية الـ Proxy: توجيه فوري إلى `/login`. |
+| **technician-app (3002)** | `/dashboard` | مسجل دخول | لا يوجد سجل في `technicians` | توجيه فوري إلى `/onboarding` لإكمال التسجيل أولاً. |
+| **technician-app (3002)** | `/dashboard` | مسجل دخول | لديه سجل في `technicians` | يُسمح بالوصول للوحة التحكم وعرض بطاقة الحالة وتجديد الاشتراك. |
+| **technician-app (3002)** | `/auth/callback` | أثناء استلام OAuth Code | فحص جدول `technicians` | تبادل الـ Code بجلسة؛ إذا وُجد بروفايل يوجه لـ `/dashboard`، وإلا لـ `/onboarding`. |
+| **admin-app (3001)** | `/login` | غير مسجل | غير مؤثر | يُعرض نموذج دخول الأدمن بالبريد وكلمة المرور. |
+| **admin-app (3001)** | `/(admin)/*` | غير مسجل | غير مؤثر | حماية الـ Proxy: توجيه فوري إلى `/login`. |
+| **admin-app (3001)** | `/(admin)/*` | مسجل دخول | معرفه غير مسجل في `admin_users` | إنهاء الجلسة فوراً وتوجيهه إلى `/login` مع رسالة "غير مصرح". |
+| **admin-app (3001)** | `/(admin)/*` | مسجل دخول | معرفه مسجل في `admin_users` | يُسمح بالدخول للوحة التحكم الإدارية. |
 
 ---
 
@@ -560,59 +587,64 @@ sequenceDiagram
 
 ---
 
-#### المجموعة 5: مصادقة وتسجيل وتوثيق الصنايعي (client-app: Phase 5)
+#### المجموعة 5: تطبيق الدليل العام للعملاء (client-app: Phase 5)
 40. **`client-app/package.json`** (`Create`): إعداد حزم Next.js 15, React 19, TypeScript, Tailwind CSS v4, `@supabase/ssr`, `lucide-react`.
-41. **`client-app/next.config.ts`** (`Create`): إعداد `bodySizeLimit: '6mb'` للـ Server Actions وإعداد `remotePatterns` لصور Supabase.
+41. **`client-app/next.config.ts`** (`Create`): إعداد `remotePatterns` لصور Supabase المحمية.
 42. **`client-app/src/app/globals.css`** (`Create`): متغيرات الألوان الدلالية من `DESIGN.md`.
-43. **`client-app/src/app/layout.tsx`** (`Create`): `lang="ar" dir="rtl"`، خط Cairo، وشريط علوي هيدر ثابت (64px).
-44. **`client-app/src/middleware.ts`** (`Create`): تحديث الجلسة وحماية `/dashboard` و `/onboarding` من دخول الزوار المجهولين.
-45. **`client-app/src/lib/supabase/client.ts`** (`Create`): عميل المتصفح لـ Supabase.
-46. **`client-app/src/lib/supabase/server.ts`** (`Create`): عميل الخادم لـ Supabase.
-47. **`client-app/src/lib/storage.ts`** (`Create`): دالة `buildAvatarUrl` للصور العامة ودوال رفع الملفات الخاصة.
-48. **`client-app/src/lib/phone.ts`** (`Create`): دالة `sanitizePhoneNumber` ودالة `buildWhatsAppLink`.
-49. **`client-app/src/lib/image.ts`** (`Create`): دالة ضغط الصور عبر المتصفح باستخدام Canvas لتصبح أقل من 1.5MB.
-50. **`client-app/src/components/layout/Header.tsx`** (`Create`): الهيدر الثابت مع الشعار، زر الثيم، وزر "لوحتي" أو "دخول الصنايعية".
-51. **`client-app/src/features/auth/actions.ts`** (`Create`): `signInWithGoogle`، `signInWithEmail`، `signUpWithEmail`، و `signOut`.
-52. **`client-app/src/features/auth/LoginForm.tsx`** (`Create`): واجهة تسجيل الدخول بزر جوجل البارز وتبويب البريد وكلمة المرور.
-53. **`client-app/src/app/login/page.tsx`** (`Create`): صفحة دخول الصنايعية.
-54. **`client-app/src/app/auth/callback/route.ts`** (`Create`): مسار استقبال OAuth Code وتوجيهه إلى `/dashboard` أو `/onboarding`.
-55. **`client-app/src/features/onboarding/queries.ts`** (`Create`): جلب المهن والمناطق النشطة فقط لملء قوائم الاختيار.
-56. **`client-app/src/features/onboarding/ImageUploader.tsx`** (`Create`): صندوق تصوير ورفع البطاقة بكاميرا الموبايل وضغطها التلقائي.
-57. **`client-app/src/features/onboarding/actions.ts`** (`Create`): رفع صورة البطاقة باسم `{user_id}/id_{timestamp}.jpg` وإدراج سجل الصنايعي.
-58. **`client-app/src/features/onboarding/OnboardingForm.tsx`** (`Create`): نموذج استكمال البيانات وتصوير البطاقة.
-59. **`client-app/src/app/onboarding/page.tsx`** (`Create`): صفحة إكمال البيانات للصنايعي الجديد.
+43. **`client-app/src/app/layout.tsx`** (`Create`): `lang="ar" dir="rtl"`، خط Cairo، وشريط علوي هيدر ثابت (64px) يحتوي على زر خارجي «انضم كصنايعي» يوجه إلى `technician-app` (بورت 3002).
+44. **`client-app/src/lib/supabase/client.ts`** و **`server.ts`** (`Create`): عملاء Supabase لجلب البيانات العامة فقط.
+45. **`client-app/src/lib/storage.ts`** (`Create`): دالة `buildAvatarUrl` للصور العامة.
+46. **`client-app/src/lib/phone.ts`** (`Create`): دالة `buildWhatsAppLink` وأرقام الاتصال المطهرة.
+47. **`client-app/src/features/directory/queries.ts`** (`Create`): استعلام `fetchPublicTechnicians` من View `public_technicians` بحد أقصى 20 سجلاً، وفلاتر المهن والمناطق النشطة.
+48. **`client-app/src/features/directory/components/DirectoryFilters.tsx`** (`Create`): قوائم اختيار المهنة والمنطقة وشرائح المهن السريعة بألوان `--cat-*`.
+49. **`client-app/src/features/directory/components/TechnicianCard.tsx`** (`Create`): كارت الصنايعي في الدليل مع أزرار الاتصال والواتساب المطهرة.
+50. **`client-app/src/features/directory/components/TechnicianGrid.tsx`** (`Create`): شبكة الكروت المتجاوبة مع مؤشرات Skeleton وحالة الفراغ Empty State وزر "تحميل المزيد".
+51. **`client-app/src/app/page.tsx`** (`Create`): الصفحة الرئيسية للدليل العام (Thin Page).
+52. **`client-app/src/features/directory/components/TechnicianProfile.tsx`** (`Create`): بروفايل الصنايعي الكامل بدون اختصار.
+53. **`client-app/src/components/layout/ContactBar.tsx`** (`Create`): شريط التواصل الثابت أسفل الشاشة على الموبايل.
+54. **`client-app/src/app/technicians/[id]/page.tsx`** (`Create`): صفحة بروفايل الصنايعي (Thin Page).
 
 ---
 
-#### المجموعة 6: لوحة تحكم الصنايعي وتجديد الاشتراك (client-app: Phase 6)
-60. **`client-app/src/features/dashboard/queries.ts`** (`Create`): دوال `fetchMyTechnicianProfile()` و `fetchMySubscriptionRequests()`.
-61. **`client-app/src/features/dashboard/actions.ts`** (`Create`): 
+#### المجموعة 6: مصادقة وتسجيل وتوثيق الصنايعي (technician-app: Phase 6)
+55. **`technician-app/package.json`** (`Create`): إعداد حزم Next.js 15, React 19, TypeScript, Tailwind CSS v4, `@supabase/ssr`, `lucide-react`.
+56. **`technician-app/next.config.ts`** (`Create`): إعداد `bodySizeLimit: '6mb'` للـ Server Actions وإعداد `remotePatterns` لصور Supabase.
+57. **`technician-app/src/app/globals.css`** (`Create`): متغيرات الألوان الدلالية من `DESIGN.md`.
+58. **`technician-app/src/app/layout.tsx`** (`Create`): `lang="ar" dir="rtl"`، خط Cairo، وشريط علوي هيدر ثابت (64px) ورابط العودة للدليل العام.
+59. **`technician-app/src/proxy.ts`** (`Create`): تحديث الجلسة وحماية `/dashboard` و `/onboarding` من دخول الزوار غير المسجلين عبر `supabase.auth.getUser()`.
+60. **`technician-app/src/lib/supabase/client.ts`** و **`server.ts`** (`Create`): عملاء Supabase مع إدارة الـ Cookies.
+61. **`technician-app/src/lib/storage.ts`** (`Create`): دالة `buildAvatarUrl` للصور ودوال رفع الملفات المؤقتة الخاصة.
+62. **`technician-app/src/lib/phone.ts`** (`Create`): دالة `sanitizePhoneNumber` ودالة `buildWhatsAppLink`.
+63. **`technician-app/src/lib/image.ts`** (`Create`): دالة ضغط الصور عبر المتصفح باستخدام Canvas لتصبح أقل من 400KB.
+64. **`technician-app/src/features/auth/actions.ts`** (`Create`): `signInWithGoogle`، `signInWithEmail`، `signUpWithEmail`، و `signOut`.
+65. **`technician-app/src/features/auth/components/LoginForm.tsx`** (`Create`): واجهة تسجيل الدخول بزر جوجل البارز وتبويب البريد وكلمة المرور.
+66. **`technician-app/src/app/login/page.tsx`** (`Create`): صفحة دخول الصنايعية.
+67. **`technician-app/src/app/auth/callback/route.ts`** (`Create`): مسار استقبال رد Google OAuth والتوجيه إلى `/dashboard` أو `/onboarding`.
+68. **`technician-app/src/features/onboarding/queries.ts`** (`Create`): جلب المهن والمناطق النشطة فقط لملء قوائم الاختيار.
+69. **`technician-app/src/features/onboarding/components/ImageUploader.tsx`** (`Create`): صندوق تصوير ورفع البطاقة بكاميرا الموبايل وضغطها التلقائي.
+70. **`technician-app/src/features/onboarding/actions.ts`** (`Create`): رفع صورة البطاقة باسم `{user_id}/id_{timestamp}.jpg` وإدراج سجل الصنايعي.
+71. **`technician-app/src/features/onboarding/components/OnboardingForm.tsx`** (`Create`): نموذج استكمال البيانات وتصوير البطاقة.
+72. **`technician-app/src/app/onboarding/page.tsx`** (`Create`): صفحة إكمال البيانات للصنايعي الجديد.
+
+---
+
+#### المجموعة 7: لوحة تحكم الصنايعي وتجديد الاشتراك (technician-app: Phase 7)
+73. **`technician-app/src/features/dashboard/queries.ts`** (`Create`): دوال `fetchMyTechnicianProfile()` و `fetchMySubscriptionRequests()`.
+74. **`technician-app/src/features/dashboard/actions.ts`** (`Create`): 
     - `updateProfileDetails`: تعديل الهاتف والواتساب والمنطقة والنبذة والصورة الشخصية.
     - `resubmitRejectedIdCard`: إعادة رفع صورة بطاقة جديدة بمسار زمني فريد لتصفير حالة الرفض بالـ Trigger.
     - `submitRenewalReceipt`: رفع صورة إشعار التحويل وتسجيل طلب التجديد.
-62. **`client-app/src/features/dashboard/StatusCard.tsx`** (`Create`): بطاقة حالة الحساب (قيد المراجعة / مرفوض مع زر إعادة الرفع / نشط مع عداد الأيام / منتهي الاشتراك).
-63. **`client-app/src/features/dashboard/RenewalSection.tsx`** (`Create`): كارت بيانات التحويل (فودافون كاش وإنستاباي) وزر واتساب الإدارة ونموذج رفع الإيصال وجدول الطلبات السابقة.
-64. **`client-app/src/features/dashboard/EditProfileForm.tsx`** (`Create`): نموذج تعديل البيانات المسموح بها للصنايعي.
-65. **`client-app/src/app/(dashboard)/dashboard/page.tsx`** (`Create`): صفحة رقيقة تجمع مكونات لوحة الصنايعي.
-
----
-
-#### المجموعة 7: الدليل العام وصفحة البروفايل (client-app: Phase 7)
-66. **`client-app/src/features/directory/queries.ts`** (`Create`): استعلام `fetchPublicTechnicians` من `public_technicians` مع الفلاتر، `LIMIT 20`، والترقيم، واستعلام المهن والمناطق.
-67. **`client-app/src/features/directory/DirectoryFilters.tsx`** (`Create`): قوائم اختيار المهنة والمنطقة وشرائح المهن السريعة بألوان `--cat-*`.
-68. **`client-app/src/features/directory/TechnicianCard.tsx`** (`Create`): كارت الصنايعي في الدليل مع أزرار الاتصال والواتساب المطهرة.
-69. **`client-app/src/features/directory/TechnicianGrid.tsx`** (`Create`): شبكة الكروت المتجاوبة مع مؤشرات Skeleton وحالة الفراغ Empty State وزر "تحميل المزيد".
-70. **`client-app/src/app/page.tsx`** (`Create`): الصفحة الرئيسية للدليل العام.
-71. **`client-app/src/features/directory/TechnicianProfile.tsx`** (`Create`): صفحة بروفايل الصنايعي الكاملة بدون اختصار.
-72. **`client-app/src/components/layout/ContactBar.tsx`** (`Create`): شريط التواصل الثابت أسفل الشاشة على الموبايل.
-73. **`client-app/src/app/technicians/[id]/page.tsx`** (`Create`): صفحة بروفايل الصنايعي.
+75. **`technician-app/src/features/dashboard/components/StatusCard.tsx`** (`Create`): بطاقة حالة الحساب (قيد المراجعة / مرفوض مع زر إعادة الرفع / نشط مع عداد الأيام / منتهي الاشتراك).
+76. **`technician-app/src/features/dashboard/components/RenewalSection.tsx`** (`Create`): كارت بيانات التحويل (فودافون كاش وإنستاباي) وزر واتساب الإدارة ونموذج رفع الإيصال وجدول الطلبات السابقة.
+77. **`technician-app/src/features/dashboard/components/EditProfileForm.tsx`** (`Create`): نموذج تعديل البيانات المسموح بها للصنايعي.
+78. **`technician-app/src/app/(dashboard)/dashboard/page.tsx`** (`Create`): صفحة رقيقة تجمع مكونات لوحة الصنايعي.
 
 ---
 
 ### Verification Plan
 
 #### 1. الفحص الآلي للبناء والأنواع (Automated Build & Type Check)
-قبل إغلاق أي مهمة، يُشترط اجتياز الفحص البرمجي بدون أي خطأ أو تحذير:
+قبل إغلاق أي مهمة، يُشترط اجتياز الفحص البرمجي بدون أي خطأ أو تحذير في التطبيق المستهدف:
 *   في `admin-app`:
     ```bash
     cd admin-app && npm run build
@@ -621,16 +653,17 @@ sequenceDiagram
     ```bash
     cd client-app && npm run build
     ```
+*   في `technician-app`:
+    ```bash
+    cd technician-app && npm run build
+    ```
 
 #### 2. مصفوفة الاختبار اليدوي لكل مرحلة (Step-by-Step Manual Verification)
-*   **المرحلة 0 (DB):** التحقق من ظهور الجداول الخمسة، الـ View، الـ 4 RPCs، والـ 3 Buckets في Supabase Dashboard.
-*   **المرحلة 1 (Admin Auth):** تسجيل الدخول ببريد الأدمن، والتأكد من طرد أي مستخدم عادي لصفحة `/login` عند محاولة فتح `(admin)/*`.
-*   **المرحلة 2 (Admin Taxonomy):** إضافة مهنة ومنطقة وتعديلهما وتبديل تفعيلهما والتأكد من انعكاس التغييرات فوراً.
-*   **المرحلة 3 (Admin Verification):** فتح شاشة التوثيق، معاينة البطاقة عبر Signed URL، اختبار مسار الرفض بسبب، واختبار مسار القبول مع تفعيل الـ 30 يوماً التجريبية والتأكد من قفل حقل البطاقة.
-*   **المرحلة 4 (Admin Subscriptions):** رفع إيصال من حساب تجريبي، معاينته في الأدمن، قبوله والتأكد من تمديد تاريخ الاشتراك 30 يوماً إضافية، وتجربة الرفض بملاحظة.
-*   **المرحلة 5 (Client Onboarding):** تسجيل حساب صنايعي عبر جوجل، ملء نموذج التسجيل وتصوير البطاقة، والتأكد من ضغط الصورة ورفعها بالمسار الزمني وتحويله لـ `/dashboard`.
-*   **المرحلة 6 (Client Dashboard):** التحقق من عداد الأيام، تجربة زر واتساب الإدارة، وتجربة رفع الإيصال والتأكد من حجب النموذج بـ pending، وتجربة تعديل بيانات الهاتف والنبذة.
-*   **المرحلة 7 (Client Directory):** فتح المتصفح بدون تسجيل دخول (Incognito)، تصفح كروت الصنايعية المعتمدين فقط، تجربة الفلترة بالمهنة والمنطقة وزر "تحميل المزيد"، واختبار نقر زر "اتصال" (`tel:`) وزر "واتساب" والتأكد من عمل الرابط الدولي بشكل سليم.
+*   **المرحلة 0 (DB):** التحقق من ظهور الجداول الخمسة، الـ View `public_technicians`، الـ RPCs، والـ Buckets الثلاثة في Supabase.
+*   **المرحلة 1-4 (Admin App):** اختبار تسجيل دخول الأدمن، حماية `/(admin)/*` بـ `is_admin()`, إدارة المهن والمناطق، مراجعة البطاقات بـ Signed URLs، اعتماد وتفعيل الـ 30 يوماً التجريبية، واعتماد ورفض الإيصالات.
+*   **المرحلة 5 (Client App):** فتح المتصفح بدون تسجيل دخول (Incognito)، تصفح كروت الصنايعية المعتمدين فقط من `public_technicians`، تجربة الفلترة بالمهنة والمنطقة وزر "تحميل المزيد"، واختبار نقر زر "اتصال" (`tel:`) وزر "واتساب" برابط دولي سليم، واختبار نقر زر "انضم كصنايعي" للتحويل لبوابة الصنايعية.
+*   **المرحلة 6 (Technician Auth & Onboarding):** تسجيل حساب صنايعي عبر جوجل أو البريد، ملء نموذج التسجيل وتصوير البطاقة، والتأكد من ضغط الصورة ورفعها بالمسار الزمني وتحويله لـ `/dashboard`.
+*   **المرحلة 7 (Technician Dashboard):** التحقق من عداد الأيام، تجربة زر واتساب الإدارة، وتجربة رفع الإيصال والتأكد من حجب النموذج بـ pending، وتجربة تعديل بيانات الهاتف والنبذة.
 
 --------------------------------------------------------------------------------
 
