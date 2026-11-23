@@ -1,0 +1,37 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  LayoutDashboard,
+  Users,
+  Receipt,
+  Layers,
+} from "lucide-react";
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  badge?: string | number;
+}
+
+export const navItems: NavItem[] = [
+  {
+    label: "الرئيسية",
+    href: "/",
+    icon: LayoutDashboard,
+  },
+  {
+    label: "الصنايعية والتوثيق",
+    href: "/technicians",
+    icon: Users,
+  },
+  {
+    label: "الاشتراكات والإيصالات",
+    href: "/subscriptions",
+    icon: Receipt,
+  },
+  {
+    label: "المهن والمناطق",
+    href: "/taxonomy",
+    icon: Layers,
+  },
+];
