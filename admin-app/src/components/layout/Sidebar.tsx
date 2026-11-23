@@ -10,12 +10,12 @@ import {
   Layers,
   LogOut,
   Menu,
-  X,
   ShieldCheck,
 } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { cn } from "@/lib/utils";
 import { signOut } from "@/features/auth/actions";
+import { Sheet, SheetContent } from "@/components/ui";
 
 export interface NavItem {
   label: string;
@@ -78,24 +78,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     });
   };
 
-  // إغلاق المودال بـ ESC وقفل السكرول
-  React.useEffect(() => {
-    if (!mobileOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileOpen(false);
-    };
-
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [mobileOpen]);
-
   const isItemActive = (href: string) => {
     if (href === "/") {
       return pathname === "/";
@@ -130,6 +112,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => setMobileOpen(false)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
@@ -211,43 +194,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       </header>
 
-      {/* 3. القائمة المنبثقة للموبايل (Drawer) */}
-      {mobileOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="القائمة الرئيسية"
-          className="fixed inset-0 z-50 md:hidden flex justify-start"
-        >
-          {/* الخلفية المعتمة */}
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
-            onClick={() => setMobileOpen(false)}
-            aria-hidden="true"
-          />
-
-          {/* درج القائمة المنزلق من اليمين (RTL) */}
-          <div className="relative w-72 bg-elevated border-e border-border min-h-full p-4 flex flex-col justify-between z-10 shadow-2xl overflow-y-auto overscroll-contain">
-            <div className="flex items-center justify-between pb-4 border-b border-border mb-4">
-              <span className="text-base font-bold text-foreground">
-                القائمة الرئيسية
-              </span>
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                className="p-1.5 min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-popover transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-                aria-label="إغلاق القائمة"
-              >
-                <X className="size-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="flex-1 flex flex-col justify-between">
-              {navContent}
-            </div>
+      {/* 3. القائمة المنبثقة للموبايل (Sheet / Drawer من Radix UI) */}
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent side="start" className="w-72" aria-label="القائمة الرئيسية">
+          <div className="flex-1 flex flex-col justify-between">
+            {navContent}
           </div>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
     </>
   );
 };

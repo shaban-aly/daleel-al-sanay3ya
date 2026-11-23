@@ -9,7 +9,7 @@ import {
   MessageSquare,
   Sparkles,
 } from "lucide-react";
-import { Badge } from "@/components/ui";
+import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
 import type { TechnicianListItem } from "../queries";
 
 export interface TechniciansCardsProps {
@@ -75,21 +75,17 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="size-10 rounded-full bg-accent/15 text-accent font-bold flex items-center justify-center shrink-0 text-sm overflow-hidden border border-border">
-                  {tech.full_avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                <Avatar className="size-10 border border-border">
+                  {tech.full_avatar_url && (
+                    <AvatarImage
                       src={tech.full_avatar_url}
                       alt={tech.full_name}
-                      width={40}
-                      height={40}
-                      loading="lazy"
-                      className="size-full object-cover"
                     />
-                  ) : (
-                    tech.full_name.slice(0, 1)
                   )}
-                </div>
+                  <AvatarFallback className="bg-accent/15 text-accent">
+                    {tech.full_name.slice(0, 1)}
+                  </AvatarFallback>
+                </Avatar>
                 <div>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <h4 className="font-bold text-foreground text-sm">

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Plus, Search, Layers, MapPin, Check, AlertCircle } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Button, Input, Tabs, TabsList, TabsTrigger } from "@/components/ui";
 import {
   Category,
   Area,
@@ -102,63 +102,37 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
       {/* الشريط العلوي للتحكم: التبويبات وزر الإضافة الرئيسي */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         {/* التبويبات */}
-        <div
-          role="tablist"
-          aria-label="أقسام التصنيف"
-          className="inline-flex items-center p-1.5 rounded-xl bg-card border border-border"
-        >
-          <button
-            type="button"
-            role="tab"
-            id="tab-categories"
-            aria-controls="panel-categories"
-            aria-selected={activeTab === "categories"}
-            onClick={() => setActiveTab("categories")}
-            className={`flex items-center gap-2.5 px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-              activeTab === "categories"
-                ? "bg-accent text-on-accent shadow-xs"
-                : "text-muted-foreground hover:text-foreground hover:bg-elevated"
-            }`}
-          >
-            <Layers className="size-4 shrink-0" aria-hidden="true" />
-            <span>المهن</span>
-            <span
-              className={`inline-flex items-center justify-center px-2 py-0.5 text-xs rounded-full ${
-                activeTab === "categories"
-                  ? "bg-on-accent/20 text-on-accent"
-                  : "bg-elevated text-muted-foreground border border-border"
-              }`}
-            >
-              {initialCategories.length}
-            </span>
-          </button>
+        <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as "categories" | "areas")}>
+          <TabsList aria-label="أقسام التصنيف">
+            <TabsTrigger value="categories" className="flex items-center gap-2.5">
+              <Layers className="size-4 shrink-0" aria-hidden="true" />
+              <span>المهن</span>
+              <span
+                className={`inline-flex items-center justify-center px-2 py-0.5 text-xs rounded-full ${
+                  activeTab === "categories"
+                    ? "bg-on-accent/20 text-on-accent"
+                    : "bg-elevated text-muted-foreground border border-border"
+                }`}
+              >
+                {initialCategories.length}
+              </span>
+            </TabsTrigger>
 
-          <button
-            type="button"
-            role="tab"
-            id="tab-areas"
-            aria-controls="panel-areas"
-            aria-selected={activeTab === "areas"}
-            onClick={() => setActiveTab("areas")}
-            className={`flex items-center gap-2.5 px-4 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-              activeTab === "areas"
-                ? "bg-accent text-on-accent shadow-xs"
-                : "text-muted-foreground hover:text-foreground hover:bg-elevated"
-            }`}
-          >
-            <MapPin className="size-4 shrink-0" aria-hidden="true" />
-            <span>المناطق</span>
-            <span
-              className={`inline-flex items-center justify-center px-2 py-0.5 text-xs rounded-full ${
-                activeTab === "areas"
-                  ? "bg-on-accent/20 text-on-accent"
-                  : "bg-elevated text-muted-foreground border border-border"
-              }`}
-            >
-              {initialAreas.length}
-            </span>
-          </button>
-        </div>
+            <TabsTrigger value="areas" className="flex items-center gap-2.5">
+              <MapPin className="size-4 shrink-0" aria-hidden="true" />
+              <span>المناطق</span>
+              <span
+                className={`inline-flex items-center justify-center px-2 py-0.5 text-xs rounded-full ${
+                  activeTab === "areas"
+                    ? "bg-on-accent/20 text-on-accent"
+                    : "bg-elevated text-muted-foreground border border-border"
+                }`}
+              >
+                {initialAreas.length}
+              </span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {/* زر الإضافة */}
         <div>
@@ -192,9 +166,9 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
 
       {/* شريط الفلاتر والبحث */}
       <div className="bg-card border border-border rounded-[var(--radius-card)] p-4 shadow-[var(--card-shadow)] flex flex-col sm:flex-row items-center gap-3">
-        <div className="relative w-full sm:flex-1">
-          <Search className="size-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" aria-hidden="true" />
-          <input
+        <div className="w-full sm:flex-1">
+          <Input
+            icon={<Search className="size-4" />}
             type="text"
             aria-label="البحث في التصنيفات"
             placeholder={
@@ -204,7 +178,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full min-h-11 ps-10 pe-3.5 rounded-xl bg-elevated border border-border-strong text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="text-sm min-h-11"
           />
         </div>
 
@@ -212,7 +186,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter("all")}
-            className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+            className={`min-h-11 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               statusFilter === "all"
                 ? "bg-accent text-on-accent border-accent"
                 : "bg-elevated text-muted-foreground border-border hover:bg-popover"
@@ -223,7 +197,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter("active")}
-            className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+            className={`min-h-11 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               statusFilter === "active"
                 ? "bg-action text-on-action border-action"
                 : "bg-elevated text-muted-foreground border-border hover:bg-popover"
@@ -234,7 +208,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           <button
             type="button"
             onClick={() => setStatusFilter("inactive")}
-            className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+            className={`min-h-11 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               statusFilter === "inactive"
                 ? "bg-warning text-on-warning border-warning"
                 : "bg-elevated text-muted-foreground border-border hover:bg-popover"

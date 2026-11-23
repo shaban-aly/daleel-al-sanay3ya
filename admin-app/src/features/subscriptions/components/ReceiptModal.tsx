@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Modal, Button, Badge } from "@/components/ui";
+import { Modal, Button, Badge, Textarea } from "@/components/ui";
 import {
   Receipt,
   CheckCircle2,
@@ -225,11 +225,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
         {/* حقل ملاحظة الأدمن إذا كان الطلب قيد المراجعة */}
         {isPending ? (
-          <div className="space-y-1.5 pt-1">
-            <label className="block text-xs font-bold text-foreground">
-              ملاحظة الإدارة (إلزامية في حالة الرفض، واختيارية للقبول):
-            </label>
-            <textarea
+          <div className="pt-1">
+            <Textarea
+              id="admin-receipt-note"
+              label="ملاحظة الإدارة (إلزامية في حالة الرفض، واختيارية للقبول):"
               value={adminNote}
               onChange={(e) => {
                 setAdminNote(e.target.value);
@@ -237,11 +236,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               }}
               rows={2}
               placeholder="مثال: تم التأكد من التحويل بنجاح، أو: صورة الإيصال غير واضحة..."
-              className="w-full rounded-xl bg-elevated border border-border-strong px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+              error={rejectError || undefined}
             />
-            {rejectError && (
-              <p className="text-xs text-danger font-semibold">{rejectError}</p>
-            )}
           </div>
         ) : (
           request.admin_note && (

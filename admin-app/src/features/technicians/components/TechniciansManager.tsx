@@ -99,15 +99,15 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
         />
 
         <div className="flex items-center gap-2 flex-col sm:flex-row w-full lg:w-auto">
-          <div className="relative w-full sm:w-64">
+          <div className="w-full sm:w-64">
             <Input
+              icon={<Search className="size-4" />}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="بحث بالاسم، الهاتف، المهنة…"
               aria-label="البحث في قائمة الصنايعية"
-              className="text-xs min-h-10 pe-9"
+              className="text-xs min-h-11"
             />
-            <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
           </div>
 
           <Button

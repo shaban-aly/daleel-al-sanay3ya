@@ -41,6 +41,17 @@
   --cat-11: #84cc16; /* ليموني */
   --cat-12: #6366f1; /* نيلي */
 
+  /* ربط متغيرات shadcn/ui بـ Semantic Tokens الأصلية في DESIGN.md */
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--elevated);
+  --secondary-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--on-danger);
+  --ring: var(--accent);
+  --input: var(--border-strong);
+  --radius: var(--radius-card);
+
   color-scheme: light;
 }
 
@@ -70,6 +81,16 @@
   --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   --bar-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
 
+  /* ربط متغيرات shadcn/ui في الوضع الغامق */
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--elevated);
+  --secondary-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--on-danger);
+  --ring: var(--accent);
+  --input: var(--border-strong);
+
   color-scheme: dark;
 }
 
@@ -98,6 +119,19 @@
   --shadow-bar: var(--bar-shadow);
   --radius-card: var(--radius-card);
   --font-sans: var(--font-cairo), sans-serif;
+
+  /* أسماء ألوان shadcn/ui للمطابقة البرمجية */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
 }
 
 body {

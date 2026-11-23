@@ -2,6 +2,13 @@
 
 import * as React from "react";
 import type { Category, Area } from "@/features/taxonomy";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui";
 
 export interface TechnicianTaxonomyFieldsProps {
   categoryId: string;
@@ -24,56 +31,42 @@ export const TechnicianTaxonomyFields: React.FC<TechnicianTaxonomyFieldsProps> =
 }) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div className="space-y-1.5 text-start">
-        <label
-          htmlFor="tech-category-select"
-          className="block text-sm font-semibold text-foreground select-none"
-        >
-          المهنة *
-        </label>
-        <select
-          id="tech-category-select"
-          value={categoryId}
-          onChange={(e) => onCategoryChange(e.target.value)}
+      <div className="text-start">
+        <Select
+          value={categoryId || undefined}
+          onValueChange={onCategoryChange}
           disabled={disabled}
-          className="min-h-12 w-full rounded-xl bg-elevated border border-border-strong px-3.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          required
         >
-          <option value="" disabled>
-            اختر المهنة
-          </option>
-          {categories.map((cat) => (
-            <option key={cat.id} value={cat.id}>
-              {cat.name}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger id="tech-category-select" label="المهنة *">
+            <SelectValue placeholder="اختر المهنة" />
+          </SelectTrigger>
+          <SelectContent>
+            {categories.map((cat) => (
+              <SelectItem key={cat.id} value={cat.id}>
+                {cat.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
-      <div className="space-y-1.5 text-start">
-        <label
-          htmlFor="tech-area-select"
-          className="block text-sm font-semibold text-foreground select-none"
-        >
-          المنطقة *
-        </label>
-        <select
-          id="tech-area-select"
-          value={areaId}
-          onChange={(e) => onAreaChange(e.target.value)}
+      <div className="text-start">
+        <Select
+          value={areaId || undefined}
+          onValueChange={onAreaChange}
           disabled={disabled}
-          className="min-h-12 w-full rounded-xl bg-elevated border border-border-strong px-3.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          required
         >
-          <option value="" disabled>
-            اختر المنطقة
-          </option>
-          {areas.map((ar) => (
-            <option key={ar.id} value={ar.id}>
-              {ar.name}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger id="tech-area-select" label="المنطقة *">
+            <SelectValue placeholder="اختر المنطقة" />
+          </SelectTrigger>
+          <SelectContent>
+            {areas.map((ar) => (
+              <SelectItem key={ar.id} value={ar.id}>
+                {ar.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
     </div>
   );

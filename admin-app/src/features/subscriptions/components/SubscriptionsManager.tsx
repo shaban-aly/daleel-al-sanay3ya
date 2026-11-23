@@ -10,7 +10,7 @@ import {
   AlertCircle,
   Check,
 } from "lucide-react";
-import { Input } from "@/components/ui";
+import { Input, Tabs, TabsList, TabsTrigger } from "@/components/ui";
 import { SubscriptionsTable } from "./SubscriptionsTable";
 import { ReceiptModal } from "./ReceiptModal";
 import type {
@@ -225,47 +225,44 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
       {/* التبويبات وأدوات البحث */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* التبويبات */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-border md:border-b-0">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
-                  isActive
-                    ? "bg-accent text-on-accent shadow-xs"
-                    : "bg-card text-muted-foreground hover:bg-elevated hover:text-foreground border border-border"
-                }`}
-              >
-                <Icon className="size-3.5" />
-                <span>{tab.label}</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                    isActive
-                      ? "bg-on-accent/20 text-on-accent"
-                      : "bg-elevated text-foreground"
-                  }`}
+        <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as SubscriptionTabType)}>
+          <TabsList className="overflow-x-auto max-w-full justify-start">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className="flex items-center gap-2 text-xs font-bold"
                 >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <Icon className="size-3.5" aria-hidden="true" />
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                      isActive
+                        ? "bg-on-accent/20 text-on-accent"
+                        : "bg-elevated text-foreground"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </Tabs>
 
         {/* شريط البحث */}
-        <div className="relative w-full md:w-72">
+        <div className="w-full md:w-72">
           <Input
+            icon={<Search className="size-4" />}
             aria-label="البحث في طلبات الاشتراكات"
             placeholder="بحث بالاسم أو الهاتف أو المهنة…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="text-xs min-h-10 pe-9"
+            className="text-xs min-h-11"
           />
-          <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
         </div>
       </div>
 

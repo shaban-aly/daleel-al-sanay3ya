@@ -74,7 +74,7 @@ export const RejectionForm: React.FC<RejectionFormProps> = ({
           variant="secondary"
           onClick={onCancel}
           disabled={isProcessing}
-          className="text-xs min-h-9 px-3"
+          className="text-xs min-h-11 px-4"
         >
           تراجع
         </Button>
@@ -84,7 +84,7 @@ export const RejectionForm: React.FC<RejectionFormProps> = ({
           isLoading={isProcessing}
           loadingText="جاري الرفض…"
           disabled={!rejectionReason.trim()}
-          className="text-xs min-h-9 px-4"
+          className="text-xs min-h-11 px-4"
         >
           تأكيد الرفض وإشعار الصنايعي
         </Button>

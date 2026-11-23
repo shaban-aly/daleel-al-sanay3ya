@@ -9,7 +9,7 @@ import {
   FileText,
   Calendar,
 } from "lucide-react";
-import { Badge } from "@/components/ui";
+import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
 import type { SubscriptionRequestItem } from "../types";
 
 export interface SubscriptionsTableProps {
@@ -181,18 +181,17 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3">
-                <div className="size-10 rounded-full bg-accent/15 text-accent font-bold flex items-center justify-center shrink-0 text-sm overflow-hidden border border-border">
-                  {req.full_avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                <Avatar className="size-10 border border-border">
+                  {req.full_avatar_url && (
+                    <AvatarImage
                       src={req.full_avatar_url}
                       alt={req.technician_name}
-                      className="size-full object-cover"
                     />
-                  ) : (
-                    req.technician_name.slice(0, 1)
                   )}
-                </div>
+                  <AvatarFallback className="bg-accent/15 text-accent">
+                    {req.technician_name.slice(0, 1)}
+                  </AvatarFallback>
+                </Avatar>
                 <div>
                   <div className="font-bold text-foreground">
                     {req.technician_name}

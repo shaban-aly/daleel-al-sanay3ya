@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
-import { Badge } from "@/components/ui";
+import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
 import { TechniciansCards } from "./TechniciansCards";
 import type { TechnicianListItem } from "../queries";
 
@@ -110,21 +110,17 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                   {/* بيانات الصنايعي والتواصل */}
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="size-10 rounded-full bg-accent/15 text-accent font-bold flex items-center justify-center shrink-0 text-sm overflow-hidden border border-border">
-                        {tech.full_avatar_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                      <Avatar className="size-10 border border-border">
+                        {tech.full_avatar_url && (
+                          <AvatarImage
                             src={tech.full_avatar_url}
                             alt={tech.full_name}
-                            width={40}
-                            height={40}
-                            loading="lazy"
-                            className="size-full object-cover"
                           />
-                        ) : (
-                          tech.full_name.slice(0, 1)
                         )}
-                      </div>
+                        <AvatarFallback className="bg-accent/15 text-accent">
+                          {tech.full_name.slice(0, 1)}
+                        </AvatarFallback>
+                      </Avatar>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-bold text-foreground">
