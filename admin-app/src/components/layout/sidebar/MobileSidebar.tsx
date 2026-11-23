@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { ShieldCheck, Menu } from "lucide-react";
+import { ShieldCheck, Menu, X } from "lucide-react";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
@@ -60,31 +61,43 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
         <SheetContent
           side="start"
+          hideCloseButton={true}
           className="w-72 p-4 flex flex-col justify-between"
           aria-label="القائمة الرئيسية"
         >
-          <SheetHeader className="sr-only">
-            <SheetTitle>القائمة الرئيسية</SheetTitle>
-          </SheetHeader>
-
+          {/* الجزء العلوي: الشعار وزر الإغلاق وروابط التنقل */}
           <div className="space-y-6">
-            <div className="flex items-center gap-3 px-2 py-1">
-              <div className="size-10 rounded-xl bg-accent text-on-accent flex items-center justify-center font-bold shadow-xs shrink-0">
-                <ShieldCheck className="size-6" aria-hidden="true" />
+            <div className="flex items-center justify-between gap-3 px-1 py-1">
+              <SheetHeader className="sr-only">
+                <SheetTitle>القائمة الرئيسية</SheetTitle>
+              </SheetHeader>
+
+              <div className="flex items-center gap-3 overflow-hidden">
+                <div className="size-10 rounded-xl bg-accent text-on-accent flex items-center justify-center font-bold shadow-xs shrink-0">
+                  <ShieldCheck className="size-6" aria-hidden="true" />
+                </div>
+                <div className="overflow-hidden whitespace-nowrap">
+                  <h1 className="text-base font-bold leading-tight text-foreground truncate">
+                    دليل الصنايعية
+                  </h1>
+                  <p className="text-xs text-muted-foreground font-medium truncate">
+                    لوحة الإدارة
+                  </p>
+                </div>
               </div>
-              <div>
-                <h1 className="text-base font-bold leading-tight text-foreground">
-                  دليل الصنايعية
-                </h1>
-                <p className="text-xs text-muted-foreground font-medium">
-                  لوحة الإدارة
-                </p>
-              </div>
+
+              <SheetClose
+                className="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-popover border border-transparent hover:border-border transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                aria-label="إغلاق القائمة"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </SheetClose>
             </div>
 
             <SidebarNav isExpanded={true} onItemClick={() => setIsOpen(false)} />
           </div>
 
+          {/* الجزء السفلي: ملف الأدمن وتسجيل الخروج */}
           <SidebarFooter
             isExpanded={true}
             adminEmail={adminEmail}
