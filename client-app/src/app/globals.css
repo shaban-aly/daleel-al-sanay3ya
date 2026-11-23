@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f5f7ff;
+  --foreground: #14142b;
+  --muted: #4b5563;
+  --muted-foreground: #4b5563;
+  --accent: #3b5fe3;
+  --on-accent: #ffffff;
+  --action: #22c55e;
+  --on-action: #14142b;
+  --warning: #f59e0b;       /* كهرماني — إشارات التنبيه والأذونات */
+  --on-warning: #14142b;
+  --danger: #ef4444;
+  --on-danger: #ffffff;
+  --card: #ffffff;
+  --border: #c9d0e4;
+  /* سلم الأسطح: الإضافة أعلى من الكارت في الوضع الفاتح تُحمَل بالظلال؛
+     في الوضع الغامق تُحمَل بدرجات إضاءة متصاعدة. */
+  --elevated: #ffffff;
+  --popover: #ffffff;
+  --border-strong: #b8c1dc;
+  /* ألوان الرسوم البيانية — منفصلة عن accent/action حتى تبقى مرئية بتباين
+     3:1 كعناصر رسومية على السطح الأفتح في الثيمين. */
+  --chart-1: #3b5fe3;
+  --chart-2: #16a34a;
+  --chart-label: #5d6674;
+  --card-shadow: 0 8px 24px rgba(20, 20, 43, 0.12);
+  --bar-shadow: 0 -8px 24px rgba(20, 20, 43, 0.12);
+  --radius-card: 1rem;
+  --cat-1: #3b5fe3;  /* أزرق */
+  --cat-2: #0ea5a4;  /* فيروزي */
+  --cat-3: #f59e0b;  /* كهرماني */
+  --cat-4: #8b5cf6;  /* بنفسجي */
+  --cat-5: #ef4444;  /* أحمر */
+  --cat-6: #ec4899;  /* وردي */
+  --cat-7: #22c55e;  /* أخضر */
+  --cat-8: #f97316;  /* برتقالي */
+  --cat-9: #06b6d4;  /* سماوي */
+  --cat-10: #a855f7; /* أرجواني */
+  --cat-11: #84cc16; /* ليموني */
+  --cat-12: #6366f1; /* نيلي */
+
+  /* ربط متغيرات shadcn/ui بـ Semantic Tokens الأصلية في DESIGN.md */
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--elevated);
+  --secondary-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--on-danger);
+  --ring: var(--accent);
+  --input: var(--border-strong);
+  --radius: var(--radius-card);
+
+  color-scheme: light;
+}
+
+.dark {
+  --background: #10131f;
+  --foreground: #f2f4ff;
+  --muted: #b0b8d4;
+  --muted-foreground: #b0b8d4;
+  --accent: #5b7fff;
+  --on-accent: #10131f;
+  --action: #34d399;
+  --on-action: #10131f;
+  --warning: #fbbf24;       /* كهرماني فاتح أكثر إضاءة للوضع الغامق */
+  --on-warning: #10131f;
+  --danger: #f87171;
+  --on-danger: #10131f;
+  --card: #181c2c;
+  --border: #262b45;
+  /* سلم أسطح غامق: background ← card ← elevated ← popover (الأعلى إضاءة). */
+  --elevated: #1e2338;
+  --popover: #252b44;
+  --border-strong: #39426b;
+  /* ألوان رسوم غامقة أفتح من ألوان الوضع الفاتح لثبات الوزن البصري. */
+  --chart-1: #6f8dff;
+  --chart-2: #41d8a4;
+  --chart-label: #9ca3c4;
+  --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --bar-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+
+  /* ربط متغيرات shadcn/ui في الوضع الغامق */
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--elevated);
+  --secondary-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--on-danger);
+  --ring: var(--accent);
+  --input: var(--border-strong);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-elevated: var(--elevated);
+  --color-popover: var(--popover);
+  --color-border-strong: var(--border-strong);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-label: var(--chart-label);
+  --shadow-card: var(--card-shadow);
+  --shadow-bar: var(--bar-shadow);
+  --radius-card: var(--radius-card);
+  --font-sans: var(--font-cairo), sans-serif;
+
+  /* أسماء ألوان shadcn/ui للمطابقة البرمجية */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+}

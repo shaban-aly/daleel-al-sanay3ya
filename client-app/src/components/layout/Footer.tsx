@@ -1,0 +1,132 @@
+import Link from "next/link";
+import { ShieldCheck, Phone, MessageCircle } from "lucide-react";
+import { APP_NAME, APP_DESCRIPTION, getAdminContact, getTechnicianPortalUrl } from "@/lib/constants";
+import { formatPhoneNumber } from "@/lib/utils";
+
+export function Footer() {
+  const currentYear = new Date().getFullYear();
+  const adminContact = getAdminContact();
+  const portalUrl = getTechnicianPortalUrl();
+
+  return (
+    <footer className="border-t border-border bg-card/60 backdrop-blur-xs transition-colors">
+      <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:py-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
+          {/* العمود الأول: الهوية والرسالة */}
+          <div className="flex flex-col gap-3">
+            <Link
+              href="/"
+              className="group flex w-fit items-center gap-2.5 transition-transform active:scale-[0.98]"
+              aria-label={`${APP_NAME} — الصفحة الرئيسية`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/favicon-96x96.png"
+                alt="شعار دليل الصنايعية"
+                width={96}
+                height={96}
+                loading="lazy"
+                decoding="async"
+                className="size-9 sm:size-10 shrink-0 object-contain transition-transform group-hover:scale-105"
+              />
+              <span className="text-xl font-bold tracking-tight text-foreground">
+                {APP_NAME}
+              </span>
+            </Link>
+
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {APP_DESCRIPTION}
+            </p>
+
+            <div className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-action">
+              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+              <span>مراجعة وتحديث يدوي وموثّق للبيانات</span>
+            </div>
+          </div>
+
+          {/* العمود الثاني: روابط سريعة */}
+          <nav aria-label="روابط سريعة" className="flex flex-col gap-3">
+            <h3 className="text-sm font-bold tracking-normal text-foreground">
+              روابط سريعة
+            </h3>
+            <ul className="space-y-2.5 text-sm">
+              <li>
+                <Link
+                  href="/"
+                  className="inline-flex text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  الرئيسية
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/categories"
+                  className="inline-flex text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  تصفح التصنيفات والمهن
+                </Link>
+              </li>
+              <li>
+                <a
+                  href={portalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex text-accent font-semibold transition-colors hover:opacity-85"
+                >
+                  انضم كصنايعي (بوابة الحرفيين)
+                </a>
+              </li>
+            </ul>
+          </nav>
+
+          {/* العمود الثالث: تواصل ومعلومات الإدارة */}
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-bold tracking-normal text-foreground">
+              خدمة العملاء والإدارة
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              فريق الدعم الفني وإدارة دليل الصنايعية بالسويس جاهز للمساعدة وتلقي الاستفسارات.
+            </p>
+
+            <ul className="space-y-2.5 text-sm">
+              <li>
+                <a
+                  href={adminContact.phoneLink}
+                  className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
+                  aria-label={`اتصال بإدارة المنصة: ${adminContact.phone}`}
+                >
+                  <Phone className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                  <span dir="ltr" className="tabular-nums font-mono font-medium">
+                    {formatPhoneNumber(adminContact.phone)}
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={adminContact.whatsappLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-action"
+                  aria-label="تواصل واتساب مباشر مع إدارة المنصة"
+                >
+                  <MessageCircle className="size-4 shrink-0 text-action" aria-hidden="true" />
+                  <span className="font-medium">واتساب مباشر مع الإدارة</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {/* شريط حقوق النشر السفلي */}
+        <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+          <p>
+            © {currentYear} {APP_NAME} — جميع الفنيين موثوقون بالرقم القومي
+          </p>
+          <p className="text-[11px]">
+            الدليل العام المباشر لمحافظة السويس
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

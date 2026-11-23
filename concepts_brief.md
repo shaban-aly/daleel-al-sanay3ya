@@ -24,7 +24,7 @@ daleel-al-sanay3ya/
 | التطبيق | البورت | الفئة المستهدفة | طبيعة المصادقة (Auth) | الميزات المعتمدة (`src/features/`) | مصدر قراءة البيانات والعمليات |
 |---|---|---|---|---|---|
 | **`admin-app`** | `3001` | فريق إدارة المنصة | بريد إلكتروني + كلمة مرور، مع فحص صارم عبر `rpc('is_admin')` | `auth` · `overview` · `taxonomy` · `technicians` · `subscriptions` | استعلامات كاملة بصلاحية الأدمن، دوال RPCs ذرية، Signed URLs للمستندات الحساسة |
-| **`client-app`** | `3000` | العملاء الزوار (موبايل / ديسكتوب) | **بدون أي تسجيل دخول نهائياً (Zero Auth)** | `directory` | قراءة حصرية من View `public_technicians` المحمي، وكاش سريع وخفيف |
+| **`client-app`** | `3000` | العملاء الزوار (موبايل / ديسكتوب) | **بدون أي تسجيل دخول نهائياً (Zero Auth)** | `home` · `categories` · `technicians` | قراءة حصرية من View `public_technicians` المحمي، وكاش سريع وخفيف |
 | **`technician-app`** | `3002` | الصنايعية والحرفيون | Google Sign-In أو بريد إلكتروني وكلمة مرور (Supabase Auth) | `auth` · `onboarding` · `dashboard` | جداول `technicians` و `subscription_requests` وفق سياسات RLS، رفع صور مضغوطة |
 
 ---

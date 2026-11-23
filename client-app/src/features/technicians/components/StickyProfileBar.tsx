@@ -1,0 +1,47 @@
+import { Phone, MessageCircle } from "lucide-react";
+import { formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
+
+export interface StickyProfileBarProps {
+  phone: string;
+  whatsapp: string;
+  fullName: string;
+}
+
+export function StickyProfileBar({
+  phone,
+  whatsapp,
+  fullName,
+}: StickyProfileBarProps) {
+  const telLink = formatTelUrl(phone);
+  const waMessage = `السلام عليكم يا أسطى ${fullName}، شفت بروفايلك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
+  const waLink = formatEgyptianWhatsAppUrl(whatsapp, waMessage);
+
+  return (
+    <aside
+      className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-elevated/95 backdrop-blur-md border-t border-border p-3 shadow-[var(--bar-shadow)]"
+      aria-label="خيارات التواصل المباشر السريعة"
+    >
+      <div className="mx-auto max-w-lg grid grid-cols-2 gap-2.5">
+        <a
+          href={telLink}
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2 text-base font-semibold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
+          aria-label={`اتصال هاتفي بالفني ${fullName}`}
+        >
+          <Phone className="size-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <span>اتصال هاتفي</span>
+        </a>
+
+        <a
+          href={waLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-action px-3 py-2 text-base font-semibold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
+          aria-label={`مراسلة الفني ${fullName} عبر واتساب`}
+        >
+          <MessageCircle className="size-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <span>واتساب فوري</span>
+        </a>
+      </div>
+    </aside>
+  );
+}

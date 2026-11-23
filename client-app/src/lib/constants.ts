@@ -1,0 +1,43 @@
+/**
+ * الثوابت المركزية لتطبيق الدليل العام للعملاء
+ */
+
+export const APP_NAME = "دليل الصنايعية";
+export const APP_TAGLINE = "أمهر الصنايعية الموثوقين بالبطاقة في السويس بلمسة واحدة";
+export const APP_DESCRIPTION = "الدليل المباشر للوصول السريع إلى الحرفيين والفنيين الموثوقين بالبطاقة في السويس، مع اتصال وواتساب فوري وبدون تسجيل حساب.";
+
+export const ITEMS_PER_PAGE = 20;
+
+// رقم الموبايل المحلي لإدارة المنصة
+export const ADMIN_PHONE_NUMBER = "01019979315";
+
+// رقم الواتساب بالصيغة الدولية بدون '+'
+export const ADMIN_WHATSAPP_NUMBER = "201019979315";
+
+export interface AdminContactInfo {
+  phone: string;
+  whatsapp: string;
+  whatsappLink: string;
+  phoneLink: string;
+}
+
+/**
+ * جلب بيانات التواصل المركزية مع إدارة دليل الصنايعية
+ */
+export function getAdminContact(): AdminContactInfo {
+  const defaultMessage = "السلام عليكم، محتاج مساعدة أو استفسار بخصوص دليل الصنايعية بالسويس.";
+  return {
+    phone: ADMIN_PHONE_NUMBER,
+    whatsapp: ADMIN_WHATSAPP_NUMBER,
+    whatsappLink: `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(defaultMessage)}`,
+    phoneLink: `tel:${ADMIN_PHONE_NUMBER}`,
+  };
+}
+
+/**
+ * رابط بوابة الصنايعية المستقلة (technician-app)
+ * يقرأ من NEXT_PUBLIC_TECHNICIAN_APP_URL مع fallback للمنفذ 3002
+ */
+export function getTechnicianPortalUrl(): string {
+  return process.env.NEXT_PUBLIC_TECHNICIAN_APP_URL || "http://localhost:3002";
+}

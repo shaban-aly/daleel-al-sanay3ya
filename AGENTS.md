@@ -51,7 +51,7 @@
 
 ### الميزات المعتمدة لكل تطبيق
 - **`admin-app/src/features/`** (بورت `3001`): `auth` · `overview` · `taxonomy` · `technicians` · `subscriptions`
-- **`client-app/src/features/`** (بورت `3000`): `directory` (تطبيق الدليل العام للعملاء فقط — **بدون أي Auth أو تسجيل دخول أو حسابات نهائياً**؛ يقرأ حصراً من View `public_technicians`).
+- **`client-app/src/features/`** (بورت `3000`): `home` · `categories` · `technicians` (تطبيق الدليل العام للعملاء فقط — **بدون أي Auth أو تسجيل دخول أو حسابات نهائياً**؛ يقرأ حصراً من View `public_technicians`).
 - **`technician-app/src/features/`** (بورت `3002`): `auth` · `onboarding` · `dashboard` (بوابة وتطبيق الصنايعية المستقل؛ المصادقة بجوجل والبريد، إكمال البيانات ورفع البطاقة، ولوحة التحكم وتجديد الاشتراك).
 
 ### قواعد تنظيم المكونات وحجم الملفات (Modularity & Line Cap)
