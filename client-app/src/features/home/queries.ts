@@ -1,28 +1,48 @@
 import { createPublicServerClient } from "@/lib/supabase/server";
-import type { Category } from "@/features/categories/types";
+import type { CategoryWithCount } from "@/features/categories/types";
 import type { PublicTechnician } from "@/features/technicians/types";
 import type { HomeStats } from "./types";
 
 /**
- * جلب أبرز التصنيفات والمهن المعروضة في الصفحة الرئيسية
+ * جلب أبرز التصنيفات والمهن المعروضة في الصفحة الرئيسية مع أعداد الفنيين الموثقين
  */
-export async function getHomeCategories(limit = 12): Promise<Category[]> {
+export async function getHomeCategories(
+  limit = 24
+): Promise<CategoryWithCount[]> {
   const supabase = createPublicServerClient();
 
-  const { data, error } = await supabase
-    .from("categories")
-    .select("id, name, slug, icon, is_active, sort_order")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true })
-    .limit(limit);
+  const [categoriesRes, techniciansRes] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("id, name, slug, icon, is_active, sort_order")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true })
+      .limit(limit),
+    supabase
+      .from("public_technicians")
+      .select("category_id"),
+  ]);
 
-  if (error || !data) {
-    console.error("Error fetching home categories:", error);
+  if (categoriesRes.error || !categoriesRes.data) {
+    console.error("Error fetching home categories:", categoriesRes.error);
     return [];
   }
 
-  return data;
+  const categories = categoriesRes.data;
+  const technicians = techniciansRes.data || [];
+
+  const countsMap = new Map<string, number>();
+  for (const t of technicians) {
+    if (t.category_id) {
+      countsMap.set(t.category_id, (countsMap.get(t.category_id) || 0) + 1);
+    }
+  }
+
+  return categories.map((cat) => ({
+    ...cat,
+    count: countsMap.get(cat.id) || 0,
+  }));
 }
 
 /**

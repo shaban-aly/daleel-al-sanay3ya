@@ -1,0 +1,109 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import {
+  searchPublicTechnicians,
+  getSearchFiltersData,
+  SearchHeader,
+  SearchSidebar,
+  SearchFilters,
+  SearchResults,
+} from "@/features/search";
+import { APP_NAME } from "@/lib/constants";
+
+export const dynamic = "force-dynamic";
+
+interface SearchPageProps {
+  searchParams: Promise<{
+    q?: string;
+    category?: string;
+    area?: string;
+    sort?: string;
+  }>;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: SearchPageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const q = params.q?.trim();
+
+  return {
+    title: q
+      ? `نتائج البحث عن «${q}» | ${APP_NAME}`
+      : `البحث الشامل في الدليل | ${APP_NAME}`,
+    description:
+      "ابحث عن فني أو صنايعي موثوق بالبطاقة في السويس بالاسم أو التخصص أو الحي وتواصل معه مباشرة عبر الهاتف وواتساب.",
+    alternates: { canonical: "/search" },
+    robots: {
+      index: false,
+      follow: true,
+    },
+  };
+}
+
+export default async function SearchPage({ searchParams }: SearchPageProps) {
+  const params = await searchParams;
+  const q = params.q?.trim() || "";
+  const category = params.category?.trim() || "";
+  const area = params.area?.trim() || "";
+
+  // جلب الفنيين المطابقين للبحث وبيانات الفلاتر بالتوازي
+  const [technicians, filtersData] = await Promise.all([
+    searchPublicTechnicians({
+      query: q,
+      category,
+      area,
+      limit: 30,
+    }),
+    getSearchFiltersData(),
+  ]);
+
+  return (
+    <div className="min-h-screen">
+      <SearchHeader
+        initialQuery={q}
+        category={category}
+        area={area}
+      />
+
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
+          {/* السايدبار الثابت على الشاشات الكبيرة */}
+          <aside className="hidden lg:block lg:w-64 xl:w-72 shrink-0 sticky top-24">
+            <Suspense fallback={null}>
+              <SearchSidebar
+                categories={filtersData.categories}
+                areas={filtersData.areas}
+                currentQuery={q}
+                currentCategory={category}
+                currentArea={area}
+              />
+            </Suspense>
+          </aside>
+
+          {/* مساحة النتائج وفلاتر الموبايل */}
+          <main className="flex-1 min-w-0">
+            <Suspense fallback={null}>
+              <SearchFilters
+                categories={filtersData.categories}
+                areas={filtersData.areas}
+                currentQuery={q}
+                currentCategory={category}
+                currentArea={area}
+                currentSort={params.sort}
+              />
+            </Suspense>
+
+            <SearchResults
+              technicians={technicians}
+              categories={filtersData.categories}
+              query={q}
+              category={category}
+              area={area}
+            />
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}

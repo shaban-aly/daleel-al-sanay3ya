@@ -15,4 +15,5 @@ export interface PublicTechnician {
 export interface TechnicianCardProps {
   technician: PublicTechnician;
   categorySortOrder?: number;
+  priority?: boolean;
 }

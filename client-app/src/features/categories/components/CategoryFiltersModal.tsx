@@ -1,0 +1,156 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Check, MapPin } from "lucide-react";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Button } from "@/components/ui/Button";
+
+export interface CategoryFiltersModalProps {
+  open: boolean;
+  onClose: () => void;
+  availableAreas: { id: string; name: string }[];
+  selectedArea?: string;
+  selectedSort?: string;
+  onApply: (area: string | null, sort: string) => void;
+  totalCount?: number;
+}
+
+export function CategoryFiltersModal({
+  open,
+  onClose,
+  availableAreas,
+  selectedArea = "",
+  selectedSort = "verified",
+  onApply,
+  totalCount,
+}: CategoryFiltersModalProps) {
+  const [draftArea, setDraftArea] = useState(selectedArea);
+  const [draftSort, setDraftSort] = useState(selectedSort);
+
+  useEffect(() => {
+    if (open) {
+      setDraftArea(selectedArea);
+      setDraftSort(selectedSort);
+    }
+  }, [open, selectedArea, selectedSort]);
+
+  const hasDraftFilters = Boolean(draftArea || draftSort !== "verified");
+
+  const handleReset = () => {
+    setDraftArea("");
+    setDraftSort("verified");
+  };
+
+  const handleApply = () => {
+    onApply(draftArea || null, draftSort);
+    onClose();
+  };
+
+  return (
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      title="تعديل خيارات العرض والتصفية"
+      footer={
+        <div className="flex items-center gap-2.5">
+          {hasDraftFilters && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleReset}
+              className="shrink-0 min-h-11 px-4 text-xs font-bold"
+            >
+              إعادة ضبط
+            </Button>
+          )}
+          <Button
+            type="button"
+            onClick={handleApply}
+            variant="primary"
+            className="flex-1 min-h-11 text-xs font-bold"
+          >
+            عرض النتائج {typeof totalCount === "number" ? `(${totalCount})` : ""}
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-5">
+        {/* قسم الترتيب */}
+        <div>
+          <div className="text-xs font-bold text-foreground mb-2.5 flex items-center gap-1.5">
+            <span className="h-3.5 w-1 rounded-full bg-accent" />
+            <span>ترتيب النتائج</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { value: "verified", label: "الموثّقون أولاً" },
+              { value: "recent", label: "الأحدث أولاً" },
+            ].map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setDraftSort(opt.value)}
+                className={`flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-all cursor-pointer ${
+                  draftSort === opt.value
+                    ? "border-accent bg-accent/10 text-accent shadow-2xs"
+                    : "border-border bg-background text-muted-foreground hover:border-accent hover:text-foreground"
+                }`}
+              >
+                {draftSort === opt.value && <Check className="h-3.5 w-3.5" />}
+                <span>{opt.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="border-t border-border" />
+
+        {/* قسم المناطق */}
+        <div>
+          <div className="text-xs font-bold text-foreground mb-2.5 flex items-center justify-between">
+            <span className="flex items-center gap-1.5">
+              <span className="h-3.5 w-1 rounded-full bg-action" />
+              <span>اختر المنطقة</span>
+            </span>
+            {draftArea && (
+              <span className="text-xs font-semibold text-action bg-action/10 rounded-md px-2 py-0.5">
+                {availableAreas.find((a) => a.id === draftArea)?.name}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setDraftArea("")}
+              className={`inline-flex min-h-8 items-center justify-center rounded-full border px-3.5 py-1 text-xs font-semibold cursor-pointer transition-all ${
+                !draftArea
+                  ? "border-action bg-action text-on-action shadow-2xs"
+                  : "border-border bg-background text-foreground hover:border-action"
+              }`}
+            >
+              كل المناطق
+            </button>
+            {availableAreas.map((area) => {
+              const isActive = draftArea === area.id;
+              return (
+                <button
+                  key={area.id}
+                  type="button"
+                  onClick={() => setDraftArea(isActive ? "" : area.id)}
+                  className={`inline-flex min-h-8 items-center gap-1 justify-center rounded-full border px-3.5 py-1 text-xs font-semibold cursor-pointer transition-all ${
+                    isActive
+                      ? "border-action bg-action text-on-action shadow-2xs"
+                      : "border-border bg-background text-foreground hover:border-action"
+                  }`}
+                >
+                  <MapPin className="h-3 w-3" aria-hidden="true" />
+                  <span>{area.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </BottomSheet>
+  );
+}

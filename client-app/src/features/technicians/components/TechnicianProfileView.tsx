@@ -1,150 +1,179 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  Phone,
-  MessageCircle,
-  MapPin,
   Briefcase,
-  ShieldCheck,
   Calendar,
+  MapPin,
+  ShieldCheck,
+  UserCheck,
 } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
 import { buildAvatarUrl } from "@/lib/storage";
-import {
-  formatEgyptianWhatsAppUrl,
-  formatTelUrl,
-  formatPhoneNumber,
-  formatArabicDate,
-  getCategoryColorVar,
-} from "@/lib/utils";
-import { StickyProfileBar } from "./StickyProfileBar";
+import { formatArabicDate } from "@/lib/utils";
 import type { PublicTechnician } from "../types";
+import { TechnicianHeroImage } from "./TechnicianHeroImage";
+import { StickyProfileBar } from "./StickyProfileBar";
+import { ShareButtons } from "./ShareButtons";
+import { CompactRelatedTechnicians } from "./CompactRelatedTechnicians";
 
 export interface TechnicianProfileViewProps {
   technician: PublicTechnician;
+  relatedTechnicians?: PublicTechnician[];
+  categorySlug?: string;
   categorySortOrder?: number;
 }
 
+/**
+ * العمود الرئيسي لملف الصنايعي يضم مسار التنقل، كارت الهيرو، نبذة العمل، وبطاقة الطمأنينة
+ */
 export function TechnicianProfileView({
   technician,
+  relatedTechnicians = [],
+  categorySlug,
   categorySortOrder = 0,
 }: TechnicianProfileViewProps) {
   const avatarSrc = buildAvatarUrl(technician.avatar_url);
-  const colorVar = getCategoryColorVar(categorySortOrder);
-  const firstLetter = technician.full_name ? technician.full_name.charAt(0) : "ص";
-
-  const telLink = formatTelUrl(technician.phone);
-  const waMessage = `السلام عليكم يا أسطى ${technician.full_name}، شفت بروفايلك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
-  const waLink = formatEgyptianWhatsAppUrl(technician.whatsapp, waMessage);
-  const formattedPhone = formatPhoneNumber(technician.phone);
   const joinedDate = formatArabicDate(technician.created_at);
+  const categoryUrl = categorySlug ? `/categories/${categorySlug}` : "/categories";
 
   return (
-    <div className="space-y-6 pb-28 sm:pb-8">
-      {/* زر العودة إلى الدليل */}
-      <div>
+    <div className="flex flex-col gap-6 pb-20 lg:pb-6">
+      {/* 1. مسار التنقل (Breadcrumbs) */}
+      <nav
+        aria-label="مسار التنقل"
+        className="flex items-center gap-2 text-xs font-semibold text-muted-foreground flex-wrap"
+      >
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors group"
+          className="inline-flex items-center gap-1 hover:text-foreground transition-colors group"
         >
-          <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-          <span>العودة إلى الرئيسية</span>
+          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+          <span>الرئيسية</span>
         </Link>
-      </div>
+        <span className="text-border" aria-hidden="true">/</span>
+        <Link
+          href={categoryUrl}
+          className="hover:text-foreground transition-colors"
+        >
+          {technician.category_name}
+        </Link>
+        <span className="text-border" aria-hidden="true">/</span>
+        <span className="text-foreground max-w-[200px] sm:max-w-none truncate font-bold">
+          {technician.full_name}
+        </span>
+      </nav>
 
-      {/* الكارت الرئيسي لبروفايل الصنايعي */}
-      <section className="rounded-[var(--radius-card)] bg-card border border-border p-5 sm:p-7 shadow-[var(--card-shadow)]">
-        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-start">
-          {/* الصورة الشخصية الكبيرة */}
-          <Avatar className="size-20 sm:size-24 border-2 border-border shadow-xs shrink-0">
-            {avatarSrc && (
-              <AvatarImage
-                src={avatarSrc}
-                alt={technician.full_name}
-              />
-            )}
-            <AvatarFallback
-              colorVar={colorVar}
-              className="text-2xl font-bold"
-            >
-              {firstLetter}
-            </AvatarFallback>
-          </Avatar>
+      {/* 2. كارت الهيرو الشامل */}
+      <section
+        aria-label={`الملف الشخصي لـ ${technician.full_name}`}
+        className="overflow-hidden rounded-[var(--radius-card)] border border-border bg-card shadow-[var(--card-shadow)] flex flex-col"
+      >
+        {/* صورة الصنايعي في المنتصف */}
+        <TechnicianHeroImage
+          avatarUrl={avatarSrc}
+          name={technician.full_name}
+          categoryName={technician.category_name}
+          categorySortOrder={categorySortOrder}
+        />
 
-          {/* تفاصيل الاسم والمهنة والمنطقة */}
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-              <h1 className="text-xl sm:text-2xl font-bold text-foreground">
-                {technician.full_name}
-              </h1>
-
-              {/* شارة التوثيق */}
-              <div className="inline-flex justify-center sm:justify-start">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-action/15 text-action px-3 py-1 text-xs font-bold border border-action/20">
-                  <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-                  <span>موثّق بالرقم القومي</span>
-                </span>
-              </div>
-            </div>
-
-            {/* تصنيفات المهنة والمنطقة وتاريخ الانضمام */}
-            <div className="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-3 text-sm text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-elevated px-2.5 py-1 text-xs font-semibold text-foreground border border-border">
-                <Briefcase className="size-3.5 text-accent" aria-hidden="true" />
-                <span>{technician.category_name}</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-elevated px-2.5 py-1 text-xs font-semibold text-foreground border border-border">
-                <MapPin className="size-3.5" aria-hidden="true" />
-                <span>{technician.area_name}</span>
-              </span>
-              {joinedDate && (
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  <Calendar className="size-3.5" aria-hidden="true" />
-                  <span>انضم في {joinedDate}</span>
-                </span>
-              )}
-            </div>
+        {/* اسم الصنايعي وشارة التوثيق */}
+        <div className="flex flex-col items-center justify-center px-6 pt-5 pb-4 text-center">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">
+              {technician.full_name}
+            </h1>
+            <span className="inline-flex items-center gap-1 rounded-full bg-action/10 px-3 py-1 text-xs font-bold text-action border border-action/20">
+              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+              <span>موثّق بالرقم القومي</span>
+            </span>
           </div>
         </div>
 
-        {/* نبذة عن الفني */}
-        {technician.bio && (
-          <div className="mt-6 pt-6 border-t border-border">
-            <h2 className="text-sm font-bold text-foreground mb-2">نبذة عن الفني</h2>
-            <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-              {technician.bio}
-            </p>
+        {/* فوتر كارت الهيرو: شريط معلومات التخصص، المنطقة، وتاريخ الانضمام */}
+        <div className="border-t border-border bg-background/50 px-5 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2.5">
+            {/* التخصص والمنطقة */}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Link
+                href={categoryUrl}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-card border border-border px-3 py-1 text-xs font-bold text-foreground hover:border-accent hover:text-accent transition-colors"
+              >
+                <Briefcase className="size-3.5 text-accent" aria-hidden="true" />
+                <span>{technician.category_name}</span>
+              </Link>
+
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-card border border-border px-3 py-1 text-xs font-bold text-muted-foreground">
+                <MapPin className="size-3.5 text-accent" aria-hidden="true" />
+                <span>{technician.area_name}</span>
+              </span>
+            </div>
+
+            {/* تاريخ الانضمام */}
+            {joinedDate && (
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-medium">
+                <Calendar className="size-3.5" aria-hidden="true" />
+                <span>انضم في {joinedDate}</span>
+              </span>
+            )}
           </div>
-        )}
-
-        {/* أزرار الاتصال على الشاشات الكبيرة */}
-        <div className="mt-7 pt-6 border-t border-border hidden sm:grid sm:grid-cols-2 gap-4">
-          <a
-            href={telLink}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-base font-semibold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
-            aria-label={`اتصال هاتفي بالفني: ${formattedPhone}`}
-          >
-            <Phone className="size-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-            <span>اتصال هاتفي مباشر</span>
-            <span dir="ltr" className="font-mono text-sm opacity-90 ms-1">
-              ({formattedPhone})
-            </span>
-          </a>
-
-          <a
-            href={waLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-action px-4 py-3 text-base font-semibold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
-            aria-label={`مراسلة الفني ${technician.full_name} عبر واتساب`}
-          >
-            <MessageCircle className="size-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-            <span>مراسلة عبر واتساب</span>
-          </a>
         </div>
       </section>
 
-      {/* الشريط الثابت السفلي على الموبايل */}
+      {/* 3. سكشن «عن الصنايعي وشغله» */}
+      <section
+        aria-label="عن الصنايعي وشغله"
+        className="rounded-[var(--radius-card)] border border-border bg-card p-5 sm:p-7 shadow-[var(--card-shadow)] space-y-3"
+      >
+        <div className="flex items-center gap-2">
+          <UserCheck className="size-4 text-accent" aria-hidden="true" />
+          <h2 className="text-base font-bold text-foreground">عن الصنايعي وشغله</h2>
+        </div>
+        <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line text-start">
+          {technician.bio || "فني معتمد ومتاح لتنفيذ الأعمال والخدمات المطلوبة بالسويس بأعلى معايير الدقة والأمانة."}
+        </p>
+      </section>
+
+      {/* 4. سكشن «بيانات اتصال موثوقة ومراجعة» */}
+      <section
+        aria-label="بيانات اتصال موثوقة ومراجعة"
+        className="rounded-[var(--radius-card)] border border-border/80 bg-card/60 p-5 shadow-xs sm:p-6"
+      >
+        <div className="flex items-start gap-3.5">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-action/10 text-action">
+            <ShieldCheck className="size-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h3 className="text-sm sm:text-base font-bold text-foreground">
+              بيانات اتصال موثوقة ومراجعة
+            </h3>
+            <p className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+              تمت مراجعة أرقام الهاتف والتحقق من بطاقة الرقم القومي لضمان تواصل موثوق ومباشر بدون أي وسيط أو عمولات في محافظة السويس.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. مشاركة الصفحة على الموبايل */}
+      <section aria-label="مشاركة بروفايل الصنايعي" className="flex justify-center lg:hidden">
+        <ShareButtons
+          technicianId={technician.id}
+          name={technician.full_name}
+          categoryName={technician.category_name}
+        />
+      </section>
+
+      {/* 6. قائمة الصنايعية المشابهين على الموبايل */}
+      {relatedTechnicians.length > 0 && (
+        <div className="lg:hidden">
+          <CompactRelatedTechnicians
+            technicians={relatedTechnicians}
+            categoryName={technician.category_name}
+            categorySlug={categorySlug}
+            categorySortOrder={categorySortOrder}
+          />
+        </div>
+      )}
+
+      {/* 7. الشريط السفلي الملتصق للموبايل */}
       <StickyProfileBar
         phone={technician.phone}
         whatsapp={technician.whatsapp}

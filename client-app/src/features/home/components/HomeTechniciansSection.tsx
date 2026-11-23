@@ -45,10 +45,11 @@ export function HomeTechniciansSection({
 
       {/* شبكة كروت الصنايعية المشتركة */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-        {technicians.map((technician) => (
+        {technicians.map((technician, idx) => (
           <TechnicianCard
             key={technician.id}
             technician={technician}
+            priority={idx < 3}
           />
         ))}
       </div>

@@ -1,3 +1,10 @@
-export { TechnicianCard } from "./TechnicianCard";
-export { TechnicianProfileView } from "./TechnicianProfileView";
-export { StickyProfileBar } from "./StickyProfileBar";
+export * from "./TechnicianCard";
+export * from "./StickyProfileBar";
+export * from "./TechnicianProfileView";
+export * from "./ImageViewer";
+export * from "./TechnicianHeroImage";
+export * from "./CopyPhoneButton";
+export * from "./ShareButtons";
+export * from "./TechnicianContactCard";
+export * from "./CompactRelatedTechnicians";
+export * from "./TechnicianSidebar";

@@ -40,3 +40,36 @@ export async function getPublicTechniciansCount(): Promise<number> {
 
   return count;
 }
+
+/**
+ * جلب صنايعية مقترحين من نفس المهنة باستثناء الفني الحالي
+ * يقرأ حصراً من View public_technicians
+ */
+export async function getRelatedPublicTechnicians(
+  categoryId: string,
+  excludeId: string,
+  limit = 4
+): Promise<PublicTechnician[]> {
+  if (!categoryId) return [];
+
+  const supabase = createPublicServerClient();
+
+  let queryBuilder = supabase
+    .from("public_technicians")
+    .select("*")
+    .eq("category_id", categoryId);
+
+  if (excludeId) {
+    queryBuilder = queryBuilder.neq("id", excludeId);
+  }
+
+  const { data, error } = await queryBuilder
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error || !data) {
+    return [];
+  }
+
+  return data as PublicTechnician[];
+}

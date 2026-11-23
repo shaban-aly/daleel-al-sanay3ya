@@ -67,6 +67,30 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link
+                  href="/about"
+                  className="inline-flex text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  عن دليل الصنايعية
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/privacy"
+                  className="inline-flex text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  سياسة الخصوصية
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/terms"
+                  className="inline-flex text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  الشروط والأحكام
+                </Link>
+              </li>
+              <li>
                 <a
                   href={portalUrl}
                   target="_blank"

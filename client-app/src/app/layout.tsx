@@ -7,6 +7,7 @@ import {
   FloatingWhatsAppButton,
   ScrollToTopButton,
 } from "@/components/layout";
+import { SearchModal } from "@/features/search";
 import { APP_NAME, APP_DESCRIPTION } from "@/lib/constants";
 import "./globals.css";
 
@@ -35,7 +36,7 @@ export default function RootLayout({
     <html
       lang="ar"
       dir="rtl"
-      className={`${cairo.variable} ${cairo.className} h-full antialiased`}
+      className={`${cairo.variable} ${cairo.className} h-full antialiased overflow-x-clip`}
       suppressHydrationWarning
     >
       <head>
@@ -45,15 +46,16 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-150">
+      <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-150 overflow-x-clip">
         <Header />
-        <main className="flex-1 w-full pb-20 lg:pb-0">
+        <main className="flex-1 w-full pb-20 lg:pb-0 overflow-x-clip">
           {children}
         </main>
         <Footer />
         <MobileBottomNav />
         <FloatingWhatsAppButton />
         <ScrollToTopButton />
+        <SearchModal />
       </body>
     </html>
   );

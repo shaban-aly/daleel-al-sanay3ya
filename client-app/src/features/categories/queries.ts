@@ -80,25 +80,82 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
 }
 
 /**
- * جلب جميع الفنيين الموثقين التابعين لمهنة معينة
+ * جلب صنايعية التصنيف الموثقين مع دعم فلاتر المنطقة والبحث
+ * يقرأ حصراً من View public_technicians
  */
-export async function getTechniciansByCategory(
+export async function getCategoryTechnicians(options: {
+  categoryId: string;
+  areaId?: string;
+  query?: string;
+  limit?: number;
+}): Promise<PublicTechnician[]> {
+  const { categoryId, areaId, query, limit = 20 } = options;
+  if (!categoryId) return [];
+
+  const supabase = createPublicServerClient();
+
+  let queryBuilder = supabase
+    .from("public_technicians")
+    .select("*")
+    .eq("category_id", categoryId);
+
+  if (areaId && areaId !== "all") {
+    queryBuilder = queryBuilder.eq("area_id", areaId);
+  }
+
+  if (query && query.trim()) {
+    queryBuilder = queryBuilder.ilike("full_name", `%${query.trim()}%`);
+  }
+
+  const { data, error } = await queryBuilder
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error || !data) {
+    console.error("Error fetching category technicians:", error);
+    return [];
+  }
+
+  return data as PublicTechnician[];
+}
+
+/**
+ * جلب المناطق المتوفرة التي يوجد بها صنايعية موثقون في هذا التصنيف
+ */
+export async function getCategoryAvailableAreas(
   categoryId: string
-): Promise<PublicTechnician[]> {
+): Promise<{ id: string; name: string }[]> {
   if (!categoryId) return [];
 
   const supabase = createPublicServerClient();
 
   const { data, error } = await supabase
     .from("public_technicians")
-    .select("*")
-    .eq("category_id", categoryId)
-    .order("created_at", { ascending: false });
+    .select("area_id, area_name")
+    .eq("category_id", categoryId);
 
   if (error || !data) {
-    console.error("Error fetching technicians for category:", error);
+    console.error("Error fetching available areas for category:", error);
     return [];
   }
 
-  return data as PublicTechnician[];
+  const areasMap = new Map<string, string>();
+  for (const item of data) {
+    if (item.area_id && item.area_name) {
+      areasMap.set(item.area_id, item.area_name);
+    }
+  }
+
+  return Array.from(areasMap.entries())
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "ar"));
+}
+
+/**
+ * جلب جميع الفنيين الموثقين التابعين لمهنة معينة (دالة توافقية)
+ */
+export async function getTechniciansByCategory(
+  categoryId: string
+): Promise<PublicTechnician[]> {
+  return getCategoryTechnicians({ categoryId });
 }

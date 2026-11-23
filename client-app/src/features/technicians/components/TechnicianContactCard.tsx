@@ -1,0 +1,111 @@
+import { MessageCircle, Phone, ShieldCheck } from "lucide-react";
+import {
+  formatArabicDate,
+  formatEgyptianWhatsAppUrl,
+  formatPhoneNumber,
+  formatTelUrl,
+} from "@/lib/utils";
+import type { PublicTechnician } from "../types";
+import { CopyPhoneButton } from "./CopyPhoneButton";
+import { ShareButtons } from "./ShareButtons";
+
+export interface TechnicianContactCardProps {
+  technician: PublicTechnician;
+  categorySlug?: string;
+  className?: string;
+}
+
+/**
+ * كارت الاتصال السريع والتواصل المباشر الملتصق في السايدبار
+ */
+export function TechnicianContactCard({
+  technician,
+  className = "",
+}: TechnicianContactCardProps) {
+  const telLink = formatTelUrl(technician.phone);
+  const waMessage = `السلام عليكم يا أسطى ${technician.full_name}، شفت بروفايلك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
+  const waLink = formatEgyptianWhatsAppUrl(technician.whatsapp, waMessage);
+  const formattedPhone = formatPhoneNumber(technician.phone);
+  const joinedDate = formatArabicDate(technician.created_at);
+
+  return (
+    <div
+      className={`flex flex-col gap-4 rounded-[var(--radius-card)] border border-border bg-card p-5 shadow-[var(--card-shadow)] xl:p-6 ${className}`}
+    >
+      {/* رأس كارت الاتصال: شارة الجاهزية والتوثيق */}
+      <div className="flex items-center justify-between">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-action/10 px-3 py-1 text-xs font-bold text-action">
+          <span className="relative flex size-2">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-action opacity-75" />
+            <span className="relative inline-flex size-2 rounded-full bg-action" />
+          </span>
+          <span>متاح للتواصل المباشر</span>
+        </span>
+
+        <span className="inline-flex items-center gap-1 text-xs font-bold text-action">
+          <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+          <span>موثّق بالرقم القومي</span>
+        </span>
+      </div>
+
+      {/* رقم الهاتف المباشر مع زر النسخ السريع */}
+      <div className="rounded-2xl border border-border/80 bg-background/60 p-3.5 text-center">
+        <span className="block text-xs font-medium text-muted-foreground mb-1">
+          رقم الهاتف المباشر
+        </span>
+        <div className="flex items-center justify-center gap-2">
+          <bdi
+            className="font-mono text-xl font-extrabold tracking-wide text-foreground tabular-nums"
+            dir="ltr"
+          >
+            {formattedPhone}
+          </bdi>
+          <CopyPhoneButton phone={technician.phone} iconOnly size="sm" />
+        </div>
+      </div>
+
+      {/* أزرار الاتصال المباشر والواتساب */}
+      <div className="flex flex-col gap-2.5">
+        <a
+          href={telLink}
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm sm:text-base font-bold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
+          aria-label={`اتصال هاتفي بالفني: ${formattedPhone}`}
+        >
+          <Phone className="size-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <span>اتصال هاتفي مباشر</span>
+        </a>
+
+        <a
+          href={waLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-action px-4 py-3 text-sm sm:text-base font-bold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
+          aria-label={`مراسلة الفني ${technician.full_name} عبر واتساب`}
+        >
+          <MessageCircle className="size-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <span>مراسلة عبر واتساب</span>
+        </a>
+      </div>
+
+      {/* نص الطمأنينة وأزرار المشاركة */}
+      <div className="border-t border-border/80 pt-3 flex flex-col gap-3">
+        <p className="text-center text-xs text-muted-foreground leading-tight">
+          اتصال وتواصل مجاني 100% — بدون وسيط أو عمولة
+        </p>
+        {joinedDate && (
+          <p className="text-center text-2xs text-muted-foreground/80">
+            عضو موثّق بالدليل منذ {joinedDate}
+          </p>
+        )}
+        <div className="flex justify-center">
+          <ShareButtons
+            technicianId={technician.id}
+            name={technician.full_name}
+            categoryName={technician.category_name}
+            size="sm"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

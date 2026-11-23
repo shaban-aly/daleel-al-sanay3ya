@@ -1,112 +1,172 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { Phone, MessageCircle, MapPin, Briefcase, ShieldCheck } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
+import { Phone, MessageCircle, MapPin, ShieldCheck } from "lucide-react";
 import { buildAvatarUrl } from "@/lib/storage";
 import {
   formatEgyptianWhatsAppUrl,
   formatTelUrl,
   getCategoryColorVar,
 } from "@/lib/utils";
+import { getCategoryIcon } from "@/features/categories/utils";
 import type { TechnicianCardProps } from "../types";
 
 export function TechnicianCard({
   technician,
-  categorySortOrder = 0,
+  categorySortOrder,
+  priority = false,
 }: TechnicianCardProps) {
+  const [imageError, setImageError] = useState(false);
   const avatarSrc = buildAvatarUrl(technician.avatar_url);
-  const colorVar = getCategoryColorVar(categorySortOrder);
-  const firstLetter = technician.full_name ? technician.full_name.charAt(0) : "ص";
 
+  // إذا لم يتم تمرير categorySortOrder، نولّد ترشيحاً لونياً متسقاً بناءً على اسم أو معرف المهنة
+  let effectiveSortOrder = categorySortOrder;
+  if (typeof effectiveSortOrder !== "number" && technician.category_name) {
+    let hash = 0;
+    for (let i = 0; i < technician.category_name.length; i++) {
+      hash = (hash << 5) - hash + technician.category_name.charCodeAt(i);
+      hash |= 0;
+    }
+    effectiveSortOrder = Math.abs(hash);
+  }
+
+  const colorVar = getCategoryColorVar(effectiveSortOrder ?? 0);
+  const CategoryIcon = getCategoryIcon(undefined, undefined, technician.category_name);
+  const firstLetter = technician.full_name ? technician.full_name.trim().charAt(0) : "ص";
+
+  // روابط الاتصال والمراسلة المباشرة
   const telLink = formatTelUrl(technician.phone);
-  const waMessage = `السلام عليكم يا أسطى ${technician.full_name}، شفت رقمك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
+  const waMessage = `السلام عليكم يا هندسه ${technician.full_name}، شفت رقمك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
   const waLink = formatEgyptianWhatsAppUrl(technician.whatsapp, waMessage);
 
+  const hasImage = Boolean(avatarSrc && !imageError);
+
   return (
-    <article className="group flex flex-col justify-between rounded-[var(--radius-card)] bg-card border border-border p-4 sm:p-5 shadow-[var(--card-shadow)] hover:border-accent transition-all duration-200">
-      <div>
-        {/* الصف العلوي: الصورة الشخصية + الاسم + شارة التوثيق + سطر المهنة والمنطقة */}
-        <div className="flex items-start gap-3.5">
-          <Link
-            href={`/technicians/${technician.id}`}
-            className="shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full"
-            aria-label={`عرض الملف التعريفي للفني ${technician.full_name}`}
-          >
-            <Avatar className="size-14 border border-border shadow-xs">
-              {avatarSrc && (
-                <AvatarImage
-                  src={avatarSrc}
-                  alt={technician.full_name}
-                  loading="lazy"
-                />
-              )}
-              <AvatarFallback
-                colorVar={colorVar}
-                className="text-lg font-bold"
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-card shadow-[var(--card-shadow)] transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-md">
+      {/* 1. مساحة الكارت التفاعلية (الصورة + التفاصيل) كرابط واحد لبروفايل الصنايعي */}
+      <Link
+        href={`/technicians/${technician.id}`}
+        className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-t-[var(--radius-card)]"
+        aria-label={`عرض الملف الشخصي للفني ${technician.full_name}`}
+      >
+        {/* حاوية الصورة بنسبة 4:3 الأيقونية */}
+        <div className="relative aspect-4/3 w-full overflow-hidden bg-accent/10">
+          {hasImage ? (
+            <Image
+              src={avatarSrc!}
+              alt={technician.full_name}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
+              onError={() => setImageError(true)}
+              priority={priority}
+            />
+          ) : (
+            /* أفاتار بديل فخم وأنيق في المنتصف بتدرج لوني دلالي */
+            <div
+              className="relative flex h-full w-full items-center justify-center select-none overflow-hidden"
+              style={{
+                background: `linear-gradient(135deg, color-mix(in srgb, var(${colorVar}) 12%, var(--card)), color-mix(in srgb, var(${colorVar}) 26%, var(--card)))`,
+              }}
+            >
+              {/* أيقونة المهنة خافتة كعلامة مائية جمالية */}
+              <CategoryIcon
+                className="absolute -bottom-3 -end-3 size-28 opacity-15 pointer-events-none transition-transform duration-500 group-hover:scale-110"
+                style={{ color: `var(${colorVar})` }}
+                aria-hidden="true"
+              />
+
+              {/* دائرة الأفاتار بحرف الاسم الأول بتصميم جذاب */}
+              <div
+                className="relative flex size-20 items-center justify-center rounded-full shadow-md transition-transform duration-500 group-hover:scale-105"
+                style={{
+                  backgroundColor: `var(${colorVar})`,
+                  color: "var(--on-accent)",
+                }}
               >
-                {firstLetter}
-              </AvatarFallback>
-            </Avatar>
-          </Link>
-
-          <div className="min-w-0 flex-1 text-start">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <Link
-                href={`/technicians/${technician.id}`}
-                className="text-base font-bold text-foreground hover:text-accent transition-colors truncate block"
-              >
-                {technician.full_name}
-              </Link>
-
-              {/* شارة التوثيق المعتمدة */}
-              <span className="inline-flex items-center gap-1 rounded-full bg-action/15 text-action px-2.5 py-0.5 text-xs font-bold border border-action/20 shrink-0">
-                <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>موثّق</span>
-              </span>
+                <span className="text-3xl font-bold drop-shadow-xs">
+                  {firstLetter}
+                </span>
+              </div>
             </div>
+          )}
 
-            {/* تصنيف المهنة والمنطقة */}
-            <div className="mt-1.5 flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
-              <span className="inline-flex items-center gap-1">
-                <Briefcase className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
-                <span>{technician.category_name}</span>
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span>{technician.area_name}</span>
-              </span>
-            </div>
+          {/* تدرج ظلي سفلي ناعم يبرز شارة المنطقة على أي خلفية صورة */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-black/50 via-black/15 to-transparent" />
+
+          {/* شارة التوثيق العائمة في الزاوية العلوية */}
+          <div className="absolute start-2.5 top-2.5 z-10">
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-action px-2.5 py-1 text-xs font-bold text-on-action shadow-xs select-none"
+              title="فني موثق بعد التحقق من بطاقة الرقم القومي"
+            >
+              <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>موثّق بالرقم القومي</span>
+            </span>
+          </div>
+
+          {/* شارة المنطقة العائمة في الزاوية السفلية */}
+          <div className="absolute start-2.5 bottom-2.5 z-10">
+            <span className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-background/90 px-2.5 py-0.5 text-xs font-bold text-foreground shadow-2xs backdrop-blur-md select-none">
+              <MapPin className="size-3 shrink-0 text-accent" aria-hidden="true" />
+              <span>{technician.area_name}</span>
+            </span>
           </div>
         </div>
 
-        {/* نبذة عن الصنايعي */}
-        {technician.bio && (
-          <p className="mt-3.5 text-sm text-muted-foreground leading-relaxed line-clamp-2 text-start">
-            {technician.bio}
+        {/* 2. جسم الكارت (Body) */}
+        <div className="flex flex-1 flex-col p-3.5 sm:p-4 text-start">
+          {/* اسم الفني */}
+          <h3 className="truncate text-base sm:text-lg font-bold text-foreground transition-colors group-hover:text-accent">
+            {technician.full_name}
+          </h3>
+
+          {/* شارة التخصص والمهنة */}
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold select-none"
+              style={{
+                backgroundColor: `color-mix(in srgb, var(${colorVar}) 12%, transparent)`,
+                color: `var(${colorVar})`,
+              }}
+            >
+              <CategoryIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{technician.category_name}</span>
+            </span>
+          </div>
+
+          {/* نبذة قصيرة عن الصنايعي */}
+          <p className="mt-2 text-xs text-muted-foreground leading-relaxed line-clamp-2">
+            {technician.bio || "فني معتمد ومتاح لتنفيذ الأعمال والخدمات المطلوبة بالسويس بأعلى معايير الدقة والأمانة."}
           </p>
-        )}
-      </div>
+        </div>
+      </Link>
 
-      {/* زوج أزرار الاتصال والواتساب بنسبة 50/50 ومساحة لمس مريحة min-h-12 */}
-      <div className="mt-5 pt-3.5 border-t border-border grid grid-cols-2 gap-2.5">
-        <a
-          href={telLink}
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
-          aria-label={`اتصال بالفني ${technician.full_name}`}
-        >
-          <Phone className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-          <span>اتصال</span>
-        </a>
+      {/* 3. الفوتر وأزرار التواصل السريع (50/50 ومساحة لمس مريحة) */}
+      <div className="border-t border-border bg-background/40 p-2.5 sm:p-3">
+        <div className="grid grid-cols-2 gap-2">
+          <a
+            href={telLink}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs sm:text-sm font-bold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
+            aria-label={`اتصال هاتفي بالفني ${technician.full_name}`}
+          >
+            <Phone className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            <span>اتصال</span>
+          </a>
 
-        <a
-          href={waLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-action px-3 py-2 text-sm font-semibold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
-          aria-label={`مراسلة الفني ${technician.full_name} عبر واتساب`}
-        >
-          <MessageCircle className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-          <span>واتساب</span>
-        </a>
+          <a
+            href={waLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-action px-3 py-2 text-xs sm:text-sm font-bold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
+            aria-label={`مراسلة الفني ${technician.full_name} عبر واتساب`}
+          >
+            <MessageCircle className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            <span>واتساب</span>
+          </a>
+        </div>
       </div>
     </article>
   );

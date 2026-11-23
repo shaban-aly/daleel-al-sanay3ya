@@ -282,21 +282,28 @@ admin-app/src/
 
 client-app/src/
 ├── app/
-│   ├── layout.tsx                 # lang="ar" dir="rtl" + خط Cairo + globals.css + Header
-│   ├── page.tsx                   # الدليل العام للعملاء (Thin Page)
-│   └── technicians/[id]/page.tsx  # صفحة بروفايل الصنايعي (Thin Page)
+│   ├── layout.tsx                 # lang="ar" dir="rtl" + خط Cairo + globals.css + Header + Footer + MobileBottomNav
+│   ├── page.tsx                   # الصفحة الرئيسية (Hero + Categories + Featured Technicians)
+│   ├── search/page.tsx            # صفحة البحث الشامل التفاعلية مع دعم الفلاتر والـ URL searchParams
+│   ├── categories/page.tsx        # شبكة جميع المهن والتصنيفات
+│   ├── categories/[slug]/page.tsx # صفحة مهنة محددة مع فلاتر المناطق وقائمة الصنايعية
+│   ├── technicians/[id]/page.tsx  # بروفايل الصنايعي الكامل مع شريط التواصل السريع
+│   ├── about/page.tsx             # صفحة التعريف بمبادرة شباب السويس وبيانات Schema.org المنظمة
+│   ├── terms/page.tsx             # صفحة الشروط والأحكام
+│   └── privacy/page.tsx           # صفحة سياسة الخصوصية
 ├── features/
-│   └── directory/                 # queries.ts, components/DirectoryFilters.tsx,
-│                                  # components/TechnicianCard.tsx, components/TechnicianGrid.tsx,
-│                                  # components/TechnicianProfile.tsx
+│   ├── home/                      # queries.ts, components/ (HomeHero, HomeCategoriesSidebar, HomeTechniciansSection...)
+│   ├── categories/                # queries.ts, components/ (CategoryCard, AllCategoriesGrid, CategoryHeader, CategoryTechniciansView)
+│   ├── technicians/               # queries.ts, types.ts, components/ (TechnicianCard, TechnicianProfileView, StickyProfileBar, CompactRelatedTechnicians, TechnicianSidebar, ImageViewer, ShareButtons...)
+│   └── search/                    # queries/search-engine, types.ts, components/ (SearchHeader, SearchFilters, SearchResults, SearchModal, SearchSidebar...)
 ├── components/
-│   ├── ui/                        # Button, Input, Badge, Toast, Skeleton
-│   └── layout/                    # Header.tsx (مع زر انضم كصنايعي لبورت 3002), ContactBar.tsx, ThemeToggle.tsx
+│   ├── ui/                        # Button, Badge, Card, Skeleton, Input, Select, Avatar, Separator (Radix + Semantic Tokens)
+│   └── layout/                    # Header.tsx (مع زر انضم كصنايعي لبورت 3002), Footer.tsx, MobileBottomNav.tsx, FloatingWhatsAppButton.tsx, ScrollToTopButton.tsx, ThemeToggle.tsx
 └── lib/
-    ├── supabase/                  # client.ts, server.ts (قراءة View public_technicians فقط)
-    ├── storage.ts                 # buildAvatarUrl()
-    ├── phone.ts                   # sanitizePhoneNumber(), buildWhatsAppLink()
-    └── utils.ts
+    ├── supabase/                  # server.ts (createPublicServerClient للقراءة الحصرية من public_technicians بدون Auth)
+    ├── storage.ts                 # buildAvatarUrl() لصور البروفايل العامة
+    ├── constants.ts               # APP_NAME, ITEMS_PER_PAGE, getAdminContact(), getTechnicianPortalUrl()
+    └── utils.ts                   # formatTelUrl(), formatEgyptianWhatsAppUrl(), formatPhoneNumber(), getCategoryColor()
 
 technician-app/src/
 ├── proxy.ts                       # تحديث الجلسات وحماية /dashboard و /onboarding
@@ -588,21 +595,39 @@ sequenceDiagram
 ---
 
 #### المجموعة 5: تطبيق الدليل العام للعملاء (client-app: Phase 5)
-40. **`client-app/package.json`** (`Create`): إعداد حزم Next.js 15, React 19, TypeScript, Tailwind CSS v4, `@supabase/ssr`, `lucide-react`.
-41. **`client-app/next.config.ts`** (`Create`): إعداد `remotePatterns` لصور Supabase المحمية.
-42. **`client-app/src/app/globals.css`** (`Create`): متغيرات الألوان الدلالية من `DESIGN.md`.
-43. **`client-app/src/app/layout.tsx`** (`Create`): `lang="ar" dir="rtl"`، خط Cairo، وشريط علوي هيدر ثابت (64px) يحتوي على زر خارجي «انضم كصنايعي» يوجه إلى `technician-app` (بورت 3002).
-44. **`client-app/src/lib/supabase/client.ts`** و **`server.ts`** (`Create`): عملاء Supabase لجلب البيانات العامة فقط.
-45. **`client-app/src/lib/storage.ts`** (`Create`): دالة `buildAvatarUrl` للصور العامة.
-46. **`client-app/src/lib/phone.ts`** (`Create`): دالة `buildWhatsAppLink` وأرقام الاتصال المطهرة.
-47. **`client-app/src/features/directory/queries.ts`** (`Create`): استعلام `fetchPublicTechnicians` من View `public_technicians` بحد أقصى 20 سجلاً، وفلاتر المهن والمناطق النشطة.
-48. **`client-app/src/features/directory/components/DirectoryFilters.tsx`** (`Create`): قوائم اختيار المهنة والمنطقة وشرائح المهن السريعة بألوان `--cat-*`.
-49. **`client-app/src/features/directory/components/TechnicianCard.tsx`** (`Create`): كارت الصنايعي في الدليل مع أزرار الاتصال والواتساب المطهرة.
-50. **`client-app/src/features/directory/components/TechnicianGrid.tsx`** (`Create`): شبكة الكروت المتجاوبة مع مؤشرات Skeleton وحالة الفراغ Empty State وزر "تحميل المزيد".
-51. **`client-app/src/app/page.tsx`** (`Create`): الصفحة الرئيسية للدليل العام (Thin Page).
-52. **`client-app/src/features/directory/components/TechnicianProfile.tsx`** (`Create`): بروفايل الصنايعي الكامل بدون اختصار.
-53. **`client-app/src/components/layout/ContactBar.tsx`** (`Create`): شريط التواصل الثابت أسفل الشاشة على الموبايل.
-54. **`client-app/src/app/technicians/[id]/page.tsx`** (`Create`): صفحة بروفايل الصنايعي (Thin Page).
+40. **`client-app/package.json`** (`Create`): إعداد حزم Next.js 16.4.6, React 19, TypeScript, Tailwind CSS v4, `@supabase/supabase-js`, `lucide-react` متوافقة تماماً مع `admin-app`.
+41. **`client-app/next.config.ts`** (`Create`): إعداد `remotePatterns` لدومين Supabase لمخزن `avatars` العام ودعم صور الـ WebP/AVIF.
+42. **`client-app/src/app/globals.css`** (`Create`): متغيرات الألوان الدلالية من `DESIGN.md` (Light & Dark tokens) وربط خط Cairo العربي واتجاه RTL.
+43. **`client-app/src/lib/constants.ts`** (`Create`): ثوابت التطبيق المركزية (`APP_NAME`, `ITEMS_PER_PAGE = 20`, `getAdminContact()`, `getTechnicianPortalUrl()`).
+44. **`client-app/src/lib/utils.ts`** (`Create`): دوال التنسيق المساعدة وتطهير أرقام الهواتف (`formatTelUrl`, `formatEgyptianWhatsAppUrl`, `formatPhoneNumber`, `getCategoryColor`).
+45. **`client-app/src/lib/storage.ts`** (`Create`): دالة `buildAvatarUrl` لبناء الروابط العامة لصور البروفايل من مخزن `avatars`.
+46. **`client-app/src/lib/supabase/server.ts`** (`Create`): عميل السيرفر المباشر `createPublicServerClient()` للقراءة الحصرية من View `public_technicians` بدون جلسات (`persistSession: false`, `autoRefreshToken: false`).
+47. **`client-app/src/components/ui/`** (`Create`): المكونات الأساسية المشتركة بنمط Radix و Semantic Tokens: `Button`, `Badge`, `Card`, `Skeleton`, `Input`, `Select`, `Avatar`, `Separator`.
+48. **`client-app/src/components/layout/`** (`Create`): مكونات التخطيط العام:
+    - `Header.tsx`: شريط علوي بارتفاع 64px مع زر تحويل «انضم كصنايعي» لبوابة الصنايعية (بورت 3002) وزر البحث التفاعلي.
+    - `Footer.tsx`: تذييل الصفحة بروابط الصفحات التعريفية وحقوق المبادرة.
+    - `MobileBottomNav.tsx`: شريط تنقل سفلي ثابت على شاشات الموبايل (الرئيسية، البحث، التصنيفات، انضم).
+    - `FloatingWhatsAppButton.tsx` و `ScrollToTopButton.tsx` و `ThemeToggle.tsx`.
+49. **`client-app/src/features/home/`** (`Create`):
+    - `queries.ts`: دوال جلب إحصائيات الصفحة الرئيسية، التصنيفات المميزة، والصنايعية المميزين حديثاً.
+    - `components/`: `HomeHero.tsx`, `HomeCategoriesSidebar.tsx`, `HomeTechniciansSection.tsx`.
+50. **`client-app/src/features/categories/`** (`Create`):
+    - `queries.ts`: استعلامات جلب جميع التصنيفات مع عدد الصنايعية الفعليين لكل تصنيف، واستعلام فنيي التصنيف المحدد.
+    - `components/`: `CategoryCard.tsx`, `AllCategoriesGrid.tsx`, `CategoryHeader.tsx`, `CategoryTechniciansView.tsx`.
+51. **`client-app/src/features/technicians/`** (`Create`):
+    - `types.ts`: عقد واجهة `PublicTechnician` الكامل وخيارات التصفية والترتيب.
+    - `queries.ts`: جلب تفاصيل الصنايعي بالـ id، جلب الصنايعية المشابهين، واستعلامات التصفح بدفعات 20 سجلاً (`LIMIT 20` مع `searchParams: ?page=...`).
+    - `components/`: `TechnicianCard.tsx` (مع أزرار الاتصال المباشر والواتساب)، `TechnicianProfileView.tsx`، `StickyProfileBar.tsx` (شريط اتصال سفلي سريع على الموبايل في صفحة البروفايل)، `CompactRelatedTechnicians.tsx`، `TechnicianSidebar.tsx`، `ImageViewer.tsx`، `ShareButtons.tsx`.
+52. **`client-app/src/features/search/`** (`Create`):
+    - `types.ts` ومحرك البحث الداخلي `search-engine.ts`.
+    - `components/`: `SearchHeader.tsx`, `SearchFilters.tsx`, `SearchResults.tsx`, `SearchModal.tsx`, `SearchSidebar.tsx`.
+53. **`client-app/src/app/` (Thin Pages):**
+    - `layout.tsx`: غلاف التطبيق مع الخطوط والاتجاه والهيدر والفوتر والـ BottomNav.
+    - `page.tsx`: الصفحة الرئيسية (Hero + أقسام المهن والفنيين).
+    - `search/page.tsx`: صفحة البحث الشامل التفاعلية مع دعم الفلاتر والـ URL State ومغلف `<Suspense>`.
+    - `categories/page.tsx` و `categories/[slug]/page.tsx`: دليل المهن ودليل فنيي المهنة.
+    - `technicians/[id]/page.tsx`: صفحة البروفايل الكاملة للصنايعي.
+    - `about/page.tsx`, `terms/page.tsx`, `privacy/page.tsx`: صفحات التعريف والشروط والخصوصية.
 
 ---
 
@@ -661,7 +686,13 @@ sequenceDiagram
 #### 2. مصفوفة الاختبار اليدوي لكل مرحلة (Step-by-Step Manual Verification)
 *   **المرحلة 0 (DB):** التحقق من ظهور الجداول الخمسة، الـ View `public_technicians`، الـ RPCs، والـ Buckets الثلاثة في Supabase.
 *   **المرحلة 1-4 (Admin App):** اختبار تسجيل دخول الأدمن، حماية `/(admin)/*` بـ `is_admin()`, إدارة المهن والمناطق، مراجعة البطاقات بـ Signed URLs، اعتماد وتفعيل الـ 30 يوماً التجريبية، واعتماد ورفض الإيصالات.
-*   **المرحلة 5 (Client App):** فتح المتصفح بدون تسجيل دخول (Incognito)، تصفح كروت الصنايعية المعتمدين فقط من `public_technicians`، تجربة الفلترة بالمهنة والمنطقة وزر "تحميل المزيد"، واختبار نقر زر "اتصال" (`tel:`) وزر "واتساب" برابط دولي سليم، واختبار نقر زر "انضم كصنايعي" للتحويل لبوابة الصنايعية.
+*   **المرحلة 5 (Client App):**
+    - **المسار السعيد (Happy Path):** فتح المتصفح بدون تسجيل دخول (Incognito)، تصفح كروت الصنايعية المعتمدين والمشتركين فقط من View `public_technicians`، تجربة الفلترة بالمهنة والمنطقة والتصفح بدفعات 20 سجلاً، تجربة محرك البحث الشامل (`/search`)، واختبار نقر زر "اتصال" (`tel:`) وزر "واتساب" برابط دولي سليم (`https://wa.me/201...`)، واختبار نقر زر "انضم كصنايعي" للتحويل لبوابة الصنايعية (بورت 3002).
+    - **حالات الحافة والتحقق البرمجي (Edge Cases & Invariants):**
+      1. اختبار حالة الفراغ (Empty State): إدخال تصفية لمهنة أو منطقة لا تضم فنيين والتأكد من ظهور رسالة توجيهية عربية وزر لإلغاء الفلتر.
+      2. اختبار تطهير أرقام الهواتف: التحقق بوحدات الاختبار من تحويل الأرقام المشرقية (`٠-٩` -> `0-9`) وحذف الصفر البادئ وبناء رابط واتساب دولي صحيح.
+      3. اختبار الصورة والنبذة الفارغة (Null/Fallback): التأكد من عرض أيقونة الفني التلقائية عند غياب `avatar_url` ونص افتراضي للنبذة بدون كسر تخطيط الكارت.
+      4. حدود الأخطاء (Error Boundary): التأكد من عرض صفحة `not-found.tsx` عند طلب فني غير موجود بالمعرف `[id]`، وصفحة الخطأ اللطيف `error.tsx` عند انقطاع الاتصال.
 *   **المرحلة 6 (Technician Auth & Onboarding):** تسجيل حساب صنايعي عبر جوجل أو البريد، ملء نموذج التسجيل وتصوير البطاقة، والتأكد من ضغط الصورة ورفعها بالمسار الزمني وتحويله لـ `/dashboard`.
 *   **المرحلة 7 (Technician Dashboard):** التحقق من عداد الأيام، تجربة زر واتساب الإدارة، وتجربة رفع الإيصال والتأكد من حجب النموذج بـ pending، وتجربة تعديل بيانات الهاتف والنبذة.
 

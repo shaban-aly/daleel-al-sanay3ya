@@ -1,17 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   Search,
   MapPin,
   Users,
   LayoutGrid,
-  CheckCircle2,
-  Clock,
   ShieldCheck,
-  X,
 } from "lucide-react";
+import { useSearchModal } from "@/features/search";
 import type { HomeStats } from "../types";
 
 export interface HomeHeroProps {
@@ -19,18 +15,7 @@ export interface HomeHeroProps {
 }
 
 export function HomeHero({ stats }: HomeHeroProps) {
-  const router = useRouter();
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = searchQuery.trim();
-    if (trimmed) {
-      router.push(`/categories?q=${encodeURIComponent(trimmed)}`);
-    } else {
-      router.push("/categories");
-    }
-  };
+  const { openSearch } = useSearchModal();
 
   return (
     <section className="relative overflow-hidden pt-6 pb-12 sm:pt-14 sm:pb-16 border-b border-border/60">
@@ -81,51 +66,30 @@ export function HomeHero({ stats }: HomeHeroProps) {
           ابحث عن التخصص وتواصل مباشرة بدون وسيط وبدون تسجيل حساب.
         </p>
 
-        {/* شريط البحث الزجاجي الأنيق */}
+        {/* شريط البحث الزجاجي الأنيق — يفتح نافذة البحث السريع الشاملة فوراً */}
         <div className="mx-auto mt-5 sm:mt-7 max-w-xl sm:max-w-2xl">
-          <form
-            onSubmit={handleSearch}
-            className="group flex min-h-12 sm:min-h-14 w-full items-center justify-between gap-1 sm:gap-2 rounded-full border border-border/80 bg-card/85 p-1 sm:p-1.5 shadow-[var(--card-shadow)] backdrop-blur-md transition-all hover:bg-card hover:ring-2 hover:ring-accent"
+          <button
+            type="button"
+            onClick={() => openSearch()}
+            aria-label="ابحث عن صنايعي، مهنة، أو منطقة في السويس"
+            className="group flex min-h-12 sm:min-h-14 w-full items-center justify-between gap-1 sm:gap-2 rounded-full border border-border/80 bg-card/85 p-1 sm:p-1.5 shadow-[var(--card-shadow)] backdrop-blur-md transition-all hover:bg-card hover:ring-2 hover:ring-accent active:scale-[0.99] cursor-pointer"
           >
-            <label htmlFor="hero-search" className="sr-only">
-              ابحث باسم الصنايعي أو المهنة
-            </label>
-
-            <Search className="size-5 text-muted-foreground ms-3 shrink-0" aria-hidden="true" />
-
-            <input
-              id="hero-search"
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث باسم الصنايعي، المهنة، أو المنطقة..."
-              className="flex-1 bg-transparent px-2 text-xs sm:text-sm md:text-base text-foreground placeholder:text-muted-foreground focus:outline-none min-w-0"
-            />
-
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:text-foreground transition-colors shrink-0 cursor-pointer"
-                aria-label="مسح البحث"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            )}
+            <div className="flex flex-1 items-center gap-2 ps-3 text-start min-w-0">
+              <Search className="size-4 sm:size-5 text-muted-foreground group-hover:text-accent transition-colors shrink-0" aria-hidden="true" />
+              <span className="text-xs sm:text-sm md:text-base font-medium text-muted-foreground truncate">
+                ابحث باسم الصنايعي، المهنة، أو المنطقة...
+              </span>
+            </div>
 
             <div className="flex items-center gap-1 border-s border-border ps-2 pe-2 sm:ps-3 sm:pe-3 text-xs sm:text-sm font-bold text-foreground shrink-0 select-none">
               <MapPin className="size-3.5 sm:size-4 text-accent shrink-0" aria-hidden="true" />
               <span>السويس</span>
             </div>
 
-            <button
-              type="submit"
-              aria-label="تنفيذ البحث"
-              className="flex size-9 sm:size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-xs transition-all hover:opacity-90 active:scale-95 cursor-pointer"
-            >
-              <Search className="size-4 sm:size-5" strokeWidth={2.2} aria-hidden="true" />
-            </button>
-          </form>
+            <div className="flex size-9 sm:size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-xs transition-all group-hover:opacity-90 group-active:scale-95">
+              <Search className="size-4 sm:size-5 stroke-[2.2]" aria-hidden="true" />
+            </div>
+          </button>
         </div>
 
         {/* كارت الإحصائيات الشفاف المتجاوب */}
@@ -151,39 +115,39 @@ export function HomeHero({ stats }: HomeHeroProps) {
                 </span>
               </div>
               <span className="text-xs text-muted-foreground font-semibold">
-                تخصص ومهنة
+                مهنة وتخصص
               </span>
             </div>
 
             <div className="flex flex-col items-center justify-center px-2">
-              <div className="flex items-center gap-1.5 text-accent mb-1">
+              <div className="flex items-center gap-1.5 text-warning mb-1">
                 <MapPin className="size-4 sm:size-5 shrink-0" aria-hidden="true" />
                 <span dir="ltr" className="font-mono text-xl sm:text-2xl font-extrabold text-foreground tabular-nums">
                   +{stats.areas}
                 </span>
               </div>
               <span className="text-xs text-muted-foreground font-semibold">
-                منطقة بالسويس
+                أحياء بالسويس
               </span>
             </div>
           </div>
         </div>
 
-        {/* شريط الثقة (Trust Strip) */}
-        <div className="mx-auto mt-5 flex max-w-xl sm:max-w-2xl flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs sm:text-sm font-semibold text-foreground/90">
-          <div className="flex items-center gap-1.5">
-            <CheckCircle2 className="size-4 text-action shrink-0" aria-hidden="true" />
-            <span>خدمة مجانية 100%</span>
-          </div>
-          <span className="text-muted-foreground opacity-60" aria-hidden="true">·</span>
-          <div className="flex items-center gap-1.5">
-            <Clock className="size-4 text-accent shrink-0" aria-hidden="true" />
-            <span>تواصل فوري مباشر</span>
-          </div>
-          <span className="text-muted-foreground opacity-60" aria-hidden="true">·</span>
+        {/* مميزات سريعة تحت الإحصائيات */}
+        <div className="mx-auto mt-6 flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-foreground/80 font-medium">
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="size-4 text-action shrink-0" aria-hidden="true" />
-            <span>فنيون موثوقون بالبطاقة</span>
+            <span>توثيق رسمي بالبطاقة الشخصية</span>
+          </div>
+          <span className="hidden sm:inline text-border" aria-hidden="true">•</span>
+          <div className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-accent" aria-hidden="true" />
+            <span>اتصال وواتساب مباشر بدون وسيط</span>
+          </div>
+          <span className="hidden sm:inline text-border" aria-hidden="true">•</span>
+          <div className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-action" aria-hidden="true" />
+            <span>مجاني 100% لعملاء السويس</span>
           </div>
         </div>
       </div>
