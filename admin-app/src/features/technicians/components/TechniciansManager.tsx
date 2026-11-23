@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search, UserPlus } from "lucide-react";
 import { Input, Button } from "@/components/ui";
+import { useUrlState } from "@/lib/hooks";
 import { TechniciansTable } from "./TechniciansTable";
 import { VerificationModal } from "./VerificationModal";
 import { ExtendSubscriptionModal } from "./ExtendSubscriptionModal";
@@ -26,14 +27,24 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   areas,
 }) => {
   const router = useRouter();
-  const [activeTab, setActiveTab] = React.useState<TabType>("all");
-  const [searchQuery, setSearchQuery] = React.useState("");
+  const {
+    getParam,
+    setParam,
+    openModal,
+    closeModal,
+    activeModal,
+    activeId,
+  } = useUrlState();
 
-  const [verificationModalTech, setVerificationModalTech] =
-    React.useState<TechnicianListItem | null>(null);
-  const [extendModalTech, setExtendModalTech] =
-    React.useState<TechnicianListItem | null>(null);
-  const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
+  const rawTab = getParam("tab");
+  const activeTab: TabType = (
+    ["all", "pending", "approved", "rejected"].includes(rawTab)
+      ? rawTab
+      : "all"
+  ) as TabType;
+
+  const urlQ = getParam("q");
+  const [searchQuery, setSearchQuery] = React.useState(urlQ);
 
   const {
     technicians,
@@ -45,6 +56,37 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
     handleExtendSubscription,
     handleToggleActive,
   } = useTechnicianActions(initialTechnicians);
+
+  // مزامنة حالة البحث مع الرابط (URL State)
+  React.useEffect(() => {
+    setSearchQuery(urlQ);
+  }, [urlQ]);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchQuery !== urlQ) {
+        setParam("q", searchQuery.trim() || null);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, urlQ, setParam]);
+
+  // استنتاج الصنايعي المحدد للمودالات عبر المعرف في الرابط
+  const verificationModalTech = React.useMemo<TechnicianListItem | null>(() => {
+    if (activeModal === "verify" && activeId) {
+      return technicians.find((t) => t.id === activeId) || null;
+    }
+    return null;
+  }, [activeModal, activeId, technicians]);
+
+  const extendModalTech = React.useMemo<TechnicianListItem | null>(() => {
+    if (activeModal === "extend" && activeId) {
+      return technicians.find((t) => t.id === activeId) || null;
+    }
+    return null;
+  }, [activeModal, activeId, technicians]);
+
+  const isAddModalOpen = activeModal === "add";
 
   // إحصائيات التبويبات
   const counts = React.useMemo(() => {
@@ -75,11 +117,16 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   }, [technicians, activeTab, searchQuery]);
 
   const handleTechnicianAdded = (newTech: { id: string; fullName: string }) => {
+    closeModal();
     router.refresh();
     setFeedback({
       type: "success",
       message: `تمت إضافة الصنايعي (${newTech.fullName}) بنجاح وتفعيل حسابه واشتراكه.`,
     });
+  };
+
+  const handleTabChange = (tab: TabType) => {
+    setParam("tab", tab === "all" ? null : tab);
   };
 
   return (
@@ -94,7 +141,7 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-card border border-border rounded-xl p-3 shadow-xs">
         <TechnicianStatsTabs
           activeTab={activeTab}
-          onTabChange={setActiveTab}
+          onTabChange={handleTabChange}
           counts={counts}
         />
 
@@ -112,7 +159,7 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
 
           <Button
             variant="primary"
-            onClick={() => setIsAddModalOpen(true)}
+            onClick={() => openModal("add")}
             icon={<UserPlus className="size-4 shrink-0" aria-hidden="true" />}
             className="min-h-10 text-xs px-4 whitespace-nowrap w-full sm:w-auto"
           >
@@ -124,35 +171,37 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
       {/* جدول / كروت الصنايعية */}
       <TechniciansTable
         technicians={filteredTechnicians}
-        onOpenVerification={(tech) => setVerificationModalTech(tech)}
-        onOpenExtend={(tech) => setExtendModalTech(tech)}
+        onOpenVerification={(tech) => openModal("verify", tech.id)}
+        onOpenExtend={(tech) => openModal("extend", tech.id)}
         onToggleActive={handleToggleActive}
         isProcessing={isProcessing}
       />
 
       {/* نافذة فحص البطاقة والتوثيق */}
       <VerificationModal
-        isOpen={Boolean(verificationModalTech)}
-        onClose={() => setVerificationModalTech(null)}
+        isOpen={activeModal === "verify" && Boolean(verificationModalTech)}
+        onClose={closeModal}
         technician={verificationModalTech}
-        onApprove={(tech) => handleApprove(tech, () => setVerificationModalTech(null))}
-        onReject={(tech, reason) => handleReject(tech, reason, () => setVerificationModalTech(null))}
+        onApprove={(tech) => handleApprove(tech, closeModal)}
+        onReject={(tech, reason) => handleReject(tech, reason, closeModal)}
         isProcessing={isProcessing}
       />
 
       {/* نافذة تمديد الاشتراك */}
       <ExtendSubscriptionModal
-        isOpen={Boolean(extendModalTech)}
-        onClose={() => setExtendModalTech(null)}
+        isOpen={activeModal === "extend" && Boolean(extendModalTech)}
+        onClose={closeModal}
         technician={extendModalTech}
-        onConfirmExtend={(tech, days) => handleExtendSubscription(tech, days, () => setExtendModalTech(null))}
+        onConfirmExtend={(tech, days) =>
+          handleExtendSubscription(tech, days, closeModal)
+        }
         isProcessing={isProcessing}
       />
 
       {/* نافذة إضافة صنايعي جديد إدارياً */}
       <AddTechnicianModal
         isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
+        onClose={closeModal}
         categories={categories}
         areas={areas}
         onSuccess={handleTechnicianAdded}

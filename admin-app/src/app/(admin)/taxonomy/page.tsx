@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import {
   fetchCategories,
@@ -11,12 +12,17 @@ export const metadata = {
   description: "إدارة وتصنيف المهن والمناطق المعتمدة في دليل الصنايعية",
 };
 
+interface TaxonomyPageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
 /**
  * صفحة إدارة المهن والمناطق (Thin Page - Server Component)
  * تجلب البيانات المرجعية وتمررها لمكون العرض والإدارة
  */
-export default async function TaxonomyPage() {
+export default async function TaxonomyPage(props: TaxonomyPageProps) {
   await connection();
+  await props.searchParams;
 
   const [categories, areas] = await Promise.all([
     fetchCategories(),
@@ -36,10 +42,18 @@ export default async function TaxonomyPage() {
         </div>
       </div>
 
-      <TaxonomyManager
-        initialCategories={categories}
-        initialAreas={areas}
-      />
+      <Suspense
+        fallback={
+          <div className="p-8 text-center text-sm text-muted-foreground">
+            جاري تحميل البيانات...
+          </div>
+        }
+      >
+        <TaxonomyManager
+          initialCategories={categories}
+          initialAreas={areas}
+        />
+      </Suspense>
     </div>
   );
 }

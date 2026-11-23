@@ -11,16 +11,25 @@ import {
   Check,
 } from "lucide-react";
 import { Input, Tabs, TabsList, TabsTrigger } from "@/components/ui";
+import { useUrlState } from "@/lib/hooks";
 import { SubscriptionsTable } from "./SubscriptionsTable";
 import { ReceiptModal } from "./ReceiptModal";
-import type {
-  SubscriptionRequestItem,
-  SubscriptionTabType,
-} from "../types";
+import type { SubscriptionRequestItem, SubscriptionTabType } from "../types";
 import {
   approveSubscriptionRequestAction,
   rejectSubscriptionRequestAction,
 } from "../actions";
+
+const TAB_CONFIG: {
+  id: SubscriptionTabType;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: "all", label: "الكل", icon: Receipt },
+  { id: "pending", label: "قيد المراجعة", icon: Clock },
+  { id: "approved", label: "المقبولة", icon: CheckCircle2 },
+  { id: "rejected", label: "المرفوضة", icon: XCircle },
+];
 
 export interface SubscriptionsManagerProps {
   initialRequests: SubscriptionRequestItem[];
@@ -29,52 +38,80 @@ export interface SubscriptionsManagerProps {
 export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
   initialRequests,
 }) => {
+  const {
+    getParam,
+    setParam,
+    openModal,
+    closeModal,
+    activeModal,
+    activeId,
+  } = useUrlState();
+
   const [requests, setRequests] =
     React.useState<SubscriptionRequestItem[]>(initialRequests);
-  const [activeTab, setActiveTab] = React.useState<SubscriptionTabType>("all");
-  const [searchQuery, setSearchQuery] = React.useState("");
 
-  const [selectedRequest, setSelectedRequest] =
-    React.useState<SubscriptionRequestItem | null>(null);
+  const rawTab = getParam("tab");
+  const activeTab: SubscriptionTabType = (
+    ["all", "pending", "approved", "rejected"].includes(rawTab)
+      ? rawTab
+      : "all"
+  ) as SubscriptionTabType;
+
+  const urlQ = getParam("q");
+  const [searchQuery, setSearchQuery] = React.useState(urlQ);
   const [isProcessing, setIsProcessing] = React.useState(false);
-
   const [feedback, setFeedback] = React.useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
 
+  // استنتاج الطلب المحدد لمعاينة الإيصال من الرابط (URL State)
+  const selectedRequest = React.useMemo<SubscriptionRequestItem | null>(() => {
+    if (activeModal === "receipt" && activeId) {
+      return requests.find((r) => r.id === activeId) || null;
+    }
+    return null;
+  }, [activeModal, activeId, requests]);
+
   React.useEffect(() => {
     setRequests(initialRequests);
   }, [initialRequests]);
 
+  // مزامنة حالة البحث مع الرابط (URL State)
+  React.useEffect(() => {
+    setSearchQuery(urlQ);
+  }, [urlQ]);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchQuery !== urlQ) {
+        setParam("q", searchQuery.trim() || null);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, urlQ, setParam]);
+
   React.useEffect(() => {
     if (!feedback) return;
-    const timer = setTimeout(() => {
-      setFeedback(null);
-    }, 6000);
+    const timer = setTimeout(() => setFeedback(null), 6000);
     return () => clearTimeout(timer);
   }, [feedback]);
 
   // إحصائيات التبويبات
-  const counts = React.useMemo(() => {
-    const pending = requests.filter((r) => r.status === "pending").length;
-    const approved = requests.filter((r) => r.status === "approved").length;
-    const rejected = requests.filter((r) => r.status === "rejected").length;
-    return {
+  const counts = React.useMemo(
+    () => ({
       all: requests.length,
-      pending,
-      approved,
-      rejected,
-    };
-  }, [requests]);
+      pending: requests.filter((r) => r.status === "pending").length,
+      approved: requests.filter((r) => r.status === "approved").length,
+      rejected: requests.filter((r) => r.status === "rejected").length,
+    }),
+    [requests]
+  );
 
   // تصفية الطلبات حسب التبويب والبحث
   const filteredRequests = React.useMemo(() => {
     return requests.filter((req) => {
-      if (activeTab !== "all" && req.status !== activeTab) {
-        return false;
-      }
-
+      if (activeTab !== "all" && req.status !== activeTab) return false;
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase().trim();
       return (
@@ -96,11 +133,7 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
     setIsProcessing(true);
     setFeedback(null);
     try {
-      const res = await approveSubscriptionRequestAction(
-        req.id,
-        days,
-        adminNote
-      );
+      const res = await approveSubscriptionRequestAction(req.id, days, adminNote);
       if (res.success) {
         const newEndsAt = res.data?.subscription_ends_at || null;
         setRequests((prev) =>
@@ -118,30 +151,21 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
         );
         setFeedback({
           type: "success",
-          message: `تم اعتماد إيصال الصنايعي (${req.technician_name}) وتمديد اشتراكه بنجاح.`,
+          message: `تم اعتماد إيصال (${req.technician_name}) وتمديد اشتراكه بنجاح.`,
         });
-        setSelectedRequest(null);
+        closeModal();
       } else {
-        setFeedback({
-          type: "error",
-          message: res.error || "فشل اعتماد الطلب",
-        });
+        setFeedback({ type: "error", message: res.error || "فشل اعتماد الطلب" });
       }
     } catch {
-      setFeedback({
-        type: "error",
-        message: "حدث خطأ غير متوقع أثناء معالجة الطلب",
-      });
+      setFeedback({ type: "error", message: "حدث خطأ غير متوقع أثناء معالجة الطلب" });
     } finally {
       setIsProcessing(false);
     }
   };
 
   // رفض الإيصال
-  const handleReject = async (
-    req: SubscriptionRequestItem,
-    adminNote: string
-  ) => {
+  const handleReject = async (req: SubscriptionRequestItem, adminNote: string) => {
     setIsProcessing(true);
     setFeedback(null);
     try {
@@ -161,36 +185,18 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
         );
         setFeedback({
           type: "success",
-          message: `تم رفض إيصال الصنايعي (${req.technician_name}) وتسجيل سبب الرفض.`,
+          message: `تم رفض إيصال (${req.technician_name}) وتسجيل سبب الرفض.`,
         });
-        setSelectedRequest(null);
+        closeModal();
       } else {
-        setFeedback({
-          type: "error",
-          message: res.error || "فشل رفض الطلب",
-        });
+        setFeedback({ type: "error", message: res.error || "فشل رفض الطلب" });
       }
     } catch {
-      setFeedback({
-        type: "error",
-        message: "حدث خطأ غير متوقع أثناء رفض الطلب",
-      });
+      setFeedback({ type: "error", message: "حدث خطأ غير متوقع أثناء رفض الطلب" });
     } finally {
       setIsProcessing(false);
     }
   };
-
-  const tabs: {
-    id: SubscriptionTabType;
-    label: string;
-    count: number;
-    icon: React.ComponentType<{ className?: string }>;
-  }[] = [
-    { id: "all", label: "الكل", count: counts.all, icon: Receipt },
-    { id: "pending", label: "قيد المراجعة", count: counts.pending, icon: Clock },
-    { id: "approved", label: "المقبولة", count: counts.approved, icon: CheckCircle2 },
-    { id: "rejected", label: "المرفوضة", count: counts.rejected, icon: XCircle },
-  ];
 
   return (
     <div className="space-y-5">
@@ -224,10 +230,12 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
 
       {/* التبويبات وأدوات البحث */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* التبويبات */}
-        <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as SubscriptionTabType)}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(val) => setParam("tab", val === "all" ? null : val)}
+        >
           <TabsList className="overflow-x-auto max-w-full justify-start">
-            {tabs.map((tab) => {
+            {TAB_CONFIG.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (
@@ -245,7 +253,7 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
                         : "bg-elevated text-foreground"
                     }`}
                   >
-                    {tab.count}
+                    {counts[tab.id]}
                   </span>
                 </TabsTrigger>
               );
@@ -269,13 +277,13 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
       {/* جدول وبطاقات الطلبات */}
       <SubscriptionsTable
         requests={filteredRequests}
-        onViewReceipt={(req) => setSelectedRequest(req)}
+        onViewReceipt={(req) => openModal("receipt", req.id)}
       />
 
       {/* مودال معاينة الإيصال */}
       <ReceiptModal
-        isOpen={Boolean(selectedRequest)}
-        onClose={() => setSelectedRequest(null)}
+        isOpen={activeModal === "receipt" && Boolean(selectedRequest)}
+        onClose={closeModal}
         request={selectedRequest}
         onApprove={handleApprove}
         onReject={handleReject}

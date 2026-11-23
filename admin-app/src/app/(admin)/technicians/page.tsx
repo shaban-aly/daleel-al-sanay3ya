@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { fetchTechnicians } from "@/features/technicians/queries";
 import { fetchCategories, fetchAreas } from "@/features/taxonomy/queries";
@@ -9,13 +10,18 @@ export const metadata = {
   description: "مراجعة بطاقات الصنايعية، التوثيق، وإدارة الاشتراكات والتفعيل",
 };
 
+interface TechniciansPageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
 /**
  * صفحة إدارة الصنايعية والتوثيق (Thin Page - Server Component)
  * تطبق مبادئ Next.js 16+ وفصل المسؤوليات المعماري:
  * لا اتصال مباشر بقاعدة البيانات، جلب البيانات بالتوازي عبر queries.ts والتفاعل عبر TechniciansManager
  */
-export default async function TechniciansPage() {
+export default async function TechniciansPage(props: TechniciansPageProps) {
   await connection();
+  await props.searchParams;
 
   const [technicians, categories, areas] = await Promise.all([
     fetchTechnicians(),
@@ -39,11 +45,19 @@ export default async function TechniciansPage() {
         </div>
       </div>
 
-      <TechniciansManager
-        initialTechnicians={technicians}
-        categories={activeCategories}
-        areas={activeAreas}
-      />
+      <Suspense
+        fallback={
+          <div className="p-8 text-center text-sm text-muted-foreground">
+            جاري تحميل البيانات...
+          </div>
+        }
+      >
+        <TechniciansManager
+          initialTechnicians={technicians}
+          categories={activeCategories}
+          areas={activeAreas}
+        />
+      </Suspense>
     </div>
   );
 }

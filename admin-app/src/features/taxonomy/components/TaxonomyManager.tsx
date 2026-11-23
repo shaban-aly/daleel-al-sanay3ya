@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Plus, Search, Layers, MapPin, Check, AlertCircle } from "lucide-react";
 import { Button, Input, Tabs, TabsList, TabsTrigger } from "@/components/ui";
+import { useUrlState } from "@/lib/hooks";
 import {
   Category,
   Area,
@@ -20,23 +21,62 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
   initialCategories,
   initialAreas,
 }) => {
-  const [activeTab, setActiveTab] = React.useState<"categories" | "areas">(
-    "categories"
-  );
-  const [searchQuery, setSearchQuery] = React.useState("");
-  const [statusFilter, setStatusFilter] = React.useState<
-    "all" | "active" | "inactive"
-  >("all");
+  const {
+    getParam,
+    setParam,
+    setParams,
+    openModal,
+    closeModal,
+    activeModal,
+    activeId,
+  } = useUrlState();
+
+  const rawTab = getParam("tab");
+  const activeTab: "categories" | "areas" =
+    rawTab === "areas" ? "areas" : "categories";
+
+  const rawStatus = getParam("status");
+  const statusFilter: "all" | "active" | "inactive" =
+    rawStatus === "active" || rawStatus === "inactive" ? rawStatus : "all";
+
+  const urlQ = getParam("q");
+  const [searchQuery, setSearchQuery] = React.useState(urlQ);
 
   const [feedback, setFeedback] = React.useState<TaxonomyFeedback | null>(null);
 
-  const [isAddCategoryOpen, setIsAddCategoryOpen] = React.useState(false);
-  const [editingCategory, setEditingCategory] = React.useState<Category | null>(
-    null
-  );
+  // مزامنة حالة البحث مع الرابط (URL State)
+  React.useEffect(() => {
+    setSearchQuery(urlQ);
+  }, [urlQ]);
 
-  const [isAddAreaOpen, setIsAddAreaOpen] = React.useState(false);
-  const [editingArea, setEditingArea] = React.useState<Area | null>(null);
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchQuery !== urlQ) {
+        setParam("q", searchQuery.trim() || null);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, urlQ, setParam]);
+
+  // استنتاج العنصر الجاري تعديله بناءً على المعرف في الرابط
+  const editingCategory = React.useMemo<Category | null>(() => {
+    if (activeTab === "categories" && activeModal === "edit" && activeId) {
+      return initialCategories.find((c) => c.id === activeId) || null;
+    }
+    return null;
+  }, [activeTab, activeModal, activeId, initialCategories]);
+
+  const isAddCategoryOpen =
+    activeTab === "categories" && activeModal === "add";
+
+  const editingArea = React.useMemo<Area | null>(() => {
+    if (activeTab === "areas" && activeModal === "edit" && activeId) {
+      return initialAreas.find((a) => a.id === activeId) || null;
+    }
+    return null;
+  }, [activeTab, activeModal, activeId, initialAreas]);
+
+  const isAddAreaOpen = activeTab === "areas" && activeModal === "add";
 
   // إخفاء التنبيه تلقائياً بعد 5 ثوانٍ
   React.useEffect(() => {
@@ -77,6 +117,18 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
   const isSearchingOrFiltered =
     searchQuery.trim() !== "" || statusFilter !== "all";
 
+  const handleTabChange = (val: "categories" | "areas") => {
+    setParams({
+      tab: val === "categories" ? null : val,
+      modal: null,
+      id: null,
+    });
+  };
+
+  const handleStatusFilterChange = (status: "all" | "active" | "inactive") => {
+    setParam("status", status === "all" ? null : status);
+  };
+
   return (
     <div className="space-y-6">
       {/* تنبيه النتائج (Feedback Banner) */}
@@ -102,7 +154,10 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
       {/* الشريط العلوي للتحكم: التبويبات وزر الإضافة الرئيسي */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         {/* التبويبات */}
-        <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as "categories" | "areas")}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(val) => handleTabChange(val as "categories" | "areas")}
+        >
           <TabsList aria-label="أقسام التصنيف">
             <TabsTrigger value="categories" className="flex items-center gap-2.5">
               <Layers className="size-4 shrink-0" aria-hidden="true" />
@@ -141,10 +196,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
               type="button"
               variant="primary"
               icon={<Plus className="size-4" />}
-              onClick={() => {
-                setEditingCategory(null);
-                setIsAddCategoryOpen(true);
-              }}
+              onClick={() => openModal("add")}
             >
               إضافة مهنة جديدة
             </Button>
@@ -153,10 +205,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
               type="button"
               variant="primary"
               icon={<Plus className="size-4" />}
-              onClick={() => {
-                setEditingArea(null);
-                setIsAddAreaOpen(true);
-              }}
+              onClick={() => openModal("add")}
             >
               إضافة منطقة جديدة
             </Button>
@@ -185,7 +234,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
-            onClick={() => setStatusFilter("all")}
+            onClick={() => handleStatusFilterChange("all")}
             className={`min-h-11 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               statusFilter === "all"
                 ? "bg-accent text-on-accent border-accent"
@@ -196,7 +245,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setStatusFilter("active")}
+            onClick={() => handleStatusFilterChange("active")}
             className={`min-h-11 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               statusFilter === "active"
                 ? "bg-action text-on-action border-action"
@@ -207,7 +256,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setStatusFilter("inactive")}
+            onClick={() => handleStatusFilterChange("inactive")}
             className={`min-h-11 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
               statusFilter === "inactive"
                 ? "bg-warning text-on-warning border-warning"
@@ -225,7 +274,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           <CategoriesList
             categories={filteredCategories}
             isSearchingOrFiltered={isSearchingOrFiltered}
-            onEdit={(cat) => setEditingCategory(cat)}
+            onEdit={(cat) => openModal("edit", cat.id)}
             onFeedback={setFeedback}
           />
         </div>
@@ -234,7 +283,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           <AreasList
             areas={filteredAreas}
             isSearchingOrFiltered={isSearchingOrFiltered}
-            onEdit={(area) => setEditingArea(area)}
+            onEdit={(area) => openModal("edit", area.id)}
             onFeedback={setFeedback}
           />
         </div>
@@ -243,25 +292,25 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
       {/* نافذة المهن */}
       <CategoryFormModal
         isOpen={isAddCategoryOpen || Boolean(editingCategory)}
-        onClose={() => {
-          setIsAddCategoryOpen(false);
-          setEditingCategory(null);
-        }}
+        onClose={closeModal}
         category={editingCategory}
         defaultSortOrder={initialCategories.length * 10}
-        onFeedback={setFeedback}
+        onFeedback={(fb) => {
+          closeModal();
+          setFeedback(fb);
+        }}
       />
 
       {/* نافذة المناطق */}
       <AreaFormModal
         isOpen={isAddAreaOpen || Boolean(editingArea)}
-        onClose={() => {
-          setIsAddAreaOpen(false);
-          setEditingArea(null);
-        }}
+        onClose={closeModal}
         area={editingArea}
         defaultSortOrder={initialAreas.length * 10}
-        onFeedback={setFeedback}
+        onFeedback={(fb) => {
+          closeModal();
+          setFeedback(fb);
+        }}
       />
     </div>
   );

@@ -67,6 +67,12 @@
 ### أ) قواعد Next.js 16+ ونظافة الكود
 - **معيار `src/proxy.ts`:** استخدام `src/proxy.ts` وتصدير دالة `proxy` (ممنوع إنشاء `middleware.ts` متعارض). يعتمد `proxy.ts` على `supabase.auth.getUser()` وليس `getSession()`، مع استثناء الملفات الثابتة والصور في `matcher` ومنع Redirect Loops على `/login`.
 - **حظر تعديل الـ Cookies في Server Components:** ممنوع استدعاء `signOut()` أو أي عملية تعدّل Cookies داخل `layout.tsx` أو `page.tsx`؛ مكانها حصراً في `actions.ts` أو `route.ts`.
+- **إدارة حالة الفلاتر والمودالات عبر الرابط (URL State):**
+  - التبويبات (`tab`) والفلاتر (`status`, `category`, `area`, `q`, `page`) وحالة المودالات (`modal`, `id`) تُخزَّن في URL `searchParams` كمصدر وحيد للحقيقة بدلاً من `useState` المحلي.
+  - القراءة الأولية تتم في `page.tsx` عبر `await searchParams` (معيار Next.js 16+) وتُمرر كـ initial props لمنع أي وميض أو تغير في التصميم عند الـ Refresh.
+  - عند تحديث الفلاتر أو التبويبات نستخدم `router.replace(..., { scroll: false })` أو `<Link scroll={false}>` مع الحفاظ على باقي الـ params.
+  - عند فتح أي مودال (`modal=add` أو `modal=edit&id=...`) نستخدم `router.push(..., { scroll: false })` (مع الحفاظ على الفلاتر النشطة) حتى يغلق زر Back في المتصفح المودال طبيعياً؛ وعند إغلاقه (الضغط خارج المودال، `Esc`، زر الإغلاق، أو بعد نجاح الحفظ) يُحذف `modal` و `id` فقط عبر `router.replace(..., { scroll: false })`.
+  - ربط `Dialog` (Radix / shadcn) مباشرة عبر `open={isOpenFromUrl}` و `onOpenChange={(open) => !open && closeModal()}`، مع تغليف أي Client Component يستخدم `useSearchParams()` داخل `<Suspense>`.
 - **لا كود وهمي ولا إضافات عشوائية:** ممنوع اختراع قيم fallback مزيفة (مثل إيميلات وهمية)، أو إضافة exports غير مطلوبة (مثل `export const instant = false`)، أو كلاسات CSS غير مبررة (مثل `overflow-y-auto` على `<main>` بما يكسر العناصر الـ `sticky`).
 - **الالتزام بالنطاق:** ممنوع إضافة أي ميزة من `Out of Scope` في `docs/SPEC.md`.
 
