@@ -3,7 +3,7 @@
 import * as React from "react";
 import { UserPlus, AlertCircle, Sparkles } from "lucide-react";
 import { Modal, Button, Input } from "@/components/ui";
-import { uploadAdminAvatar } from "@/lib/storage";
+import { uploadAdminAvatar, validateImageFile } from "@/lib/storage";
 import { createTechnicianByAdminAction } from "../actions";
 import { AvatarUploadField } from "./AvatarUploadField";
 import { SubscriptionDaysPicker } from "./SubscriptionDaysPicker";
@@ -40,8 +40,16 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
+  const resetAvatar = React.useCallback(() => {
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    setAvatarFile(null);
+    setAvatarPreview(null);
+  }, [avatarPreview]);
+
+  // ضمان إعادة تهيئة النموذج فقط عند فتح النافذة المنبثقة وليس عند اختيار صورة
+  const prevOpenRef = React.useRef(isOpen);
   React.useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !prevOpenRef.current) {
       setFullName("");
       setCategoryId(categories[0]?.id || "");
       setAreaId(areas[0]?.id || "");
@@ -51,38 +59,43 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
       setBio("");
       setSubscriptionDays(30);
       setCustomDays("");
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
       setAvatarFile(null);
       setAvatarPreview(null);
       setError(null);
     }
+    prevOpenRef.current = isOpen;
   }, [isOpen, categories, areas]);
+
+  React.useEffect(() => {
+    return () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    };
+  }, [avatarPreview]);
 
   const handlePhoneChange = (val: string) => {
     setPhone(val);
-    if (isSameAsPhone) {
-      setWhatsapp(val);
-    }
+    if (isSameAsPhone) setWhatsapp(val);
   };
 
   const handleSamePhoneToggle = (checked: boolean) => {
     setIsSameAsPhone(checked);
-    if (checked) {
-      setWhatsapp(phone);
-    }
+    if (checked) setWhatsapp(phone);
   };
 
   const handleAvatarSelect = (file: File) => {
+    const validation = validateImageFile(file);
+    if (!validation.ok) return setError(validation.error);
+    setError(null);
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
     setAvatarFile(file);
-    const objectUrl = URL.createObjectURL(file);
-    setAvatarPreview(objectUrl);
+    setAvatarPreview(URL.createObjectURL(file));
   };
 
-  const handleRemoveAvatar = () => {
-    if (avatarPreview) {
-      URL.revokeObjectURL(avatarPreview);
-    }
-    setAvatarFile(null);
-    setAvatarPreview(null);
+  const handleClose = () => {
+    if (isSubmitting) return;
+    resetAvatar();
+    onClose();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -90,30 +103,16 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
     setError(null);
 
     if (!fullName.trim() || fullName.trim().length < 2) {
-      setError("يرجى إدخال اسم الصنايعي الكامل (حرفان على الأقل)");
-      return;
+      return setError("يرجى إدخال اسم الصنايعي الكامل (حرفان على الأقل)");
     }
-    if (!categoryId) {
-      setError("يرجى اختيار مهنة الصنايعي");
-      return;
-    }
-    if (!areaId) {
-      setError("يرجى اختيار المنطقة التابع لها");
-      return;
-    }
-    if (!phone.trim()) {
-      setError("يرجى إدخال رقم هاتف الصنايعي");
-      return;
-    }
-    if (!whatsapp.trim()) {
-      setError("يرجى إدخال رقم الواتساب");
-      return;
-    }
+    if (!categoryId) return setError("يرجى اختيار مهنة الصنايعي");
+    if (!areaId) return setError("يرجى اختيار المنطقة التابع لها");
+    if (!phone.trim()) return setError("يرجى إدخال رقم هاتف الصنايعي");
+    if (!whatsapp.trim()) return setError("يرجى إدخال رقم الواتساب");
 
     const finalDays = customDays ? parseInt(customDays, 10) : subscriptionDays;
     if (isNaN(finalDays) || finalDays < 0 || finalDays > 365) {
-      setError("يرجى تحديد مدة اشتراك صالحة (0 إلى 365 يوماً)");
-      return;
+      return setError("يرجى تحديد مدة اشتراك صالحة (0 إلى 365 يوماً)");
     }
 
     setIsSubmitting(true);
@@ -121,7 +120,12 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
     try {
       let uploadedAvatarPath: string | undefined = undefined;
       if (avatarFile) {
-        uploadedAvatarPath = await uploadAdminAvatar(avatarFile);
+        const uploadRes = await uploadAdminAvatar(avatarFile);
+        if (!uploadRes.ok) {
+          setError(uploadRes.error);
+          return;
+        }
+        uploadedAvatarPath = uploadRes.filePath;
       }
 
       const res = await createTechnicianByAdminAction({
@@ -137,15 +141,14 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
 
       if (!res.success) {
         setError(res.error || "فشل إضافة الصنايعي، يرجى المحاولة ثانية");
-        setIsSubmitting(false);
         return;
       }
 
+      resetAvatar();
       onSuccess({ id: res.data?.id || "", fullName: fullName.trim() });
       onClose();
     } catch (err: unknown) {
-      console.error("Error creating technician:", err);
-      const msg = err instanceof Error ? err.message : "حدث خطأ غير متوقع";
+      const msg = err instanceof Error ? err.message : "حدث خطأ غير متوقع أثناء إضافة الصنايعي";
       setError(msg);
     } finally {
       setIsSubmitting(false);
@@ -155,7 +158,7 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={isSubmitting ? () => {} : onClose}
+      onClose={handleClose}
       maxWidth="2xl"
       title={
         <div className="flex items-center gap-2">
@@ -215,16 +218,14 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
         <AvatarUploadField
           avatarPreview={avatarPreview}
           onSelectFile={handleAvatarSelect}
-          onRemove={handleRemoveAvatar}
+          onRemove={resetAvatar}
+          onError={setError}
           disabled={isSubmitting}
         />
 
         {/* 5) نبذة مختصرة */}
         <div className="space-y-1.5 text-start">
-          <label
-            htmlFor="tech-bio"
-            className="block text-sm font-semibold text-foreground select-none"
-          >
+          <label htmlFor="tech-bio" className="block text-sm font-semibold text-foreground select-none">
             نبذة مختصرة (اختياري)
           </label>
           <textarea
@@ -257,8 +258,9 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
         {/* أزرار الإجراءات */}
         <div className="pt-4 border-t border-border flex items-center justify-end gap-2">
           <Button
+            type="button"
             variant="secondary"
-            onClick={onClose}
+            onClick={handleClose}
             disabled={isSubmitting}
             className="w-full sm:w-auto"
           >

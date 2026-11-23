@@ -24,7 +24,11 @@ export interface TechniciansTableProps {
   isProcessing: boolean;
 }
 
-function formatDaysRemaining(tech: TechnicianListItem) {
+function formatDaysRemaining(tech: TechnicianListItem): {
+  label: React.ReactNode;
+  variant: "expired" | "pending" | "approved";
+  isWarning: boolean;
+} {
   if (!tech.subscription_ends_at) {
     return {
       label: "بدون اشتراك",
@@ -44,14 +48,22 @@ function formatDaysRemaining(tech: TechnicianListItem) {
 
   if (days <= 7) {
     return {
-      label: `متبقي ${days} يوم (أوشك)`,
+      label: (
+        <span>
+          متبقي <span dir="ltr" className="tabular-nums font-mono">{days}</span> يوم (أوشك)
+        </span>
+      ),
       variant: "pending" as const,
       isWarning: true,
     };
   }
 
   return {
-    label: `متبقي ${days} يوم`,
+    label: (
+      <span>
+        متبقي <span dir="ltr" className="tabular-nums font-mono">{days}</span> يوم
+      </span>
+    ),
     variant: "approved" as const,
     isWarning: false,
   };

@@ -34,7 +34,7 @@ function formatDaysRemaining(tech: TechnicianListItem) {
     return {
       label: (
         <span>
-          متبقي <span dir="ltr" className="tabular-nums">{days}</span> يوم (أوشك)
+          متبقي <span dir="ltr" className="tabular-nums font-mono">{days}</span> يوم (أوشك)
         </span>
       ),
       isWarning: true,
@@ -44,7 +44,7 @@ function formatDaysRemaining(tech: TechnicianListItem) {
   return {
     label: (
       <span>
-        متبقي <span dir="ltr" className="tabular-nums">{days}</span> يوم
+        متبقي <span dir="ltr" className="tabular-nums font-mono">{days}</span> يوم
       </span>
     ),
     isWarning: false,

@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import { UploadCloud, X } from "lucide-react";
+import { validateImageFile } from "@/lib/storage";
 
 export interface AvatarUploadFieldProps {
   avatarPreview: string | null;
   onSelectFile: (file: File) => void;
   onRemove: () => void;
+  onError?: (err: string) => void;
   disabled?: boolean;
 }
 
@@ -14,15 +16,25 @@ export const AvatarUploadField: React.FC<AvatarUploadFieldProps> = ({
   avatarPreview,
   onSelectFile,
   onRemove,
+  onError,
   disabled = false,
 }) => {
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      onSelectFile(file);
+    if (!file) return;
+
+    // Reset input value so selecting the same file again triggers onChange
+    e.currentTarget.value = "";
+
+    const validation = validateImageFile(file);
+    if (!validation.ok) {
+      onError?.(validation.error);
+      return;
     }
+
+    onSelectFile(file);
   };
 
   const handleRemove = () => {
@@ -87,7 +99,7 @@ export const AvatarUploadField: React.FC<AvatarUploadFieldProps> = ({
             <span>{avatarPreview ? "تغيير الصورة" : "رفع صورة بروفايل"}</span>
           </label>
           <p className="text-[11px] text-muted-foreground mt-1">
-            تُضغط الصورة تلقائياً بالمتصفح لأعلى سرعة قبل الرفع
+            تدعم صيغ JPG و PNG و WebP مع ضغط فوري تلقائي قبل الرفع
           </p>
         </div>
       </div>

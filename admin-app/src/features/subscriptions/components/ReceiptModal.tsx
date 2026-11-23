@@ -9,7 +9,6 @@ import {
   AlertCircle,
   ExternalLink,
   Loader2,
-  Calendar,
 } from "lucide-react";
 import type { SubscriptionRequestItem } from "../types";
 import { getSignedReceiptUrlAction } from "../actions";
@@ -65,9 +64,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           setImageError(res.error || "تعذر تحميل صورة الإيصال");
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (!isMounted) return;
-        console.error("Error loading signed receipt URL:", err);
         setImageError("حدث خطأ أثناء تحميل صورة الإيصال");
       })
       .finally(() => {
@@ -112,6 +110,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       footer={
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
           <Button
+            type="button"
             variant="secondary"
             onClick={onClose}
             disabled={isProcessing}
@@ -123,6 +122,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           {isPending && (
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <Button
+                type="button"
                 variant="danger"
                 onClick={handleReject}
                 isLoading={isProcessing}
@@ -134,6 +134,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               </Button>
 
               <Button
+                type="button"
                 variant="action"
                 onClick={handleApprove}
                 isLoading={isProcessing}

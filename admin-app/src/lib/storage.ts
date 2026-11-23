@@ -1,4 +1,4 @@
-import { createClient as createBrowserClient } from "./supabase/client";
+import { uploadAdminAvatarAction } from "@/features/technicians/actions";
 
 export interface StorageClientLike {
   storage: {
@@ -11,10 +11,175 @@ export interface StorageClientLike {
   };
 }
 
+export type ImageValidationResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export type CompressionResult =
+  | { ok: true; blob: Blob; file: File; width?: number; height?: number }
+  | { ok: false; error: string };
+
+export type UploadResult =
+  | { ok: true; filePath: string }
+  | { ok: false; error: string };
+
+const VALID_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const VALID_IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp"];
+const HEIC_BRANDS = ["heic", "heix", "hevc", "mif1", "msf1"];
+
+/**
+ * فحص الهيدر الثنائي (Magic Bytes) لاكتشاف صيغ HEIC/HEIF بدقة فائقة وبدون تجميد
+ */
+async function isHeicFile(file: File): Promise<boolean> {
+  const fileName = (file.name || "").toLowerCase();
+  const fileType = (file.type || "").toLowerCase();
+
+  if (
+    fileType === "image/heic" ||
+    fileType === "image/heif" ||
+    fileName.endsWith(".heic") ||
+    fileName.endsWith(".heif")
+  ) {
+    return true;
+  }
+
+  try {
+    if (file.size < 16) return false;
+    const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    // bytes 4-7: "ftyp" (0x66, 0x74, 0x79, 0x70)
+    const isFtyp =
+      bytes[4] === 0x66 &&
+      bytes[5] === 0x74 &&
+      bytes[6] === 0x79 &&
+      bytes[7] === 0x70;
+    if (!isFtyp) return false;
+
+    // bytes 8-11: major brand
+    const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]).toLowerCase();
+    return HEIC_BRANDS.includes(brand);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * التحقق الأولي السريع من صلاحية ملف الصورة وصيغتها المسموحة
+ */
+export function validateImageFile(file: File): ImageValidationResult {
+  if (!file || file.size <= 0) {
+    return { ok: false, error: "ملف الصورة فارغ أو غير صالح" };
+  }
+
+  const fileName = (file.name || "").toLowerCase();
+  const fileType = (file.type || "").toLowerCase();
+
+  if (
+    fileType === "image/heic" ||
+    fileType === "image/heif" ||
+    fileName.endsWith(".heic") ||
+    fileName.endsWith(".heif")
+  ) {
+    return {
+      ok: false,
+      error: "صيغة صور الآيفون (HEIC) غير مدعومة، يرجى اختيار صورة بصيغة JPG أو PNG أو WebP",
+    };
+  }
+
+  const hasValidExt = VALID_IMAGE_EXTS.some((ext) => fileName.endsWith(ext));
+  const hasValidType = VALID_IMAGE_TYPES.includes(fileType);
+
+  if (!hasValidType && !hasValidExt) {
+    return {
+      ok: false,
+      error: "نوع الملف غير مدعوم، يرجى اختيار صورة بصيغة JPG أو PNG أو WebP",
+    };
+  }
+
+  return { ok: true };
+}
+
+/**
+ * ضغط الصور بطريقة خفيفة ومباشرة بدون Web Worker لمنع التجميد والتعليق
+ */
+export async function compressImageForUpload(file: File): Promise<CompressionResult> {
+  try {
+    // 1. فحص الحجم والصلاحية
+    if (!file || file.size <= 0) {
+      return { ok: false, error: "ملف الصورة فارغ أو غير صالح" };
+    }
+
+    // 2. فحص فوري لصيغة HEIC خلال 1ms
+    if (await isHeicFile(file)) {
+      return {
+        ok: false,
+        error: "صيغة صور الآيفون (HEIC) غير مدعومة، يرجى اختيار صورة بصيغة JPG أو PNG أو WebP",
+      };
+    }
+
+    // 3. سقف الأمان الأقصى للحجم
+    if (file.size > 15 * 1024 * 1024) {
+      return {
+        ok: false,
+        error: "حجم الصورة كبير جداً (أكبر من 15MB)، يرجى اختيار صورة أصغر",
+      };
+    }
+
+    // 4. تمرير مباشر للصور المضغوطة مسبقاً وبحجم خفيف
+    const mime = (file.type || "").toLowerCase();
+    const isStd = mime === "image/jpeg" || mime === "image/png" || mime === "image/webp";
+    if (file.size <= 400 * 1024 && isStd) {
+      return { ok: true, blob: file, file };
+    }
+
+    // 5. منح المتصفح 60ms لعرض مؤشر التحميل دون تجمد الواجهة
+    await new Promise((resolve) => setTimeout(resolve, 60));
+
+    // 6. ضغط خفيف وسريع بدون Web Worker لمنع تجميد المساعد في Next.js 16
+    const imageCompression = (await import("browser-image-compression")).default;
+    const options = {
+      maxSizeMB: 0.35,
+      maxWidthOrHeight: 1024,
+      useWebWorker: false,
+      maxIteration: 4,
+      initialQuality: 0.78,
+      fileType: "image/jpeg",
+    };
+
+    let compressedFile: File;
+    try {
+      compressedFile = await imageCompression(file, options);
+    } catch {
+      return {
+        ok: false,
+        error: "تعذر ضغط الصورة في المتصفح، يرجى اختيار صورة أخرى أصغر حجماً",
+      };
+    }
+
+    // 7. فحص الحجم النهائي بعد الضغط
+    if (compressedFile.size > 500 * 1024) {
+      return {
+        ok: false,
+        error: "حجم الصورة كبير جداً حتى بعد الضغط، يرجى اختيار صورة أخرى",
+      };
+    }
+
+    return { ok: true, blob: compressedFile, file: compressedFile };
+  } catch (err: unknown) {
+    const errorMsg =
+      err instanceof Error ? err.message : "حدث خطأ غير متوقع أثناء ضغط الصورة";
+    return { ok: false, error: errorMsg };
+  }
+}
+
+/**
+ * دالة مساعدة متوافقة خلفياً
+ */
+export async function compressImage(file: File): Promise<CompressionResult> {
+  return compressImageForUpload(file);
+}
+
 /**
  * توليد رابط موقع ومؤقت لقراءة الملفات الحساسة من Private Buckets (id-cards, receipts)
- * الصلاحية الافتراضية: 300 ثانية (5 دقائق)
- * يقبل عميل Supabase اختيارياً (مثل Server Client في Actions/Queries)
  */
 export async function getSignedUrl(
   bucket: string,
@@ -22,132 +187,50 @@ export async function getSignedUrl(
   expiresIn: number = 300,
   client?: StorageClientLike
 ): Promise<string | null> {
-  if (!path) return null;
-
+  if (!path || !client) return null;
   try {
-    const supabase = client || createBrowserClient();
-    const { data, error } = await supabase.storage
-      .from(bucket)
-      .createSignedUrl(path, expiresIn);
-
-    if (error || !data?.signedUrl) {
-      console.error(`Failed to generate signed URL for ${bucket}/${path}:`, error);
-      return null;
-    }
-
+    const { data, error } = await client.storage.from(bucket).createSignedUrl(path, expiresIn);
+    if (error || !data?.signedUrl) return null;
     return data.signedUrl;
-  } catch (err) {
-    console.error(`Error in getSignedUrl for ${bucket}/${path}:`, err);
+  } catch {
     return null;
   }
 }
 
 /**
- * بناء الرابط العام لصور البروفايل (avatars) من المسار النسبي المخزن في قاعدة البيانات
+ * بناء الرابط العام لصور البروفايل (avatars) من المسار النسبي المخزن
  */
 export function buildAvatarUrl(path: string | null | undefined): string | null {
   if (!path) return null;
-  if (path.startsWith("http://") || path.startsWith("https://")) {
-    return path;
-  }
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   if (!baseUrl) return null;
   return `${baseUrl}/storage/v1/object/public/avatars/${path.replace(/^\//, "")}`;
 }
 
 /**
- * ضغط الصور عبر Canvas محلياً في المتصفح للحفاظ على الأداء وسرعة التحميل
+ * رفع الصورة الشخصية للصنايعي المدار إدارياً عبر Server Action بصلاحية الأدمن الكاملة
+ * لتجنب مشاكل CORS وفشل الاتصال على المتصفحات وأجهزة الموبايل
  */
-export async function compressImage(
-  file: File,
-  maxDimension: number = 1600,
-  quality: number = 0.8
-): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    if (!file.type.startsWith("image/")) {
-      resolve(file);
-      return;
+export async function uploadAdminAvatar(file: File): Promise<UploadResult> {
+  try {
+    const compRes = await compressImageForUpload(file);
+    if (!compRes.ok) {
+      return { ok: false, error: compRes.error };
     }
 
-    const img = new Image();
-    const url = URL.createObjectURL(file);
+    const formData = new FormData();
+    formData.append("file", compRes.file);
 
-    img.onload = () => {
-      URL.revokeObjectURL(url);
+    const res = await uploadAdminAvatarAction(formData);
+    if (!res.success) {
+      return { ok: false, error: res.error || "فشل رفع الصورة" };
+    }
 
-      let width = img.width;
-      let height = img.height;
-
-      if (width > maxDimension || height > maxDimension) {
-        if (width > height) {
-          height = Math.round((height * maxDimension) / width);
-          width = maxDimension;
-        } else {
-          width = Math.round((width * maxDimension) / height);
-          height = maxDimension;
-        }
-      }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        resolve(file);
-        return;
-      }
-
-      ctx.drawImage(img, 0, 0, width, height);
-
-      canvas.toBlob(
-        (blob) => {
-          if (blob) {
-            resolve(blob);
-          } else {
-            resolve(file);
-          }
-        },
-        "image/jpeg",
-        quality
-      );
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("تعذر قراءة ملف الصورة للضغط"));
-    };
-
-    img.src = url;
-  });
-}
-
-/**
- * رفع الصورة الشخصية للصنايعي المدار إدارياً من المتصفح مباشرة إلى مخزن avatars
- * المسار النسبي الناتج: admin-managed/<uuid>.jpg
- */
-export async function uploadAdminAvatar(file: File): Promise<string> {
-  const compressedBlob = await compressImage(file, 1600, 0.8);
-
-  const uuid =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : Math.random().toString(36).substring(2, 12) + Date.now().toString(36);
-
-  const filePath = `admin-managed/${uuid}.jpg`;
-
-  const supabase = createBrowserClient();
-  const { error } = await supabase.storage
-    .from("avatars")
-    .upload(filePath, compressedBlob, {
-      contentType: "image/jpeg",
-      upsert: true,
-    });
-
-  if (error) {
-    console.error("Failed to upload admin avatar:", error.message);
-    throw new Error(`فشل رفع الصورة الشخصية: ${error.message}`);
+    return { ok: true, filePath: res.filePath! };
+  } catch (err: unknown) {
+    const errorMsg =
+      err instanceof Error ? err.message : "حدث خطأ غير متوقع أثناء رفع الصورة الشخصية";
+    return { ok: false, error: errorMsg };
   }
-
-  return filePath;
 }

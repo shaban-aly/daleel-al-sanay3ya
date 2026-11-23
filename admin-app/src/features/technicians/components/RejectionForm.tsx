@@ -71,6 +71,7 @@ export const RejectionForm: React.FC<RejectionFormProps> = ({
 
       <div className="flex items-center justify-end gap-2 pt-1">
         <Button
+          type="button"
           variant="secondary"
           onClick={onCancel}
           disabled={isProcessing}
@@ -79,6 +80,7 @@ export const RejectionForm: React.FC<RejectionFormProps> = ({
           تراجع
         </Button>
         <Button
+          type="button"
           variant="danger"
           onClick={handleConfirm}
           isLoading={isProcessing}

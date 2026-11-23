@@ -62,9 +62,8 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           setImageError(res.error || "تعذر تحميل صورة البطاقة");
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (!isMounted) return;
-        console.error("Error loading signed ID card URL:", err);
         setImageError("حدث خطأ في تحميل صورة البطاقة");
       })
       .finally(() => {
@@ -109,6 +108,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
       footer={
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
           <Button
+            type="button"
             variant="secondary"
             onClick={onClose}
             disabled={isProcessing}
@@ -120,6 +120,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           {!isRejectFormOpen && (
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <Button
+                type="button"
                 variant="danger"
                 onClick={() => setIsRejectFormOpen(true)}
                 disabled={isProcessing}
@@ -129,6 +130,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
                 {isApproved ? "إلغاء التوثيق والرفض" : "رفض مع تحديد السبب"}
               </Button>
               <Button
+                type="button"
                 variant="action"
                 onClick={handleApprove}
                 isLoading={isProcessing}

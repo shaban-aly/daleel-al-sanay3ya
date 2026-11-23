@@ -390,3 +390,58 @@ export async function createTechnicianByAdminAction(
     };
   }
 }
+
+/**
+ * رفع الصورة الشخصية للصنايعي بصلاحيات الأدمن إلى Supabase Storage عبر السيرفر
+ * لتجنب أخطاء CORS و Failed to fetch على الموبايل
+ */
+export async function uploadAdminAvatarAction(
+  formData: FormData
+): Promise<{ success: boolean; filePath?: string; error?: string }> {
+  try {
+    const supabase = await createServerClient();
+
+    // 1) التحقق من صلاحيات الإدارة عبر RPC
+    const { data: isAdmin, error: adminCheckError } = await supabase.rpc("is_admin");
+    if (adminCheckError || !isAdmin) {
+      return { success: false, error: "غير مصرح، يتطلب صلاحيات الإدارة" };
+    }
+
+    // 2) استخراج ملف الصورة والتحقق منه
+    const file = formData.get("file") as File | null;
+    if (!file || file.size <= 0) {
+      return { success: false, error: "ملف الصورة مفقود أو غير صالح" };
+    }
+
+    // 3) سقف أمان الحجم في الخادم (1MB)
+    if (file.size > 1024 * 1024) {
+      return { success: false, error: "حجم الصورة يتجاوز الحد المسموح به" };
+    }
+
+    // 4) توليد مسار فريد للملف
+    const uuid = crypto.randomUUID();
+    const ext = file.type === "image/webp" ? "webp" : "jpg";
+    const filePath = `admin-managed/${uuid}.${ext}`;
+
+    // 5) تحويل الملف إلى Buffer ورفعه إلى مخزن avatars
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, buffer, {
+        contentType: file.type || "image/jpeg",
+        upsert: true,
+      });
+
+    if (uploadError) {
+      return { success: false, error: `فشل رفع الصورة: ${uploadError.message}` };
+    }
+
+    return { success: true, filePath };
+  } catch (err: unknown) {
+    const msg =
+      err instanceof Error ? err.message : "حدث خطأ غير متوقع أثناء رفع الصورة";
+    return { success: false, error: msg };
+  }
+}

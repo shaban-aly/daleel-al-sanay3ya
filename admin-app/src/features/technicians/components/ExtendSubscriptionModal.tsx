@@ -55,11 +55,21 @@ export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = (
 
   if (!technician) return null;
 
-  const currentStatusLabel = technician.subscription_ends_at
-    ? technician.is_subscription_active
-      ? `نشط (متبقي ${technician.days_remaining} يوم)`
-      : "منتهي الصلاحية"
-    : "بدون اشتراك سابق";
+  const currentStatusLabel = technician.subscription_ends_at ? (
+    technician.is_subscription_active ? (
+      <>
+        نشط (متبقي{" "}
+        <span dir="ltr" className="tabular-nums font-mono">
+          {technician.days_remaining}
+        </span>{" "}
+        يوم)
+      </>
+    ) : (
+      "منتهي الصلاحية"
+    )
+  ) : (
+    "بدون اشتراك سابق"
+  );
 
   const projectedDate = calculateProjectedEndDate(
     technician.subscription_ends_at,
@@ -85,6 +95,7 @@ export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = (
       footer={
         <div className="flex items-center justify-end gap-3 w-full">
           <Button
+            type="button"
             variant="secondary"
             onClick={onClose}
             disabled={isProcessing}
@@ -92,13 +103,14 @@ export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = (
             إلغاء
           </Button>
           <Button
+            type="button"
             variant="action"
             onClick={handleConfirm}
             isLoading={isProcessing}
             loadingText="جاري التمديد…"
             icon={<Clock className="size-4 shrink-0" aria-hidden="true" />}
           >
-            تأكيد التمديد (+<span dir="ltr" className="tabular-nums">{selectedDays}</span> يوم)
+            تأكيد التمديد (+<span dir="ltr" className="tabular-nums font-mono">{selectedDays}</span> يوم)
           </Button>
         </div>
       }
@@ -120,14 +132,17 @@ export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = (
           </div>
           <div className="flex justify-between items-center text-xs text-muted-foreground pb-2 border-b border-border">
             <span>تاريخ الانتهاء الحالي:</span>
-            <span className="font-mono font-medium text-foreground">
-              {formatDate(technician.subscription_ends_at)} ({currentStatusLabel})
+            <span className="font-medium text-foreground flex items-center gap-1.5">
+              <span dir="ltr" className="tabular-nums font-mono">
+                {formatDate(technician.subscription_ends_at)}
+              </span>
+              <span>({currentStatusLabel})</span>
             </span>
           </div>
           <div className="flex justify-between items-center text-xs text-muted-foreground">
             <span>التاريخ الجديد المتوقع بعد التمديد:</span>
-            <span className="font-bold text-action text-sm">
-              {projectedDate}
+            <span className="font-bold text-action text-sm font-mono" dir="ltr">
+              <span className="tabular-nums">{projectedDate}</span>
             </span>
           </div>
         </div>
@@ -154,15 +169,15 @@ export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = (
                 >
                   {days === 30 ? (
                     <>
-                      شهر (<span dir="ltr" className="tabular-nums">30</span> يوم)
+                      شهر (<span dir="ltr" className="tabular-nums font-mono">30</span> يوم)
                     </>
                   ) : days === 60 ? (
                     <>
-                      شهران (<span dir="ltr" className="tabular-nums">60</span> يوم)
+                      شهران (<span dir="ltr" className="tabular-nums font-mono">60</span> يوم)
                     </>
                   ) : (
                     <>
-                      3 أشهر (<span dir="ltr" className="tabular-nums">90</span> يوم)
+                      3 أشهر (<span dir="ltr" className="tabular-nums font-mono">90</span> يوم)
                     </>
                   )}
                 </button>

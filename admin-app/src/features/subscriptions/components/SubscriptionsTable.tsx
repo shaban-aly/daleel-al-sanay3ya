@@ -36,7 +36,7 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
   if (requests.length === 0) {
     return (
       <div className="bg-card border border-border rounded-xl p-8 text-center space-y-3">
-        <AlertCircle className="size-10 text-muted-foreground mx-auto" />
+        <AlertCircle className="size-10 text-muted-foreground mx-auto" aria-hidden="true" />
         <h3 className="text-base font-bold text-foreground">
           لا توجد طلبات إيصالات في هذه القائمة
         </h3>
@@ -91,7 +91,7 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
                           {req.technician_name}
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                          <span dir="ltr">{req.technician_phone}</span>
+                          <span dir="ltr" className="tabular-nums font-mono">{req.technician_phone}</span>
                           <span>•</span>
                           <a
                             href={whatsappUrl}
@@ -118,7 +118,7 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
 
                   {/* تاريخ الرفع */}
                   <td className="py-3 px-4 text-xs text-muted-foreground">
-                    {formatDate(req.created_at)}
+                    <span dir="ltr" className="tabular-nums font-mono">{formatDate(req.created_at)}</span>
                   </td>
 
                   {/* الحالة */}
@@ -213,10 +213,10 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
             </div>
 
             <div className="text-xs text-muted-foreground flex items-center justify-between pt-1 border-t border-border">
-              <span dir="ltr">{req.technician_phone}</span>
+              <span dir="ltr" className="tabular-nums font-mono">{req.technician_phone}</span>
               <span className="flex items-center gap-1">
-                <Calendar className="size-3" />
-                {formatDate(req.created_at)}
+                <Calendar className="size-3" aria-hidden="true" />
+                <span dir="ltr" className="tabular-nums font-mono">{formatDate(req.created_at)}</span>
               </span>
             </div>
 
@@ -237,9 +237,9 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
             <button
               type="button"
               onClick={() => onViewReceipt(req)}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-10 px-4 py-2 rounded-xl text-xs font-bold bg-accent text-on-accent hover:opacity-90 transition-opacity cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl text-xs font-bold bg-accent text-on-accent hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <Eye className="size-4" />
+              <Eye className="size-4" aria-hidden="true" />
               <span>معاينة الإيصال واتخاذ القرار</span>
             </button>
           </div>

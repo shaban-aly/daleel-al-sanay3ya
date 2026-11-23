@@ -204,6 +204,7 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
       {feedback && (
         <div
           role="alert"
+          aria-live="polite"
           className={`p-4 rounded-xl text-sm font-semibold flex items-center justify-between gap-3 border ${
             feedback.type === "success"
               ? "bg-action/15 border-action text-foreground"
@@ -212,16 +213,16 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
         >
           <div className="flex items-center gap-2">
             {feedback.type === "success" ? (
-              <Check className="size-5 text-action shrink-0" />
+              <Check className="size-5 text-action shrink-0" aria-hidden="true" />
             ) : (
-              <AlertCircle className="size-5 text-danger shrink-0" />
+              <AlertCircle className="size-5 text-danger shrink-0" aria-hidden="true" />
             )}
             <span>{feedback.message}</span>
           </div>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-xs hover:opacity-75 cursor-pointer underline"
+            className="text-xs hover:opacity-75 cursor-pointer underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
           >
             إغلاق
           </button>

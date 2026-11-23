@@ -80,7 +80,7 @@
 - **صلاحية الأدمن الموحدة:** التحقق من الأدمن يتم حصراً عبر `supabase.rpc('is_admin')` وليس بالاستعلام المباشر على جدول `admin_users`.
 - **عزل الدليل العام:** صفحات العميل العامة (`/`, `/technicians/[id]`) تقرأ حصرياً من View `public_technicians` (ممنوع قراءة جدول `technicians` مباشرة)، مع `LIMIT 20` وترتيب ثابت `ORDER BY created_at DESC`.
 - **حماية الملفات الحساسة:** مخزنا `id-cards` و `receipts` خاصان؛ يُعرضان فقط عبر `Signed URLs` مؤقتة من `src/lib/storage.ts`.
-- **رفع الصور مباشرة للـ Storage:** ضغط صور الكاميرا على المتصفح عبر Canvas لأقل من `1.5MB` ثم رفعها مباشرة من المتصفح إلى Supabase Storage، وتمرير الـ `file_path` النصي فقط إلى `actions.ts` (ممنوع تمرير ملفات الصور عبر Next.js Server Actions).
+- **رفع الصور المضغوطة:** تُضغط صور الكاميرا على المتصفح لأقل من 400KB ثم تُمرر الصورة المضغوطة فقط عبر Server Action (`uploadAdminAvatarAction`) ليتولى السيرفر رفعها بأمان وبصلاحية الأدمن الكاملة إلى Supabase Storage (ممنوع نهائياً إرسال ملفات الصور الخام غير المضغوطة عبر Server Actions).
 - **تخزين `avatar_url`:** يُخزَّن كـ path نسبي (`{user_id}/avatar.jpg`) ويُبنى رابطه عبر `buildAvatarUrl()` في `src/lib/storage.ts`، مع ضبط `images.remotePatterns` في `next.config.ts` لدومين Supabase.
 - **منع التكرار والازدواجية:**
   - طلبات الإيصالات المعلقة محمية بـ `idx_one_pending_per_technician` في DB + إخفاء/تعطيل فورم الرفع في UI عند وجود طلب `pending`.
