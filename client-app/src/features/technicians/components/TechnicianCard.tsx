@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Phone, MessageCircle, MapPin, ShieldCheck } from "lucide-react";
+import { Phone, MapPin, ShieldCheck } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { buildAvatarUrl } from "@/lib/storage";
 import {
   formatEgyptianWhatsAppUrl,
@@ -169,7 +170,7 @@ export function TechnicianCard({
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-action px-3 py-2 text-xs sm:text-sm font-bold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
             aria-label={`مراسلة الفني ${technician.full_name} عبر واتساب`}
           >
-            <MessageCircle className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <WhatsAppIcon className="size-4 shrink-0" aria-hidden="true" />
             <span>واتساب</span>
           </a>
         </div>

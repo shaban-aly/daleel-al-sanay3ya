@@ -11,6 +11,11 @@ export function MobileBottomNav() {
   const { isOpen: isSearchOpen, openSearch } = useSearchModal();
   const { count: favoritesCount, isReady: isFavoritesReady } = useFavorites();
 
+  // إخفاء شريط التنقل السفلي في بروفايل الفني لمنع التداخل مع الشريط السفلي للتواصل وتجنب فخاخ إمكانية الوصول
+  if (pathname.startsWith("/technicians/")) {
+    return null;
+  }
+
   const isHome = pathname === "/";
   const isCategories = pathname.startsWith("/categories") || pathname.startsWith("/category");
   const isSearchActive = pathname.startsWith("/search") || isSearchOpen;

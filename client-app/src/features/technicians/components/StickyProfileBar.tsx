@@ -1,4 +1,5 @@
-import { Phone, MessageCircle } from "lucide-react";
+import { Phone } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
 
 export interface StickyProfileBarProps {
@@ -18,10 +19,10 @@ export function StickyProfileBar({
 
   return (
     <aside
-      className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-elevated/95 backdrop-blur-md border-t border-border p-3 shadow-[var(--bar-shadow)]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-elevated/95 backdrop-blur-md border-t border-border px-4 pt-3 pb-[max(env(safe-area-inset-bottom),12px)] shadow-[var(--bar-shadow)]"
       aria-label="خيارات التواصل المباشر السريعة"
     >
-      <div className="mx-auto max-w-lg grid grid-cols-2 gap-2.5">
+      <div className="mx-auto max-w-xl grid grid-cols-2 gap-3">
         <a
           href={telLink}
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2 text-base font-semibold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
@@ -38,7 +39,7 @@ export function StickyProfileBar({
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-action px-3 py-2 text-base font-semibold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
           aria-label={`مراسلة الفني ${fullName} عبر واتساب`}
         >
-          <MessageCircle className="size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <WhatsAppIcon className="size-5 shrink-0" aria-hidden="true" />
           <span>واتساب فوري</span>
         </a>
       </div>

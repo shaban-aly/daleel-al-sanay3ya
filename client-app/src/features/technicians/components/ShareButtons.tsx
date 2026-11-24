@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Check, Link as LinkIcon, MessageCircle } from "lucide-react";
+import { Check, Link as LinkIcon } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { useCopyToClipboard } from "@/lib/hooks/useCopyToClipboard";
 
 export interface ShareButtonsProps {
@@ -51,7 +52,7 @@ export function ShareButtons({
           isSmall ? "h-9 px-3 text-xs" : "min-h-10 px-4 text-sm"
         }`}
       >
-        <MessageCircle className={isSmall ? "size-3.5" : "size-4"} aria-hidden="true" />
+        <WhatsAppIcon className={isSmall ? "size-3.5" : "size-4"} aria-hidden="true" />
         <span>مشاركة</span>
       </a>
 

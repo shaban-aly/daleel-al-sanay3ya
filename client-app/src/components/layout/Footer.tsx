@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ShieldCheck, Phone, MessageCircle } from "lucide-react";
+import { ShieldCheck, Phone } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import {
   APP_NAME,
   APP_DESCRIPTION,
@@ -140,7 +141,7 @@ export function Footer() {
                   className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-action"
                   aria-label="تواصل واتساب مباشر مع إدارة المنصة"
                 >
-                  <MessageCircle className="size-4 shrink-0 text-action" aria-hidden="true" />
+                  <WhatsAppIcon className="size-4 shrink-0 text-action" aria-hidden="true" />
                   <span className="font-medium">واتساب مباشر مع الإدارة</span>
                 </a>
               </li>

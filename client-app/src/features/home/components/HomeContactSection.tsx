@@ -1,4 +1,5 @@
-import { Phone, MessageCircle, Headphones } from "lucide-react";
+import { Phone, Headphones } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { getAdminContact } from "@/lib/constants";
 import { formatPhoneNumber } from "@/lib/utils";
 
@@ -42,7 +43,7 @@ export function HomeContactSection() {
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-action px-4 py-2.5 text-sm font-semibold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
           aria-label="تواصل مع إدارة المنصة عبر واتساب"
         >
-          <MessageCircle className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <WhatsAppIcon className="size-4 shrink-0" aria-hidden="true" />
           <span>مراسلة واتساب</span>
         </a>
       </div>

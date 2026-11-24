@@ -1,8 +1,17 @@
-import { MessageCircle } from "lucide-react";
+"use client";
+
+import { usePathname } from "next/navigation";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { getAdminContact } from "@/lib/constants";
 
 export function FloatingWhatsAppButton() {
+  const pathname = usePathname();
   const adminContact = getAdminContact();
+
+  // إخفاء زر واتساب الإدارة في صفحة بروفايل الفني لمنع التشتيت والمنافسة مع زر واتساب الفني المباشر
+  if (pathname.startsWith("/technicians/")) {
+    return null;
+  }
 
   return (
     <div className="fixed bottom-20 md:bottom-6 end-4 sm:end-6 z-40">
@@ -13,15 +22,8 @@ export function FloatingWhatsAppButton() {
         aria-label="تواصل مع إدارة دليل الصنايعية عبر واتساب"
         className="group relative flex size-12 sm:size-14 items-center justify-center rounded-full bg-action text-on-action shadow-[var(--card-shadow)] hover:opacity-95 active:scale-95 transition-all select-none"
       >
-        {/* حلقة نبض خفيفة */}
-        <span
-          className="absolute -inset-1 rounded-full bg-action/40 animate-ping pointer-events-none opacity-75"
-          aria-hidden="true"
-        />
-
-        <MessageCircle
+        <WhatsAppIcon
           className="relative size-6 sm:size-7 shrink-0 transition-transform group-hover:scale-110"
-          strokeWidth={2.2}
           aria-hidden="true"
         />
       </a>

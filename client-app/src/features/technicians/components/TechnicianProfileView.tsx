@@ -37,7 +37,7 @@ export function TechnicianProfileView({
   const categoryUrl = categorySlug ? `/categories/${categorySlug}` : "/categories";
 
   return (
-    <div className="flex flex-col gap-6 pb-20 lg:pb-6">
+    <div className="flex flex-col gap-6 pb-24 lg:pb-6">
       {/* 1. مسار التنقل (Breadcrumbs) */}
       <nav
         aria-label="مسار التنقل"

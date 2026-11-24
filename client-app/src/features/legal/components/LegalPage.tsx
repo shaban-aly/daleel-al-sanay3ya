@@ -5,8 +5,8 @@ import {
   ExternalLink,
   CheckCircle2,
   Phone,
-  MessageCircle,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import type { LegalDoc } from "../data";
 import { getAdminContact } from "@/lib/constants";
 import { formatPhoneNumber } from "@/lib/utils";
@@ -160,7 +160,7 @@ export function LegalPage({ doc }: LegalPageProps) {
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-action px-4 py-2.5 text-sm font-bold text-on-action transition-all hover:opacity-90 active:scale-[0.98]"
                 >
-                  <MessageCircle className="h-4.5 w-4.5" aria-hidden="true" />
+                  <WhatsAppIcon className="h-4.5 w-4.5" aria-hidden="true" />
                   <span>مراسلة واتساب</span>
                 </a>
 

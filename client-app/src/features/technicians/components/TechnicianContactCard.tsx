@@ -1,4 +1,5 @@
-import { MessageCircle, Phone, ShieldCheck } from "lucide-react";
+import { Phone, ShieldCheck } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import {
   formatArabicDate,
   formatEgyptianWhatsAppUrl,
@@ -83,7 +84,7 @@ export function TechnicianContactCard({
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-action px-4 py-3 text-sm sm:text-base font-bold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
           aria-label={`مراسلة الفني ${technician.full_name} عبر واتساب`}
         >
-          <MessageCircle className="size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <WhatsAppIcon className="size-5 shrink-0" aria-hidden="true" />
           <span>مراسلة عبر واتساب</span>
         </a>
 
