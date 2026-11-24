@@ -47,10 +47,20 @@ export function CategoryTechniciansView({
     return technicians;
   }, [technicians, activeSort]);
 
-  const buildFilterUrl = (areaId: string | null, sort?: string) => {
+  const buildFilterUrl = (
+    areaId: string | null,
+    sort?: string,
+    query?: string | null
+  ) => {
     const params = new URLSearchParams();
     if (areaId && areaId !== "all") params.set("area", areaId);
-    if (activeQuery) params.set("q", activeQuery);
+    const targetQuery =
+      query !== undefined
+        ? query && query.trim().length > 0
+          ? query.trim()
+          : null
+        : activeQuery;
+    if (targetQuery) params.set("q", targetQuery);
     const finalSort = sort !== undefined ? sort : activeSort;
     if (finalSort && finalSort !== "verified") params.set("sort", finalSort);
     const qs = params.toString();
@@ -74,7 +84,13 @@ export function CategoryTechniciansView({
       {/* 2. رأس قسم التصنيف (Hero Banner) */}
       <section aria-label={`تخصص ${category.name}`} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-[var(--radius-card)] bg-card border border-border p-4 sm:p-6 shadow-[var(--card-shadow)]">
         <div className="flex items-center gap-3.5">
-          <div className="flex size-13 sm:size-15 shrink-0 items-center justify-center rounded-2xl shadow-xs" style={{ backgroundColor: `var(${colorVar})`, color: "#ffffff" }}>
+          <div
+            className="flex size-12 sm:size-14 shrink-0 items-center justify-center rounded-2xl shadow-2xs"
+            style={{
+              backgroundColor: `color-mix(in srgb, var(${colorVar}) 15%, transparent)`,
+              color: `var(${colorVar})`,
+            }}
+          >
             <Icon className="size-6 sm:size-7" strokeWidth={2} aria-hidden="true" />
           </div>
           <div className="text-start">
@@ -92,7 +108,17 @@ export function CategoryTechniciansView({
       <section aria-label="خيارات التصفية والبحث" className="rounded-[var(--radius-card)] bg-card border border-border p-3.5 sm:p-4 shadow-2xs space-y-3">
         {/* صف البحث السريع */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <form method="GET" action={`/categories/${category.slug}`} className="relative flex-1">
+          <form
+            method="GET"
+            action={`/categories/${category.slug}`}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const formData = new FormData(e.currentTarget);
+              const q = (formData.get("q") as string) || "";
+              router.push(buildFilterUrl(activeArea, undefined, q), { scroll: false });
+            }}
+            className="relative flex-1"
+          >
             {activeArea && <input type="hidden" name="area" value={activeArea} />}
             {activeSort !== "verified" && <input type="hidden" name="sort" value={activeSort} />}
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
@@ -104,7 +130,12 @@ export function CategoryTechniciansView({
               className="w-full min-h-10 rounded-xl border border-border bg-background ps-9 pe-9 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
             />
             {activeQuery && (
-              <Link href={buildFilterUrl(activeArea)} scroll={false} className="absolute end-2.5 top-1/2 -translate-y-1/2 flex size-6 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-elevated transition-colors" aria-label="إلغاء البحث">
+              <Link
+                href={buildFilterUrl(activeArea, undefined, null)}
+                scroll={false}
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 flex size-6 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-elevated transition-colors"
+                aria-label="إلغاء البحث"
+              >
                 <X className="size-3.5" aria-hidden="true" />
               </Link>
             )}
@@ -129,14 +160,14 @@ export function CategoryTechniciansView({
             <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
             <span>ترتيب</span>
             {activeFilterCount > 0 && (
-              <span dir="ltr" className="flex size-4.5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-on-accent tabular-nums font-mono">
+              <span dir="ltr" className="flex size-5 min-w-5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-on-accent tabular-nums font-mono">
                 {activeFilterCount}
               </span>
             )}
             <ChevronDown className="size-3 text-muted-foreground" aria-hidden="true" />
           </button>
 
-          <div role="region" aria-label="تصفية سريعة حسب المنطقة" className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 scrollbar-none">
+          <div role="region" aria-label="تصفية سريعة حسب المنطقة" className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Link
               href={buildFilterUrl(null)}
               scroll={false}
@@ -231,11 +262,24 @@ export function CategoryTechniciansView({
           <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
             {isFiltered ? "يمكنك تغيير اسم البحث أو اختيار «كل المناطق» لعرض جميع الفنيين المتاحين." : "جاري إضافة فنيين جدد وتوثيقهم بالسويس قريباً."}
           </p>
-          <div className="pt-2">
-            <Link href={`/categories/${category.slug}`} scroll={false} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs sm:text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity">
-              <RotateCcw className="size-4" aria-hidden="true" />
-              <span>عرض كل صنايعية {category.name}</span>
-            </Link>
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+            {isFiltered ? (
+              <Link
+                href={`/categories/${category.slug}`}
+                scroll={false}
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs sm:text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity"
+              >
+                <RotateCcw className="size-4" aria-hidden="true" />
+                <span>إعادة ضبط الفلاتر</span>
+              </Link>
+            ) : (
+              <Link
+                href="/categories"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs sm:text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity"
+              >
+                <span>تصفح باقي التخصصات والمهن</span>
+              </Link>
+            )}
           </div>
         </div>
       )}

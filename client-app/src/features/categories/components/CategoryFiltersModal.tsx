@@ -67,9 +67,14 @@ export function CategoryFiltersModal({
             type="button"
             onClick={handleApply}
             variant="primary"
-            className="flex-1 min-h-11 text-xs font-bold"
+            className="flex-1 min-h-11 text-xs font-bold gap-1"
           >
-            عرض النتائج {typeof totalCount === "number" ? `(${totalCount})` : ""}
+            <span>عرض النتائج</span>
+            {typeof totalCount === "number" && (
+              <span dir="ltr" className="tabular-nums font-mono">
+                ({totalCount})
+              </span>
+            )}
           </Button>
         </div>
       }
@@ -109,11 +114,11 @@ export function CategoryFiltersModal({
         <div>
           <div className="text-xs font-bold text-foreground mb-2.5 flex items-center justify-between">
             <span className="flex items-center gap-1.5">
-              <span className="h-3.5 w-1 rounded-full bg-action" />
+              <span className="h-3.5 w-1 rounded-full bg-accent" />
               <span>اختر المنطقة</span>
             </span>
             {draftArea && (
-              <span className="text-xs font-semibold text-action bg-action/10 rounded-md px-2 py-0.5">
+              <span className="text-xs font-semibold text-accent bg-accent/10 rounded-md px-2 py-0.5">
                 {availableAreas.find((a) => a.id === draftArea)?.name}
               </span>
             )}
@@ -124,8 +129,8 @@ export function CategoryFiltersModal({
               onClick={() => setDraftArea("")}
               className={`inline-flex min-h-8 items-center justify-center rounded-full border px-3.5 py-1 text-xs font-semibold cursor-pointer transition-all ${
                 !draftArea
-                  ? "border-action bg-action text-on-action shadow-2xs"
-                  : "border-border bg-background text-foreground hover:border-action"
+                  ? "border-accent bg-accent text-on-accent shadow-2xs"
+                  : "border-border bg-background text-foreground hover:border-accent"
               }`}
             >
               كل المناطق
@@ -139,8 +144,8 @@ export function CategoryFiltersModal({
                   onClick={() => setDraftArea(isActive ? "" : area.id)}
                   className={`inline-flex min-h-8 items-center gap-1 justify-center rounded-full border px-3.5 py-1 text-xs font-semibold cursor-pointer transition-all ${
                     isActive
-                      ? "border-action bg-action text-on-action shadow-2xs"
-                      : "border-border bg-background text-foreground hover:border-action"
+                      ? "border-accent bg-accent text-on-accent shadow-2xs"
+                      : "border-border bg-background text-foreground hover:border-accent"
                   }`}
                 >
                   <MapPin className="h-3 w-3" aria-hidden="true" />
