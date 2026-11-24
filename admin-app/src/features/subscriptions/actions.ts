@@ -3,6 +3,7 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { getSignedUrl } from "@/lib/storage";
+import { revalidateClientTags } from "@/lib/revalidate-client";
 import type { SubscriptionActionResult } from "./types";
 
 /**
@@ -26,6 +27,12 @@ export async function approveSubscriptionRequestAction(
     }
 
     const supabase = await createServerClient();
+    const { data: req } = await supabase
+      .from("subscription_requests")
+      .select("technician_id")
+      .eq("id", requestId)
+      .maybeSingle();
+
     const { data, error } = await supabase.rpc(
       "approve_subscription_request",
       {
@@ -46,6 +53,12 @@ export async function approveSubscriptionRequestAction(
     revalidatePath("/subscriptions");
     revalidatePath("/technicians");
     revalidatePath("/");
+
+    const tags = ["home:featured", "taxonomy:categories"];
+    if (req?.technician_id) {
+      tags.push(`technician:${req.technician_id}`);
+    }
+    await revalidateClientTags(tags);
 
     return {
       success: true,

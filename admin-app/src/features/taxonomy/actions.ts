@@ -2,6 +2,7 @@
 
 import { createServerClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { revalidateClientTags } from "@/lib/revalidate-client";
 import type { CategoryInput, AreaInput, ActionResult } from "./types";
 
 export type { CategoryInput, AreaInput, ActionResult };
@@ -151,6 +152,7 @@ export async function createCategory(
     }
 
     revalidatePath("/taxonomy");
+    await revalidateClientTags(["taxonomy:categories", "home:featured"]);
     return { success: true };
   } catch (err) {
     console.error("Unexpected error in createCategory:", err);
@@ -208,6 +210,11 @@ export async function updateCategory(
     }
 
     revalidatePath("/taxonomy");
+    await revalidateClientTags([
+      "taxonomy:categories",
+      "home:featured",
+      `category:${resolvedSlug}`,
+    ]);
     return { success: true };
   } catch (err) {
     console.error("Unexpected error in updateCategory:", err);
@@ -228,6 +235,12 @@ export async function toggleCategoryActive(
     }
 
     const supabase = await createServerClient();
+    const { data: cat } = await supabase
+      .from("categories")
+      .select("slug")
+      .eq("id", id)
+      .maybeSingle();
+
     const { error } = await supabase
       .from("categories")
       .update({ is_active: !currentStatus })
@@ -242,6 +255,11 @@ export async function toggleCategoryActive(
     }
 
     revalidatePath("/taxonomy");
+    const tags = ["taxonomy:categories", "home:featured"];
+    if (cat?.slug) {
+      tags.push(`category:${cat.slug}`);
+    }
+    await revalidateClientTags(tags);
     return { success: true };
   } catch (err) {
     console.error("Unexpected error in toggleCategoryActive:", err);
@@ -301,6 +319,7 @@ export async function createArea(
     }
 
     revalidatePath("/taxonomy");
+    await revalidateClientTags(["taxonomy:areas"]);
     return { success: true };
   } catch (err) {
     console.error("Unexpected error in createArea:", err);
@@ -360,6 +379,7 @@ export async function updateArea(
     }
 
     revalidatePath("/taxonomy");
+    await revalidateClientTags(["taxonomy:areas"]);
     return { success: true };
   } catch (err) {
     console.error("Unexpected error in updateArea:", err);
@@ -394,6 +414,7 @@ export async function toggleAreaActive(
     }
 
     revalidatePath("/taxonomy");
+    await revalidateClientTags(["taxonomy:areas"]);
     return { success: true };
   } catch (err) {
     console.error("Unexpected error in toggleAreaActive:", err);

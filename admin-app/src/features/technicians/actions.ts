@@ -3,6 +3,7 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { getSignedUrl } from "@/lib/storage";
+import { revalidateClientTags } from "@/lib/revalidate-client";
 
 export interface TechnicianActionResult<T = unknown> {
   success: boolean;
@@ -22,6 +23,12 @@ export async function approveTechnicianAction(
     }
 
     const supabase = await createServerClient();
+    const { data: tech } = await supabase
+      .from("technicians")
+      .select("category_id, categories(slug)")
+      .eq("id", id)
+      .maybeSingle();
+
     const { data, error } = await supabase.rpc("approve_technician", {
       p_technician_id: id,
       p_trial_days: 30,
@@ -36,6 +43,13 @@ export async function approveTechnicianAction(
     }
 
     revalidatePath("/technicians");
+    const categorySlug = (tech?.categories as any)?.slug;
+    const tags = ["technician:" + id, "home:featured", "taxonomy:categories"];
+    if (categorySlug) {
+      tags.push(`category:${categorySlug}`);
+    }
+    await revalidateClientTags(tags);
+
     return {
       success: true,
       data: { subscription_ends_at: (data as string) || null },
@@ -87,6 +101,7 @@ export async function rejectTechnicianAction(
     }
 
     revalidatePath("/technicians");
+    await revalidateClientTags(["technician:" + id]);
     return { success: true };
   } catch (err) {
     console.error("Exception in rejectTechnicianAction:", err);
@@ -125,6 +140,18 @@ export async function toggleTechnicianActiveAction(
     }
 
     revalidatePath("/technicians");
+    const { data: tech } = await supabase
+      .from("technicians")
+      .select("category_id, categories(slug)")
+      .eq("id", id)
+      .maybeSingle();
+    const categorySlug = (tech?.categories as any)?.slug;
+    const tags = ["technician:" + id, "home:featured", "taxonomy:categories"];
+    if (categorySlug) {
+      tags.push(`category:${categorySlug}`);
+    }
+    await revalidateClientTags(tags);
+
     return { success: true, data: { is_active: nextStatus } };
   } catch (err) {
     console.error("Exception in toggleTechnicianActiveAction:", err);
@@ -205,6 +232,18 @@ export async function manualExtendSubscriptionAction(
     }
 
     revalidatePath("/technicians");
+    const { data: tech } = await supabase
+      .from("technicians")
+      .select("category_id, categories(slug)")
+      .eq("id", technicianId)
+      .maybeSingle();
+    const categorySlug = (tech?.categories as any)?.slug;
+    const tags = ["technician:" + technicianId, "home:featured", "taxonomy:categories"];
+    if (categorySlug) {
+      tags.push(`category:${categorySlug}`);
+    }
+    await revalidateClientTags(tags);
+
     return {
       success: true,
       data: { subscription_ends_at: newEnd as string },
@@ -378,6 +417,17 @@ export async function createTechnicianByAdminAction(
     revalidatePath("/technicians");
     revalidatePath("/");
 
+    const { data: cat } = await supabase
+      .from("categories")
+      .select("slug")
+      .eq("id", formData.categoryId)
+      .maybeSingle();
+    const tags = ["technician:" + (newId as string), "home:featured", "taxonomy:categories"];
+    if (cat?.slug) {
+      tags.push(`category:${cat.slug}`);
+    }
+    await revalidateClientTags(tags);
+
     return {
       success: true,
       data: { id: newId as string },
@@ -432,6 +482,7 @@ export async function uploadAdminAvatarAction(
       .upload(filePath, buffer, {
         contentType: file.type || "image/jpeg",
         upsert: true,
+        cacheControl: "31536000",
       });
 
     if (uploadError) {

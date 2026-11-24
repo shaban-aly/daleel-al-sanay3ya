@@ -199,6 +199,8 @@ export async function getSignedUrl(
 
 /**
  * بناء الرابط العام لصور البروفايل (avatars) من المسار النسبي المخزن
+ * ملاحظة: تُرفع الصور بهيدر cacheControl: "31536000" (سنة واحدة كاش غير قابل للتغيير على Supabase CDN).
+ * يتم كسر الكاش تلقائياً عند تغيير الصورة عبر توليد مسار فريد وجديد للملف (UUID جديد).
  */
 export function buildAvatarUrl(path: string | null | undefined): string | null {
   if (!path) return null;
