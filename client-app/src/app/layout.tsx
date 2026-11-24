@@ -52,7 +52,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-150 overflow-x-clip">
         <Header />
-        <main className="flex-1 w-full pb-20 lg:pb-0 overflow-x-clip">
+        <main className="flex-1 w-full overflow-x-clip">
           {children}
         </main>
         <Footer />

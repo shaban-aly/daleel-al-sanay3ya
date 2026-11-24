@@ -95,7 +95,7 @@ export function CategoryFiltersModal({
                 key={opt.value}
                 type="button"
                 onClick={() => setDraftSort(opt.value)}
-                className={`flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-all cursor-pointer ${
+                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-all cursor-pointer ${
                   draftSort === opt.value
                     ? "border-accent bg-accent/10 text-accent shadow-2xs"
                     : "border-border bg-background text-muted-foreground hover:border-accent hover:text-foreground"
@@ -127,7 +127,7 @@ export function CategoryFiltersModal({
             <button
               type="button"
               onClick={() => setDraftArea("")}
-              className={`inline-flex min-h-8 items-center justify-center rounded-full border px-3.5 py-1 text-xs font-semibold cursor-pointer transition-all ${
+              className={`inline-flex min-h-11 items-center justify-center rounded-full border px-3.5 py-1 text-xs font-semibold cursor-pointer transition-all ${
                 !draftArea
                   ? "border-accent bg-accent text-on-accent shadow-2xs"
                   : "border-border bg-background text-foreground hover:border-accent"
@@ -142,7 +142,7 @@ export function CategoryFiltersModal({
                   key={area.id}
                   type="button"
                   onClick={() => setDraftArea(isActive ? "" : area.id)}
-                  className={`inline-flex min-h-8 items-center gap-1 justify-center rounded-full border px-3.5 py-1 text-xs font-semibold cursor-pointer transition-all ${
+                  className={`inline-flex min-h-11 items-center gap-1 justify-center rounded-full border px-3.5 py-1 text-xs font-semibold cursor-pointer transition-all ${
                     isActive
                       ? "border-accent bg-accent text-on-accent shadow-2xs"
                       : "border-border bg-background text-foreground hover:border-accent"

@@ -20,7 +20,7 @@ export function FavoritesView() {
           {Array.from({ length: 3 }).map((_, idx) => (
             <div
               key={idx}
-              className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-card shadow-xs animate-pulse"
+              className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-card shadow-xs animate-pulse motion-reduce:animate-none"
             >
               <div className="aspect-4/3 w-full bg-elevated/70" />
               <div className="p-4 space-y-3">

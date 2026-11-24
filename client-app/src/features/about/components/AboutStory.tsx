@@ -47,7 +47,7 @@ export function AboutStory() {
 
             <div className="rounded-[var(--radius-card)] border border-border bg-card p-6 shadow-[var(--card-shadow)] transition-all hover:border-action/40">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-action/10 text-action">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-action text-on-action shadow-2xs">
                   <Globe className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h3 className="text-lg font-bold text-foreground">

@@ -52,7 +52,9 @@ export function CategoryHeader({
         </div>
 
         <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground shadow-2xs">
-          <Users className="size-3.5 text-action" aria-hidden="true" />
+          <span className="inline-flex size-4.5 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
+            <Users className="size-3" aria-hidden="true" />
+          </span>
           <span>
             <span dir="ltr" className="tabular-nums font-mono">{totalTechnicians}</span> صنايعي موثّق
           </span>

@@ -7,7 +7,7 @@ export const Skeleton = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "animate-pulse rounded-[var(--radius-card)] bg-elevated",
+      "animate-pulse motion-reduce:animate-none rounded-[var(--radius-card)] bg-elevated",
       className
     )}
     aria-hidden="true"

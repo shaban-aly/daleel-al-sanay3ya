@@ -9,7 +9,7 @@ export default function NotFound() {
       </div>
 
       <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-        الصفحة غير موجودة (404)
+        الصفحة غير موجودة (<span dir="ltr" className="tabular-nums">404</span>)
       </h1>
 
       <p className="mt-3 max-w-md text-sm sm:text-base text-muted-foreground leading-relaxed">

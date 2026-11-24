@@ -133,7 +133,7 @@ export function MobileBottomNav() {
                 {item.badge !== null && item.badge > 0 && (
                   <span
                     aria-hidden="true"
-                    className="absolute -top-1.5 -end-2.5 flex min-w-4 h-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-bold text-on-accent shadow-xs tabular-nums"
+                    className="absolute -top-1.5 -end-2.5 flex min-w-4 h-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent shadow-xs tabular-nums"
                   >
                     {item.badge > 99 ? "99+" : item.badge}
                   </span>

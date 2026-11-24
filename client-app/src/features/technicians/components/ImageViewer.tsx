@@ -1,16 +1,10 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-  type TouchEvent as ReactTouchEvent,
-} from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type TouchEvent as ReactTouchEvent } from "react";
 import { createPortal } from "react-dom";
 import { Minus, Plus, RotateCcw, X } from "lucide-react";
 import { useBodyScrollLock } from "@/lib/hooks/useBodyScrollLock";
+import { useFocusTrap } from "@/lib/hooks/useFocusTrap";
 
 export interface ImageViewerProps {
   src: string | null;
@@ -27,20 +21,20 @@ const DOUBLE_TAP_SCALE = 2.5;
 /**
  * عارض وتكبير الصور ملء الشاشة مع دعم اللمس والتكبير والسحب
  */
-export function ImageViewer({
-  src,
-  alt = "صورة الصنايعي",
-  title,
-  open,
-  onClose,
-}: ImageViewerProps) {
+export function ImageViewer({ src, alt = "صورة الصنايعي", title, open, onClose }: ImageViewerProps) {
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => { setMounted(true); }, []);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+  const handleClose = useCallback(() => { onCloseRef.current(); }, []);
+
   useBodyScrollLock(open);
+  useFocusTrap(dialogRef, open && mounted, { onClose: handleClose });
 
   const lastTapRef = useRef<number>(0);
   const pinchStartDistRef = useRef<number | null>(null);
@@ -85,14 +79,13 @@ export function ImageViewer({
   useEffect(() => {
     if (!open) return;
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "+" || e.key === "=") handleZoomIn();
+      if (e.key === "+" || e.key === "=") handleZoomIn();
       else if (e.key === "-") handleZoomOut();
       else if (e.key === "0") handleReset();
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose, handleZoomIn, handleZoomOut, handleReset]);
+  }, [open, handleZoomIn, handleZoomOut, handleReset]);
 
   const getDistance = (t1: React.Touch, t2: React.Touch) =>
     Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
@@ -194,22 +187,24 @@ export function ImageViewer({
 
   return createPortal(
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={title || alt || "معاينة الصورة"}
-      className="fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-sm select-none touch-none"
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-sm select-none touch-none focus:outline-none"
     >
-      <header className="relative z-20 flex items-center justify-between border-b border-border bg-card/85 px-4 py-3 backdrop-blur-md">
+      <div className="relative z-20 flex items-center justify-between border-b border-border bg-card/85 px-4 py-3 backdrop-blur-md">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="إغلاق العارض"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-elevated text-foreground transition-all hover:border-accent hover:bg-card active:scale-95 cursor-pointer"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-elevated text-foreground transition-all hover:border-accent hover:bg-card active:scale-95 cursor-pointer"
           >
-            <X className="size-5" />
+            <X className="size-5" aria-hidden="true" />
           </button>
-          {title && <h3 className="truncate text-sm sm:text-base font-bold text-foreground">{title}</h3>}
+          {title && <h2 className="truncate text-sm sm:text-base font-bold text-foreground">{title}</h2>}
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
@@ -219,16 +214,16 @@ export function ImageViewer({
             disabled={scale <= MIN_SCALE}
             title="تصغير (-)"
             aria-label="تصغير"
-            className={`h-10 w-10 disabled:opacity-30 disabled:pointer-events-none ${btnBase}`}
+            className={`h-11 w-11 disabled:opacity-30 disabled:pointer-events-none ${btnBase}`}
           >
-            <Minus className="size-4" />
+            <Minus className="size-4" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={handleReset}
             title="إعادة الحجم الافتراضي"
             aria-label="إعادة الحجم الافتراضي"
-            className={`h-10 min-w-12 px-2 text-xs font-bold ${btnBase}`}
+            className={`h-11 min-w-12 px-2 text-xs font-bold ${btnBase}`}
           >
             <span dir="ltr" className="tabular-nums font-mono">{Math.round(scale * 100)}%</span>
           </button>
@@ -238,9 +233,9 @@ export function ImageViewer({
             disabled={scale >= MAX_SCALE}
             title="تكبير (+)"
             aria-label="تكبير"
-            className={`h-10 w-10 disabled:opacity-30 disabled:pointer-events-none ${btnBase}`}
+            className={`h-11 w-11 disabled:opacity-30 disabled:pointer-events-none ${btnBase}`}
           >
-            <Plus className="size-4" />
+            <Plus className="size-4" aria-hidden="true" />
           </button>
           {scale > 1 && (
             <button
@@ -248,15 +243,15 @@ export function ImageViewer({
               onClick={handleReset}
               title="إعادة ضبط"
               aria-label="إعادة ضبط"
-              className={`hidden sm:flex h-10 w-10 ${btnBase}`}
+              className={`hidden sm:flex h-11 w-11 ${btnBase}`}
             >
-              <RotateCcw className="size-4" />
+              <RotateCcw className="size-4" aria-hidden="true" />
             </button>
           )}
         </div>
-      </header>
+      </div>
 
-      <main
+      <div
         className="relative flex flex-1 items-center justify-center overflow-hidden p-2 sm:p-6 cursor-grab active:cursor-grabbing"
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
@@ -265,7 +260,7 @@ export function ImageViewer({
         onMouseMove={handleMouseMove}
         onMouseUp={() => { dragStartRef.current = null; }}
         onClick={(e) => {
-          if (e.target === e.currentTarget && scale === 1) onClose();
+          if (e.target === e.currentTarget && scale === 1) handleClose();
         }}
       >
         <div
@@ -283,11 +278,11 @@ export function ImageViewer({
             className="max-h-[82vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl pointer-events-none border border-border/30"
           />
         </div>
-      </main>
+      </div>
 
-      <footer className="border-t border-border bg-card/85 px-4 py-2.5 text-center text-xs text-muted-foreground backdrop-blur-md">
+      <div className="border-t border-border bg-card/85 px-4 py-2.5 text-center text-xs text-muted-foreground backdrop-blur-md">
         <span>اضغط مرتين للتكبير السريع أو استخدم أزرار التكبير</span>
-      </footer>
+      </div>
     </div>,
     document.body
   );

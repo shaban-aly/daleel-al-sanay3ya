@@ -50,7 +50,9 @@ export function AboutHero() {
             </span>
 
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs sm:text-sm font-bold text-foreground shadow-xs">
-              <ShieldCheck className="h-4 w-4 text-action shrink-0" aria-hidden="true" />
+              <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
+                <ShieldCheck className="size-3.5" aria-hidden="true" />
+              </span>
               <span>مجاني بالكامل وبلا وسطاء</span>
             </span>
 
@@ -60,7 +62,9 @@ export function AboutHero() {
             </span>
 
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs sm:text-sm font-bold text-foreground shadow-xs">
-              <Phone className="h-4 w-4 text-action shrink-0" aria-hidden="true" />
+              <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
+                <Phone className="size-3" aria-hidden="true" />
+              </span>
               <span>اتصال وواتساب مباشر</span>
             </span>
           </div>

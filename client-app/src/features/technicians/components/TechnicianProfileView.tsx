@@ -139,13 +139,13 @@ export function TechnicianProfileView({
         className="rounded-[var(--radius-card)] border border-border/80 bg-card/60 p-5 shadow-xs sm:p-6"
       >
         <div className="flex items-start gap-3.5">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-action/10 text-action">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-action text-on-action shadow-2xs">
             <ShieldCheck className="size-5" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-sm sm:text-base font-bold text-foreground">
+            <h2 className="text-sm sm:text-base font-bold text-foreground">
               بيانات اتصال موثوقة ومراجعة
-            </h3>
+            </h2>
             <p className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
               تمت مراجعة أرقام الهاتف والتحقق من هوية الفني لضمان تواصل موثوق ومباشر بدون أي وسيط أو عمولات في محافظة السويس.
             </p>

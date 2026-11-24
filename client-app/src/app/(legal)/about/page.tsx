@@ -43,14 +43,14 @@ export default function AboutPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <main className="min-h-screen">
+      <div className="min-h-screen">
         <AboutHero />
         <AboutStory />
         <AboutFeatures />
         <AboutValues />
         <AboutSuezPride />
         <AboutCta />
-      </main>
+      </div>
     </>
   );
 }

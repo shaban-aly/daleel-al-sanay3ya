@@ -18,7 +18,7 @@ export function Footer() {
 
   return (
     <footer className="border-t border-border bg-card/60 backdrop-blur-xs transition-colors">
-      <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:py-12">
+      <div className="mx-auto w-full max-w-5xl px-4 pt-6 pb-28 sm:pt-10 sm:pb-16 lg:py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
           {/* العمود الأول: الهوية والرسالة */}
           <div className="flex flex-col gap-3">
@@ -46,17 +46,19 @@ export function Footer() {
               {APP_DESCRIPTION}
             </p>
 
-            <div className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <ShieldCheck className="size-4 shrink-0 text-action" aria-hidden="true" />
+            <div className="mt-1 inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
+                <ShieldCheck className="size-3.5" aria-hidden="true" />
+              </span>
               <span>مراجعة وتحديث يدوي وموثّق للبيانات</span>
             </div>
           </div>
 
           {/* العمود الثاني: روابط سريعة */}
           <nav aria-label="روابط سريعة" className="flex flex-col gap-3">
-            <h3 className="text-sm font-bold tracking-normal text-foreground">
+            <h2 className="text-sm font-bold tracking-normal text-foreground">
               روابط سريعة
-            </h3>
+            </h2>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link
@@ -113,9 +115,9 @@ export function Footer() {
 
           {/* العمود الثالث: تواصل ومعلومات الإدارة */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-bold tracking-normal text-foreground">
+            <h2 className="text-sm font-bold tracking-normal text-foreground">
               خدمة العملاء والإدارة
-            </h3>
+            </h2>
             <p className="text-xs text-muted-foreground">
               فريق الدعم الفني وإدارة دليل الصنايعية بالسويس جاهز للمساعدة وتلقي الاستفسارات.
             </p>
@@ -138,10 +140,12 @@ export function Footer() {
                   href={adminContact.whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-action"
+                  className="inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
                   aria-label="تواصل واتساب مباشر مع إدارة المنصة"
                 >
-                  <WhatsAppIcon className="size-4 shrink-0 text-action" aria-hidden="true" />
+                  <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg bg-action text-on-action">
+                    <WhatsAppIcon className="size-3.5" aria-hidden="true" />
+                  </span>
                   <span className="font-medium">واتساب مباشر مع الإدارة</span>
                 </a>
               </li>
@@ -154,7 +158,7 @@ export function Footer() {
           <p>
             © {currentYear} {APP_NAME} — جميع الفنيين موثوقون
           </p>
-          <p className="text-[11px]">
+          <p className="text-xs">
             الدليل العام المباشر لمحافظة السويس
           </p>
           <p>

@@ -62,7 +62,7 @@ export function SearchRecentSection({
                     onRemoveSearch(item);
                   }}
                   aria-label={`حذف «${item}» من السجل`}
-                  className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-danger/10 hover:text-danger cursor-pointer"
+                  className="relative flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-danger/10 hover:text-danger cursor-pointer before:absolute before:-inset-1 before:content-['']"
                 >
                   <X className="size-3.5" aria-hidden="true" />
                 </button>

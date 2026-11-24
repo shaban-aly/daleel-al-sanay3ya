@@ -97,7 +97,7 @@ export function SearchModal() {
             type="button"
             onClick={closeSearch}
             aria-label="إغلاق البحث"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted-foreground/10 hover:text-foreground active:scale-95 cursor-pointer"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted-foreground/10 hover:text-foreground active:scale-95 cursor-pointer"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
@@ -122,7 +122,7 @@ export function SearchModal() {
               onKeyDown={handleKeyDown}
               placeholder="ابحث عن صنايعي، تخصص، أو منطقة بالسويس..."
               aria-label="نص البحث"
-              className="min-h-12 w-full rounded-full border border-border bg-background py-2 pe-10 ps-12 text-sm sm:text-base text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none shadow-xs"
+              className="min-h-12 w-full rounded-full border border-border bg-background py-2 pe-11 ps-12 text-base text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none shadow-xs"
             />
 
             {query.trim().length > 0 ? (
@@ -133,7 +133,7 @@ export function SearchModal() {
                   setActiveIndex(-1);
                 }}
                 aria-label="مسح النص"
-                className="absolute end-3 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted-foreground/15 hover:text-foreground transition-colors cursor-pointer"
+                className="absolute end-1.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted-foreground/15 hover:text-foreground transition-colors cursor-pointer before:absolute before:-inset-1.5 before:content-['']"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>

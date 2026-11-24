@@ -83,7 +83,7 @@ export function ShareButtons({
         aria-label={shareCopied ? "تم نسخ البيانات للمشاركة" : "مشاركة بروفايل الفني"}
         title={shareCopied ? "تم نسخ البيانات للمشاركة" : "مشاركة"}
         className={`inline-flex items-center justify-center gap-1.5 rounded-xl border font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-          isSmall ? "h-9 px-3 text-xs" : "min-h-10 px-4 text-sm"
+          isSmall ? "min-h-11 px-3 text-xs" : "min-h-11 px-4 text-sm"
         } ${
           shareCopied
             ? "border-action bg-action text-on-action shadow-xs"
@@ -105,7 +105,7 @@ export function ShareButtons({
         aria-label={linkCopied ? "تم نسخ رابط الصفحة" : "نسخ رابط الصفحة"}
         title={linkCopied ? "تم النسخ" : "نسخ الرابط"}
         className={`inline-flex items-center justify-center gap-1.5 rounded-xl border font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-          isSmall ? "h-9 px-3 text-xs" : "min-h-10 px-4 text-sm"
+          isSmall ? "min-h-11 px-3 text-xs" : "min-h-11 px-4 text-sm"
         } ${
           linkCopied
             ? "border-action bg-action text-on-action shadow-xs"

@@ -9,7 +9,7 @@ import {
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ area?: string; q?: string; sort?: string }>;
+  searchParams: Promise<{ area?: string; q?: string; sort?: string; page?: string }>;
 }
 
 export async function generateMetadata({
@@ -64,6 +64,7 @@ export default async function CategoryDetailPage({
       selectedArea={resolvedSearchParams.area}
       searchQuery={resolvedSearchParams.q}
       selectedSort={resolvedSearchParams.sort}
+      currentPage={Number(resolvedSearchParams.page) || 1}
     />
   );
 }

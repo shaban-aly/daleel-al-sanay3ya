@@ -48,7 +48,7 @@ export function HomeContactSection() {
         </a>
       </div>
 
-      <p className="text-[11px] text-muted-foreground pt-1">
+      <p className="text-xs text-muted-foreground pt-1">
         المنصة مجانية 100% لأهل السويس، وتهدف لتسهيل الوصول المباشر بين العميل والفني بدون أي وسيط أو عمولة.
       </p>
     </section>

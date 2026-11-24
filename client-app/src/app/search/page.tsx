@@ -17,6 +17,7 @@ interface SearchPageProps {
     category?: string;
     area?: string;
     sort?: string;
+    page?: string;
   }>;
 }
 
@@ -51,7 +52,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       category,
       area,
       sort: params.sort,
-      limit: 30,
+      limit: 100,
     }),
     getSearchFiltersData(),
   ]);
@@ -80,7 +81,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           </aside>
 
           {/* مساحة النتائج وفلاتر الموبايل */}
-          <main className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0">
             <Suspense fallback={null}>
               <SearchFilters
                 categories={filtersData.categories}
@@ -98,8 +99,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               query={q}
               category={category}
               area={area}
+              sort={params.sort}
+              currentPage={Number(params.page) || 1}
             />
-          </main>
+          </div>
         </div>
       </div>
     </div>

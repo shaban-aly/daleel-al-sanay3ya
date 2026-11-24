@@ -62,8 +62,10 @@ export function Header() {
             <span className="text-base sm:text-lg md:text-xl font-bold leading-tight tracking-normal text-foreground truncate max-w-[200px] sm:max-w-none">
               {APP_NAME}
             </span>
-            <span className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-              <ShieldCheck className="size-3.5 text-action" aria-hidden="true" />
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+              <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
+                <ShieldCheck className="size-2.5" aria-hidden="true" />
+              </span>
               <span>فنيون موثوقون</span>
             </span>
           </div>
@@ -83,7 +85,7 @@ export function Header() {
             href={portalUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden sm:inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none shadow-xs"
+            className="hidden sm:inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none shadow-xs"
           >
             <UserPlus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>انضم كصنايعي</span>

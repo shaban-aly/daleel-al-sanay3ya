@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useBodyScrollLock } from "@/lib/hooks/useBodyScrollLock";
+import { useFocusTrap } from "@/lib/hooks/useFocusTrap";
 
 export interface BottomSheetProps {
   open: boolean;
@@ -16,48 +17,52 @@ export interface BottomSheetProps {
 export function BottomSheet({ open, onClose, title, children, footer }: BottomSheetProps) {
   const [closing, setClosing] = useState(false);
   const [mounted, setMounted] = useState(false);
-  useBodyScrollLock(open);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef(false);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  function handleClose() {
-    if (closing) return;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const handleClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
     setClosing(true);
     window.setTimeout(() => {
+      closingRef.current = false;
       setClosing(false);
-      onClose();
+      onCloseRef.current();
     }, 250);
-  }
+  }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") handleClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, closing]);
+  useBodyScrollLock(open);
+  useFocusTrap(sheetRef, open && mounted, { onClose: handleClose });
 
   if (!open || !mounted) return null;
   const visible = !closing;
 
   return createPortal(
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
+      role="presentation"
       className={`fixed inset-0 z-50 flex flex-col justify-end ${closing ? "pointer-events-none" : ""}`}
     >
-      <button
-        type="button"
-        aria-label="إغلاق"
+      <div
+        aria-hidden="true"
         onClick={handleClose}
         className={`fixed inset-0 bg-black/60 transition-opacity duration-250 cursor-pointer ${visible ? "opacity-100" : "opacity-0"}`}
       />
       <div
-        className={`relative z-10 flex max-h-[90dvh] w-full flex-col rounded-t-3xl border-t border-border bg-card shadow-[var(--card-shadow)] transition-transform duration-250 ease-out ${
+        ref={sheetRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        className={`relative z-10 flex max-h-[90dvh] w-full flex-col rounded-t-3xl border-t border-border bg-card shadow-[var(--card-shadow)] transition-transform duration-250 ease-out focus:outline-none ${
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
@@ -69,7 +74,7 @@ export function BottomSheet({ open, onClose, title, children, footer }: BottomSh
               type="button"
               aria-label="إغلاق"
               onClick={handleClose}
-              className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground cursor-pointer"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X className="size-5" aria-hidden="true" />
             </button>

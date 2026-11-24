@@ -20,7 +20,9 @@ export function HomeTechniciansSection({
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-start">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
-            <ShieldCheck className="size-4 shrink-0 text-action" aria-hidden="true" />
+            <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
+              <ShieldCheck className="size-3.5" aria-hidden="true" />
+            </span>
             <span>فنيون معتمدون وموثقون</span>
           </div>
           <h2
@@ -98,7 +100,7 @@ export function HomeTechniciansSection({
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-elevated border border-border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-popover transition-colors shadow-2xs active:scale-[0.98]"
             >
-              <UserPlus className="size-4 text-action" aria-hidden="true" />
+              <UserPlus className="size-4 text-accent" aria-hidden="true" />
               <span>انضم كصنايعي موثّق</span>
             </a>
           </div>

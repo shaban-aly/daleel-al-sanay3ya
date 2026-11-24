@@ -38,9 +38,9 @@ export function CompactRelatedTechnicians({
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
             <Users className="size-4" aria-hidden="true" />
           </div>
-          <h3 className="truncate text-sm font-bold text-foreground">
+          <h2 className="truncate text-sm font-bold text-foreground">
            {categoryName} آخرون
-          </h3>
+          </h2>
         </div>
         <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 font-mono text-xs font-bold text-accent">
           {technicians.length} متاح
@@ -79,9 +79,9 @@ export function CompactRelatedTechnicians({
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1">
-                    <h4 className="truncate text-xs font-bold text-foreground transition-colors group-hover:text-accent">
+                    <h3 className="truncate text-xs font-bold text-foreground transition-colors group-hover:text-accent">
                       {tech.full_name}
-                    </h4>
+                    </h3>
                     <span
                       title="حساب موثق"
                       className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-action text-on-action"

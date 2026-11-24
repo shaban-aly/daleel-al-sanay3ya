@@ -144,7 +144,7 @@ export function SearchSidebar({
               className={`inline-flex min-h-8 items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
                 !currentArea
                   ? "border-action bg-action text-on-action shadow-xs"
-                  : "border-border bg-background text-foreground hover:border-action hover:text-action"
+                  : "border-border bg-background text-foreground hover:border-action hover:text-foreground hover:bg-action/10"
               }`}
             >
               الكل
@@ -159,7 +159,7 @@ export function SearchSidebar({
                   className={`inline-flex min-h-8 items-center gap-1 justify-center rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
                     isActive
                       ? "border-action bg-action text-on-action shadow-xs"
-                      : "border-border bg-background text-foreground hover:border-action hover:text-action"
+                      : "border-border bg-background text-foreground hover:border-action hover:text-foreground hover:bg-action/10"
                   }`}
                 >
                   <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />

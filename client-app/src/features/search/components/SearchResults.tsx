@@ -1,10 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { Search, UserPlus } from "lucide-react";
 import type { PublicTechnician } from "@/features/technicians/types";
 import { TechnicianCard } from "@/features/technicians/components";
+import { Pagination } from "@/components/ui";
 import { getCategoryIcon } from "@/features/categories/utils";
 import { getTechnicianPortalUrl } from "@/lib/constants";
 import type { SearchCategoryItem } from "../types";
+import { buildSearchUrl } from "../utils";
 
 interface SearchResultsProps {
   technicians: PublicTechnician[];
@@ -12,7 +16,11 @@ interface SearchResultsProps {
   query?: string;
   category?: string;
   area?: string;
+  sort?: string;
+  currentPage?: number;
 }
+
+const PAGE_SIZE = 12;
 
 export function SearchResults({
   technicians,
@@ -20,10 +28,19 @@ export function SearchResults({
   query = "",
   category = "",
   area = "",
+  sort = "",
+  currentPage = 1,
 }: SearchResultsProps) {
   const hasFilters = Boolean(query.trim() || category || area);
   const portalUrl = getTechnicianPortalUrl();
   const popularCategories = categories.slice(0, 8);
+
+  const totalPages = Math.ceil(technicians.length / PAGE_SIZE);
+  const safePage = Math.max(1, Math.min(currentPage, totalPages || 1));
+  const paginatedTechnicians = technicians.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
 
   if (technicians.length === 0) {
     return (
@@ -112,6 +129,7 @@ export function SearchResults({
 
   return (
     <div className="mt-2 space-y-6">
+      <h2 className="sr-only">نتائج البحث</h2>
       {/* شريط عدد النتائج */}
       <div className="flex items-center justify-between pb-2 border-b border-border/60">
         <p className="text-sm sm:text-base font-semibold text-muted-foreground">
@@ -137,14 +155,29 @@ export function SearchResults({
 
       {/* شبكة كروت الصنايعية الموحدة */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
-        {technicians.map((tech, index) => (
+        {paginatedTechnicians.map((tech, index) => (
           <TechnicianCard
             key={tech.id}
             technician={tech}
-            priority={index < 4}
+            priority={index < 3}
           />
         ))}
       </div>
+
+      {/* باجنيشن الانتقال بين الصفحات */}
+      <Pagination
+        currentPage={safePage}
+        totalPages={totalPages}
+        totalItems={technicians.length}
+        pageSize={PAGE_SIZE}
+        getPageHref={(targetPage) =>
+          buildSearchUrl(
+            { q: query, category, area, sort },
+            { page: targetPage }
+          )
+        }
+        scroll={true}
+      />
     </div>
   );
 }

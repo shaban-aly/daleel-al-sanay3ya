@@ -44,9 +44,9 @@ export function AllCategoriesGrid({
           <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-elevated text-muted-foreground">
             <Briefcase className="size-6" aria-hidden="true" />
           </div>
-          <h3 className="text-base sm:text-lg font-bold text-foreground">
+          <h2 className="text-base sm:text-lg font-bold text-foreground">
             لا توجد تخصصات متاحة حالياً
-          </h3>
+          </h2>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
             جاري إضافة وتحديث المهن الحرفية والتخصصات المتاحة بالسويس قريباً.
           </p>

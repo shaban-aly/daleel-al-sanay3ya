@@ -66,7 +66,9 @@ export function LegalPage({ doc }: LegalPageProps) {
               </span>
 
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 font-semibold text-foreground shadow-xs">
-                <ShieldCheck className="h-4 w-4 text-action shrink-0" aria-hidden="true" />
+                <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
+                  <ShieldCheck className="size-3.5" aria-hidden="true" />
+                </span>
                 <span>وثيقة معتمدة لأهالي السويس</span>
               </span>
 
@@ -83,7 +85,7 @@ export function LegalPage({ doc }: LegalPageProps) {
       </header>
 
       {/* محتوى البنود مع الفهرس الجانبي على الشاشات الكبيرة */}
-      <main className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+      <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* العمود الأساسي: عرض بنود الوثيقة */}
           <div className="lg:col-span-8 space-y-6 sm:space-y-8">
@@ -122,8 +124,8 @@ export function LegalPage({ doc }: LegalPageProps) {
                       >
                         {block.items.map((item, j) => (
                           <li key={j} className="flex items-start gap-2.5">
-                            <span className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-action/15 text-action">
-                              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span className="mt-1 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
+                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                             </span>
                             <span>{item}</span>
                           </li>
@@ -145,9 +147,9 @@ export function LegalPage({ doc }: LegalPageProps) {
             {/* سكشن الختام والتواصل مع الإدارة */}
             <div className="rounded-[var(--radius-card)] border border-border bg-card/60 p-6 sm:p-8 text-center sm:text-start flex flex-col sm:flex-row items-center justify-between gap-6 shadow-xs">
               <div>
-                <h3 className="text-lg font-bold text-foreground">
+                <h2 className="text-lg font-bold text-foreground">
                   هل لديك استفسار أو طلب بخصوص هذه الوثيقة؟
-                </h3>
+                </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   فريقنا متاح دائماً للرد على أسئلة أهالي وحرفيي السويس بكل شفافية.
                 </p>
@@ -180,9 +182,9 @@ export function LegalPage({ doc }: LegalPageProps) {
           {/* العمود الجانبي: فهرس المواد السريع (Sticky Sidebar) على الشاشات الكبيرة */}
           <aside className="lg:col-span-4 sticky top-24 space-y-6">
             <div className="rounded-[var(--radius-card)] border border-border bg-card p-5 sm:p-6 shadow-xs">
-              <h3 className="text-base font-bold text-foreground mb-4">
+              <h2 className="text-base font-bold text-foreground mb-4">
                 فهرس بنود الوثيقة
-              </h3>
+              </h2>
 
               <nav aria-label="فهرس بنود الوثيقة" className="space-y-1.5 text-sm">
                 {doc.sections.map((section, idx) => (
@@ -222,7 +224,7 @@ export function LegalPage({ doc }: LegalPageProps) {
             </div>
           </aside>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

@@ -40,7 +40,7 @@ export function TechnicianCard({
 
   // روابط الاتصال والمراسلة المباشرة
   const telLink = formatTelUrl(technician.phone);
-  const waMessage = `السلام عليكم يا هندسه ${technician.full_name}، شفت رقمك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
+  const waMessage = `السلام عليكم يا أسطى ${technician.full_name}، شفت رقمك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
   const waLink = formatEgyptianWhatsAppUrl(technician.whatsapp, waMessage);
 
   const hasImage = Boolean(avatarSrc && !imageError);
@@ -89,11 +89,12 @@ export function TechnicianCard({
               <div
                 className="relative flex size-20 items-center justify-center rounded-full shadow-md transition-transform duration-500 group-hover:scale-105"
                 style={{
-                  backgroundColor: `var(${colorVar})`,
-                  color: "var(--on-accent)",
+                  backgroundColor: `color-mix(in srgb, var(${colorVar}) 18%, var(--card))`,
+                  border: `2px solid color-mix(in srgb, var(${colorVar}) 45%, transparent)`,
+                  color: "var(--foreground)",
                 }}
               >
-                <span className="text-3xl font-bold drop-shadow-xs">
+                <span className="text-3xl font-bold">
                   {firstLetter}
                 </span>
               </div>

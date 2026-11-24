@@ -99,7 +99,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
         {Array.from({ length: Math.min(favorites.length || 3, 6) }).map((_, idx) => (
           <div
             key={idx}
-            className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-card shadow-xs animate-pulse"
+            className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-card shadow-xs animate-pulse motion-reduce:animate-none"
           >
             <div className="aspect-4/3 w-full bg-elevated/70" />
             <div className="p-4 space-y-3">
@@ -123,6 +123,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
 
   return (
     <div className="flex flex-col gap-6">
+      <h2 className="sr-only">قائمة الصنايعية المحفوظين</h2>
       {/* فلاتر سريعة بالمهنة عند تعدد المهن المحفوظة */}
       {categoryStats.length > 1 && (
         <div
@@ -135,7 +136,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
             role="tab"
             aria-selected={selectedCategory === null}
             onClick={() => setSelectedCategory(null)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-150 cursor-pointer select-none ${
+            className={`inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-150 cursor-pointer select-none ${
               selectedCategory === null
                 ? "bg-accent text-on-accent shadow-xs"
                 : "border border-border bg-card text-foreground hover:border-accent hover:bg-elevated"
@@ -143,7 +144,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
           >
             <span>الكل</span>
             <span
-              className={`rounded-full px-1.5 py-0.2 text-[10px] tabular-nums ${
+              className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
                 selectedCategory === null
                   ? "bg-on-accent/20 text-on-accent"
                   : "bg-muted/15 text-muted-foreground"
@@ -162,7 +163,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setSelectedCategory(isSelected ? null : name)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-150 cursor-pointer select-none ${
+                className={`inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-150 cursor-pointer select-none ${
                   isSelected
                     ? "bg-accent text-on-accent shadow-xs"
                     : "border border-border bg-card text-foreground hover:border-accent hover:bg-elevated"
@@ -170,7 +171,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
               >
                 <span>{name}</span>
                 <span
-                  className={`rounded-full px-1.5 py-0.2 text-[10px] tabular-nums ${
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
                     isSelected
                       ? "bg-on-accent/20 text-on-accent"
                       : "bg-muted/15 text-muted-foreground"

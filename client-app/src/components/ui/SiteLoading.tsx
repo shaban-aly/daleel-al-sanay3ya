@@ -62,9 +62,9 @@ export function SiteLoading({
       {/* مؤشر نبض إضافي للتحميل */}
       <div className="mt-4 flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-accent">
         <span className="flex items-center gap-1" aria-hidden="true">
-          <span className="size-1.5 rounded-full bg-accent animate-pulse" />
-          <span className="size-1.5 rounded-full bg-accent animate-pulse [animation-delay:200ms]" />
-          <span className="size-1.5 rounded-full bg-accent animate-pulse [animation-delay:400ms]" />
+          <span className="size-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
+          <span className="size-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none [animation-delay:200ms]" />
+          <span className="size-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none [animation-delay:400ms]" />
         </span>
         <span>جاري التحميل...</span>
       </div>

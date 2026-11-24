@@ -71,14 +71,14 @@ export function SearchHeader({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="ابحث باسم الصنايعي، التخصص (سباك، كهربائي...)، أو الحي..."
-              className="w-full min-h-12 rounded-xl border border-border bg-background ps-11 pe-10 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 shadow-xs transition-colors"
+              className="w-full min-h-12 rounded-xl border border-border bg-background ps-11 pe-11 text-base sm:text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 shadow-xs transition-colors"
             />
             {query ? (
               <button
                 type="button"
                 onClick={handleClear}
                 aria-label="مسح نص البحث"
-                className="absolute end-3 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted-foreground/10 hover:text-foreground transition-colors cursor-pointer"
+                className="absolute end-1.5 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted-foreground/10 hover:text-foreground transition-colors cursor-pointer before:absolute before:-inset-1.5 before:content-['']"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

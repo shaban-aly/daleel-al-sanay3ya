@@ -168,7 +168,7 @@ export async function getCategoryTechnicians(options: {
   query?: string;
   limit?: number;
 }): Promise<PublicTechnician[]> {
-  const { categoryId, areaId = "all", query = "", limit = 20 } = options;
+  const { categoryId, areaId = "all", query = "", limit = 100 } = options;
   if (!categoryId) return [];
 
   let slug = options.categorySlug;

@@ -142,6 +142,12 @@ body {
 body {
   background-color: var(--background);
   color: var(--foreground);
+  caret-color: var(--accent);
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--foreground);
 }
 
 /* إخفاء زر الإلغاء الافتراضي للمتصفحات في حقول البحث لمنع تكرار زر X */

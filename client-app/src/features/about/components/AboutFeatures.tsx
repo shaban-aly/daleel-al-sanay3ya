@@ -16,7 +16,7 @@ export function AboutFeatures() {
       description:
         "اتصال هاتفي مباشر أو محادثة واتساب بنقرة زر واحدة، بدون وسيط وبدون أي انتظار أو تسجيل معقد.",
       icon: Phone,
-      accent: "text-action bg-action/10",
+      accent: "bg-action text-on-action",
     },
     {
       title: "توثيق واعتماد الحسابات",
@@ -30,7 +30,7 @@ export function AboutFeatures() {
       description:
         "تصفية فورية حسب أحياء المحافظة: الأربعين، فيصل، السويس، عتاقة، والجناين؛ لتصل لأقرب فني لبيتك في أقل وقت.",
       icon: MapPin,
-      accent: "text-action bg-action/10",
+      accent: "bg-action text-on-action",
     },
     {
       title: "تطبيق ويب خفيف وسريع",
@@ -44,7 +44,7 @@ export function AboutFeatures() {
       description:
         "محرك بحث مرن يتيح البحث بالاسم أو المهنة أو الحي مع روابط ومسارات URL قابلة للمشاركة بسهولة.",
       icon: Search,
-      accent: "text-action bg-action/10",
+      accent: "bg-action text-on-action",
     },
     {
       title: "مجاني بالكامل للعملاء",
@@ -58,7 +58,7 @@ export function AboutFeatures() {
       description:
         "متابعة دورية مستمرة للتأكد من استمرارية صلاحية أرقام الهواتف وتحديث بيانات المهن والمناطق.",
       icon: Clock,
-      accent: "text-action bg-action/10",
+      accent: "bg-action text-on-action",
     },
     {
       title: "واجهة عربية مريحة",

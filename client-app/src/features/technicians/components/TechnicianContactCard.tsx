@@ -36,16 +36,16 @@ export function TechnicianContactCard({
     >
       {/* رأس كارت الاتصال: شارة الجاهزية والتوثيق */}
       <div className="flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-action/10 px-3 py-1 text-xs font-bold text-action">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-action/40 bg-action/15 px-3 py-1 text-xs font-bold text-foreground">
           <span className="relative flex size-2">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-action opacity-75" />
+            <span className="absolute inline-flex size-full animate-ping motion-reduce:animate-none rounded-full bg-action opacity-75" />
             <span className="relative inline-flex size-2 rounded-full bg-action" />
           </span>
           <span>متاح للتواصل المباشر</span>
         </span>
 
-        <span className="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground">
-          <ShieldCheck className="size-4 shrink-0 text-action" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1 rounded-full bg-action px-2.5 py-0.5 text-xs font-bold text-on-action shadow-2xs">
+          <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
           <span>موثّق</span>
         </span>
       </div>
@@ -97,7 +97,7 @@ export function TechnicianContactCard({
           اتصال وتواصل مجاني 100% — بدون وسيط أو عمولة
         </p>
         {joinedDate && (
-          <p className="text-center text-2xs text-muted-foreground/80">
+          <p className="text-center text-xs text-muted-foreground">
             عضو موثّق بالدليل منذ {joinedDate}
           </p>
         )}

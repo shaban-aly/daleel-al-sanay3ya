@@ -96,38 +96,38 @@ export function SearchFilters({
         <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
           <span className="font-bold text-muted-foreground">الفلاتر المطبقة:</span>
           {currentQuery && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 font-semibold text-accent">
+            <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-accent/40 bg-accent/10 ps-3 pe-1.5 py-1 font-semibold text-accent">
               <span>بحث: «{currentQuery}»</span>
-              <button type="button" onClick={() => removeFilter("q")} aria-label="إلغاء فلتر البحث" className="hover:text-danger cursor-pointer">
+              <button type="button" onClick={() => removeFilter("q")} aria-label="إلغاء فلتر البحث" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:text-danger transition-colors cursor-pointer">
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </span>
           )}
           {selectedCategoryName && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 font-semibold text-accent">
+            <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-accent/40 bg-accent/10 ps-3 pe-1.5 py-1 font-semibold text-accent">
               <span>مهنة: {selectedCategoryName}</span>
-              <button type="button" onClick={() => removeFilter("category")} aria-label="إلغاء فلتر التخصص" className="hover:text-danger cursor-pointer">
+              <button type="button" onClick={() => removeFilter("category")} aria-label="إلغاء فلتر التخصص" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:text-danger transition-colors cursor-pointer">
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </span>
           )}
           {selectedAreaName && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-action/40 bg-action/10 px-3 py-1 font-semibold text-action">
+            <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-action/40 bg-action/15 ps-3 pe-1.5 py-1 font-semibold text-foreground">
               <span>حي: {selectedAreaName}</span>
-              <button type="button" onClick={() => removeFilter("area")} aria-label="إلغاء فلتر الحي" className="hover:text-danger cursor-pointer">
+              <button type="button" onClick={() => removeFilter("area")} aria-label="إلغاء فلتر الحي" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:text-danger transition-colors cursor-pointer">
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </span>
           )}
           {currentSort && currentSort !== "recent" && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 font-semibold text-accent">
+            <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-accent/40 bg-accent/10 ps-3 pe-1.5 py-1 font-semibold text-accent">
               <span>الترتيب: {currentSort === "name" ? "أبجدياً بالاسم" : "الأحدث أولاً"}</span>
-              <button type="button" onClick={() => removeFilter("sort")} aria-label="إلغاء فلتر الترتيب" className="hover:text-danger cursor-pointer">
+              <button type="button" onClick={() => removeFilter("sort")} aria-label="إلغاء فلتر الترتيب" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:text-danger transition-colors cursor-pointer">
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </span>
           )}
-          <button type="button" onClick={clearAll} className="text-xs font-semibold text-muted-foreground hover:text-danger transition-colors cursor-pointer ps-1">
+          <button type="button" onClick={clearAll} className="inline-flex min-h-9 items-center text-xs font-semibold text-muted-foreground hover:text-danger transition-colors cursor-pointer px-1.5">
             مسح الكل
           </button>
         </div>
@@ -171,7 +171,7 @@ export function SearchFilters({
                   key={opt.value}
                   type="button"
                   onClick={() => setDraft((p) => ({ ...p, sort: opt.value }))}
-                  className={`flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-all cursor-pointer ${
                     draft.sort === opt.value
                       ? "border-accent bg-accent/10 text-accent shadow-2xs"
                       : "border-border bg-background text-muted-foreground hover:border-accent hover:text-foreground"
@@ -203,7 +203,7 @@ export function SearchFilters({
               <button
                 type="button"
                 onClick={() => setDraft((p) => ({ ...p, category: "" }))}
-                className={`inline-flex min-h-8 items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
+                className={`inline-flex min-h-11 items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
                   !draft.category ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-background text-foreground hover:border-accent"
                 }`}
               >
@@ -217,7 +217,7 @@ export function SearchFilters({
                     key={cat.id}
                     type="button"
                     onClick={() => setDraft((p) => ({ ...p, category: isActive ? "" : cat.slug }))}
-                    className={`inline-flex min-h-8 items-center gap-1.5 justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
+                    className={`inline-flex min-h-11 items-center gap-1.5 justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
                       isActive ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-background text-foreground hover:border-accent"
                     }`}
                   >
@@ -239,7 +239,7 @@ export function SearchFilters({
                 <span>المنطقة</span>
               </span>
               {draft.area && (
-                <span className="text-xs font-semibold text-action bg-action/10 rounded-md px-2 py-0.5">
+                <span className="text-xs font-semibold bg-action text-on-action rounded-md px-2 py-0.5">
                   {areas.find((a) => a.slug === draft.area || a.id === draft.area)?.name}
                 </span>
               )}
@@ -248,7 +248,7 @@ export function SearchFilters({
               <button
                 type="button"
                 onClick={() => setDraft((p) => ({ ...p, area: "" }))}
-                className={`inline-flex min-h-8 items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
+                className={`inline-flex min-h-11 items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
                   !draft.area ? "border-action bg-action text-on-action shadow-2xs" : "border-border bg-background text-foreground hover:border-action"
                 }`}
               >
@@ -261,7 +261,7 @@ export function SearchFilters({
                     key={a.id}
                     type="button"
                     onClick={() => setDraft((p) => ({ ...p, area: isActive ? "" : a.slug }))}
-                    className={`inline-flex min-h-8 items-center gap-1 justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
+                    className={`inline-flex min-h-11 items-center gap-1 justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
                       isActive ? "border-action bg-action text-on-action shadow-2xs" : "border-border bg-background text-foreground hover:border-action"
                     }`}
                   >
