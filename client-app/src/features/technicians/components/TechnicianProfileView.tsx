@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { buildAvatarUrl } from "@/lib/storage";
 import { formatArabicDate } from "@/lib/utils";
+import { FavoriteButton } from "@/features/favorites";
 import type { PublicTechnician } from "../types";
 import { TechnicianHeroImage } from "./TechnicianHeroImage";
 import { StickyProfileBar } from "./StickyProfileBar";
@@ -152,8 +153,11 @@ export function TechnicianProfileView({
         </div>
       </section>
 
-      {/* 5. مشاركة الصفحة على الموبايل */}
-      <section aria-label="مشاركة بروفايل الصنايعي" className="flex justify-center lg:hidden">
+      {/* 5. حفظ ومشاركة الصفحة على الموبايل */}
+      <section aria-label="خيارات حفظ ومشاركة بروفايل الصنايعي" className="flex flex-col items-center gap-3 lg:hidden">
+        <div className="w-full max-w-xs">
+          <FavoriteButton technicianId={technician.id} variant="profile" />
+        </div>
         <ShareButtons
           technicianId={technician.id}
           name={technician.full_name}

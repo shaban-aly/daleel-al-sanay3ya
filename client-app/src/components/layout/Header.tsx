@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ShieldCheck, UserPlus } from "lucide-react";
 import { getTechnicianPortalUrl, APP_NAME } from "@/lib/constants";
 import { HeaderSearchButton } from "@/features/search";
+import { HeaderFavoriteLink } from "@/features/favorites";
 import { ThemeToggle } from "./ThemeToggle";
 function NavLinks() {
   return (
@@ -21,7 +22,12 @@ function NavLinks() {
       >
         التصنيفات
       </Link>
-
+      <Link
+        href="/favorites"
+        className="transition-colors hover:text-foreground hover:underline decoration-accent underline-offset-8"
+      >
+        المفضلة
+      </Link>
       <Link
         href="/about"
         className="transition-colors hover:text-foreground hover:underline decoration-accent underline-offset-8"
@@ -70,8 +76,9 @@ export function Header() {
         {/* زر البحث السريع على الديسكتوب (Ctrl+K) */}
         <HeaderSearchButton />
 
-        {/* الإجراءات: تبديل الثيم + زر انضم كصنايعي */}
+        {/* الإجراءات: المفضلة + تبديل الثيم + زر انضم كصنايعي */}
         <div className="flex items-center gap-2.5 shrink-0">
+          <HeaderFavoriteLink />
           <ThemeToggle />
 
           <a

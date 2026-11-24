@@ -8,6 +8,7 @@ import {
   ScrollToTopButton,
 } from "@/components/layout";
 import { SearchModal } from "@/features/search";
+import { FavoritesSync } from "@/features/favorites";
 import { APP_NAME, APP_DESCRIPTION } from "@/lib/constants";
 import "./globals.css";
 
@@ -56,6 +57,7 @@ export default function RootLayout({
         <FloatingWhatsAppButton />
         <ScrollToTopButton />
         <SearchModal />
+        <FavoritesSync />
       </body>
     </html>
   );

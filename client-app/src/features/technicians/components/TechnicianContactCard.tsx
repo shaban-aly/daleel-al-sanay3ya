@@ -5,6 +5,7 @@ import {
   formatPhoneNumber,
   formatTelUrl,
 } from "@/lib/utils";
+import { FavoriteButton } from "@/features/favorites";
 import type { PublicTechnician } from "../types";
 import { CopyPhoneButton } from "./CopyPhoneButton";
 import { ShareButtons } from "./ShareButtons";
@@ -85,6 +86,8 @@ export function TechnicianContactCard({
           <MessageCircle className="size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
           <span>مراسلة عبر واتساب</span>
         </a>
+
+        <FavoriteButton technicianId={technician.id} variant="profile" />
       </div>
 
       {/* نص الطمأنينة وأزرار المشاركة */}

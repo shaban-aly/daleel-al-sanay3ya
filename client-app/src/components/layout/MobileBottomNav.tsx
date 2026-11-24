@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, LayoutGrid, Search, Info } from "lucide-react";
+import { Home, LayoutGrid, Search, Bookmark } from "lucide-react";
 import { useSearchModal } from "@/features/search";
+import { useFavorites } from "@/features/favorites";
 
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { isOpen: isSearchOpen, openSearch } = useSearchModal();
+  const { count: favoritesCount, isReady: isFavoritesReady } = useFavorites();
 
   const isHome = pathname === "/";
   const isCategories = pathname.startsWith("/categories") || pathname.startsWith("/category");
   const isSearchActive = pathname.startsWith("/search") || isSearchOpen;
+  const isFavorites = pathname.startsWith("/favorites");
 
   const items = [
     {
@@ -21,6 +24,7 @@ export function MobileBottomNav() {
       icon: Home,
       isActive: isHome,
       type: "link" as const,
+      badge: null as number | null,
     },
     {
       id: "categories",
@@ -29,6 +33,7 @@ export function MobileBottomNav() {
       icon: LayoutGrid,
       isActive: isCategories,
       type: "link" as const,
+      badge: null as number | null,
     },
     {
       id: "search",
@@ -37,14 +42,16 @@ export function MobileBottomNav() {
       isActive: isSearchActive,
       type: "button" as const,
       onClick: () => openSearch(),
+      badge: null as number | null,
     },
     {
-      id: "about",
-      label: "عن الدليل",
-      href: "/about",
-      icon: Info,
-      isActive: pathname === "/about",
+      id: "favorites",
+      label: "المفضلة",
+      href: "/favorites",
+      icon: Bookmark,
+      isActive: isFavorites,
       type: "link" as const,
+      badge: isFavoritesReady && favoritesCount > 0 ? favoritesCount : null,
     },
   ];
 
@@ -110,13 +117,23 @@ export function MobileBottomNav() {
                   className="absolute -top-px left-1/2 -translate-x-1/2 h-0.5 w-6 rounded-b-full bg-accent"
                 />
               )}
-              <Icon
-                className={`size-5 shrink-0 transition-transform duration-150 ${
-                  active ? "scale-110" : ""
-                }`}
-                strokeWidth={active ? 2.4 : 2}
-                aria-hidden="true"
-              />
+              <div className="relative">
+                <Icon
+                  className={`size-5 shrink-0 transition-transform duration-150 ${
+                    active ? "scale-110" : ""
+                  }`}
+                  strokeWidth={active ? 2.4 : 2}
+                  aria-hidden="true"
+                />
+                {item.badge !== null && item.badge > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1.5 -end-2.5 flex min-w-4 h-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-bold text-on-accent shadow-xs tabular-nums"
+                  >
+                    {item.badge > 99 ? "99+" : item.badge}
+                  </span>
+                )}
+              </div>
               <span className="text-[11px] leading-none">{item.label}</span>
             </Link>
           );

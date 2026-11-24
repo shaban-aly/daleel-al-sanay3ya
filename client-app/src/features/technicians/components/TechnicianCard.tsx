@@ -11,6 +11,7 @@ import {
   getCategoryColorVar,
 } from "@/lib/utils";
 import { getCategoryIcon } from "@/features/categories/utils";
+import { FavoriteButton } from "@/features/favorites";
 import type { TechnicianCardProps } from "../types";
 
 export function TechnicianCard({
@@ -45,6 +46,11 @@ export function TechnicianCard({
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-card shadow-[var(--card-shadow)] transition-all duration-300 hover:-translate-y-1 hover:border-accent hover:shadow-md">
+      {/* زر المفضلة العائم خارج الرابط لضمان صحة شجرة HTML5 */}
+      <div className="absolute end-2.5 top-2.5 z-20">
+        <FavoriteButton technicianId={technician.id} variant="card" />
+      </div>
+
       {/* 1. مساحة الكارت التفاعلية (الصورة + التفاصيل) كرابط واحد لبروفايل الصنايعي */}
       <Link
         href={`/technicians/${technician.id}`}
