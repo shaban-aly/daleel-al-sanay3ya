@@ -7,23 +7,23 @@
 
 ## 1. نموذج الكاش والتخزين (Caching Model)
 
-1. **نموذج Invalidations الموجه بالأحداث (On-Demand Revalidation):**
+1. **نموذج الإبطال الموجه بالأحداث (On-Demand Revalidation):**
    - يعتمد الدليل العام بالكامل على التخزين المسبق للنتائج باستخدام `unstable_cache` من Next.js.
    - النموذج الأساسي للتحديث هو **On-Demand Revalidation** عبر وسوم الكاش (Cache Tags).
-   - عند إجراء أي تعديل أو إضافة في لوحة الإدارة (`admin-app`)، يُرسل Webhook فوري وخفيف إلى المسار الداخلي `/api/revalidate` في `client-app` مع الوسوم المستهدفة.
+   - عند إجراء أي تعديل أو إضافة في لوحة الإدارة (`admin-app`)، يُرسل Webhook فوري وخفيف إلى المسار الداخلي `/api/revalidate` في `client-app` مع الوسوم المستهدفة بدقة.
 
 2. **مدة البقاء الاحتياطية الطويلة (TTL Fallback):**
    - مدة الـ TTL الافتراضية لكل الاستعلامات المخزنة هي **24 ساعة** (`revalidate: 86400`).
-   - لا يتم الاعتماد على انتهاء الوقت لتحديث المحتوى؛ الـ TTL مجرد صمام أمان تلقائي في حال تعطل الاتصال الشبكي المؤقت بين التطبيقات.
+   - لا يتم الاعتماد على انتهاء الوقت لتحديث المحتوى؛ فالـ TTL مجرد صمام أمان تلقائي في حال حدوث عطل شبكي مؤقت بين التطبيقات.
 
-3. **حظر كامل لـ `cookies()` و `headers()` في صفحات واستعلامات الدليل العام:**
+3. **حظر كامل لـ `cookies()` و `headers()` في صفحات واستعلامات الدليل العام (Stateless):**
    - تطبيق الدليل العام (`client-app`) مخصص للمستخدمين والزوار بدون تسجيل دخول.
    - يُحظر استدعاء `cookies()` أو `headers()` داخل مسارات أو استعلامات `client-app`.
    - يضمن ذلك توليد صفحات ساكنة فائقة السرعة بالكامل (Full Static / ISR) دون أن يتحول أي مسار بالخطأ إلى Dynamic Rendering بسبب قراءة الجلسات.
 
-4. **حظر جلب كل الأعمدة (`SELECT *` Prohibition):**
-   - يُمنع منعاً باتاً كتابة `select('*')` في استعلامات الدليل.
-   - يجب تحديد الأعمدة المطلوبة للعرض فقط بالاسم (مثل `select('id, full_name, slug, avatar_url, phone, ...')`) لتقليل حجم الذاكرة المستهلكة في الكاش وحجم الحزم المنقولة عبر الشبكة.
+4. **الحظر الصارم والشامل لجلب كل الأعمدة (`SELECT *` Prohibition):**
+   - يُمنع منعاً باتاً كتابة `select('*')` في كافة استعلامات وميزات التطبيقات.
+   - يجب تحديد الأعمدة المطلوبة للعرض فقط بالاسم صراحة (مثل `select('id, full_name, slug, avatar_url, phone, ...')`) لتقليل حجم الذاكرة المستهلكة في الكاش وحجم الحزم المنقولة عبر الشبكة.
 
 ---
 
@@ -34,17 +34,18 @@
 | `taxonomy:categories` | قائمة جميع المهن النشطة، الأيقونات، عدد الحرفيين، وقوائم التصفح الرئيسية. | إضافة مهنة جديدة، تعديل بياناتها، تغيير ترتيبها، أو تبديل حالة تفعيلها؛ أو اعتماد/تجديد اشتراك صنايعي يغير العدادات. |
 | `taxonomy:areas` | قائمة جميع المناطق النشطة، خيارات الفلترة بالمحافظة والحي. | إضافة منطقة جديدة، تعديل بياناتها، ترتيبها، أو تفعيلها/تعطيلها. |
 | `home:featured` | بيانات الصفحة الرئيسية، الصنايعية المميزين/المعتمدين، والإحصائيات التجميعية. | اعتماد صنايعي جديد، إيقاف تفعيل حساب، تجديد اشتراك، أو إضافة صنايعي إداري. |
-| `category:<slug>` | قائمة الصنايعية التابعين لمهنة محددة، والمناطق المتاحة ضمن هذه المهنة. | اعتماد، تعديل، إيقاف، أو تمديد اشتراك صنايعي ضمن هذه المهنة، أو تعديل الـ slug للمهنة نفسها. |
+| `category:<slug>` | قائمة الصنايعية التابعين لمهنة محددة، والمناطق المتاحة ضمن هذه المهنة (يدعم الحروف العربية والإنجليزية). | اعتماد، تعديل، إيقاف، أو تمديد اشتراك صنايعي ضمن هذه المهنة، أو تعديل الـ slug للمهنة نفسها. |
 | `technician:<id>` | بيانات الملف الشخصي الكامل لصنايعي محدد (الاسم، المعرض، التقييم، الواتساب، الهاتف، الحساب). | اعتماد الحساب، رفضه، إيقافه/تنشيطه، تمديد الاشتراك، أو تعديل البيانات الشخصية للصنايعي. |
 
 ---
 
 ## 3. محرك الاستعلام الموحد (`cachedQuery`)
 
-يتم تغليف دوال الاستعلام العامة في `client-app` عبر المغلف المركزي `cachedQuery` المتواجد في `@/lib/cache`:
+يتم تغليف دوال الاستعلام العامة في `client-app` عبر المغلف المركزي `cachedQuery` المتواجد في `@/lib/cache` بالاشتراك مع العميل العام عديم الحالة `createPublicClient`:
 
 ```typescript
 import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
+import { createPublicClient } from "@/lib/supabase/public";
 
 export const getFeaturedTechnicians = cachedQuery(
   async () => {
@@ -52,6 +53,7 @@ export const getFeaturedTechnicians = cachedQuery(
     const { data } = await supabase
       .from("public_technicians")
       .select("id, full_name, phone, whatsapp, avatar_url, category_name, category_slug, area_name")
+      .order("created_at", { ascending: false })
       .limit(10);
     return data || [];
   },
@@ -67,31 +69,139 @@ export const getFeaturedTechnicians = cachedQuery(
 
 ## 4. مسار إعادة التحقق الداخلي والمحمي (`/api/revalidate`)
 
-1. **التحقق من الهوية:**
-   - يفحص المسار هيدر `x-revalidate-secret` بمقارنته مع `process.env.REVALIDATION_SECRET`.
-   - يُرفض أي طلب مجهول برمز `401 Unauthorized`.
+يحتوي مسار `/api/revalidate` في `client-app` على تدابير أمنية وتحققية صارمة تضمن حماية السيرفر والذاكرة من أي إساءة استخدام:
 
-2. **التحقق من الوسوم (Whitelist Sanitization):**
-   - تُقبل فقط الوسوم المتطابقة مع الأنماط المعتمدة:
-     - `taxonomy:categories`
-     - `taxonomy:areas`
-     - `home:featured`
-     - `category:<slug>` (حروف وأرقام وشرطات)
-     - `technician:<id>` (UUID أو معرّف سليم)
-   - يتم تجاهل ورفض أي وسوم عشوائية لحماية الذاكرة من هجمات الإبطال العشوائي.
+1. **مبدأ الإغلاق عند الفشل (Fail-Closed) وحظر كلمات السر الافتراضية:**
+   - يفحص المسار وجود متغير البيئة `process.env.REVALIDATION_SECRET`.
+   - إذا لم يكن المتغير معيناً في السيرفر، يُرفض الطلب فوراً برمز `500 Server misconfiguration` مع تسجيل تحذير إداري، مع حظر تام لأي Fallback Secret افتراضي في الكود.
 
-3. **التنفيذ غير المانع في لوحة الأدمن (`revalidateClientTags`):**
-   - استدعاء المسار من `admin-app` مغلف بمهلة زمنية (Timeout 4s) ومحمي بـ `try/catch` صامت.
-   - فشل إرسال أمر إعادة التحقق أو تعطل خادم العميل مؤقتاً لا يؤثر نهائياً على سير عمليات السيرفر في لوحة الإدارة ولا يؤدي إلى التراجع عن أي عملية كتابة في قاعدة البيانات.
+2. **المقارنة الآمنة زمنياً ومنع هجمات التوقيت (Timing-Attack Protection):**
+   - يُقارن مفتاح الهيدر `x-revalidate-secret` بالقيمة المتوقعة باستخدام `crypto.timingSafeEqual` بعد مطابقة طول الـ Buffers:
+     ```typescript
+     const secretBuffer = Buffer.from(secret);
+     const expectedBuffer = Buffer.from(expectedSecret);
+     if (
+       secretBuffer.length !== expectedBuffer.length ||
+       !crypto.timingSafeEqual(secretBuffer, expectedBuffer)
+     ) {
+       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+     }
+     ```
+
+3. **سقف صارم لمصفوفة الوسوم (Rate & Memory Limit):**
+   - يشترط المسار أن تكون `tags` مصفوفة غير فارغة وبحد أقصى **30 وسماً** في الطلب الواحد (`tags.length <= 30`).
+   - في حال تجاوز السقف يُرفض الطلب فوراً برمز `400 Bad Request` لحماية موارد السيرفر.
+
+4. **التحقق من القائمة البيضاء ودعم الـ Slugs العربية (Whitelist & UTF-8 Sanitization):**
+   - تُمرر الوسوم بدالة `normalizeAndValidateTag` التي تقوم بفك تشفير الوسم عبر `decodeURIComponent` لمعالجة الـ Slugs العربية المحولة في روابط الـ Webhook.
+   - تُقبل حصراً الوسوم الثابتة المعتمدة (`taxonomy:categories`, `taxonomy:areas`, `home:featured`) أو الوسوم الحبيبية المطابقة للتعبيرات النمطية الصارمة:
+     - `category:<slug>`: حروف عربية وإنجليزية وأرقام وشرطات (`/^[a-zA-Z0-9_\-\u0600-\u06FF]+$/`).
+     - `technician:<id>`: معرّف أو UUID سليم (`/^[a-zA-Z0-9_\-]+$/`).
+   - يتم إهمال أو رفض أي وسم يخالف القائمة البيضاء وإرجاعه في حقل `rejected` ضمن الاستجابة.
 
 ---
 
-## 5. سياسة الصور وشبكة التوزيع (CDN & Supabase Storage)
+## 5. التنفيذ غير المانع في لوحة الأدمن (`revalidateClientTags`)
+
+تُدار عمليات إبطال الكاش من لوحة الإدارة (`admin-app`) عبر الدالة المركزية `revalidateClientTags` في `src/lib/revalidate-client.ts` وفق الضوابط التالية:
+
+1. **تنفيذ غير مانع (Non-blocking):**
+   - استدعاء المسار يتم بهدوء دون تعطيل أو إيقاف تنفيذ الـ Server Actions للإدارة.
+   - فشل الاتصال الشبكي أو تأخر استجابة تطبيق العميل لا يؤدي بأي حال إلى التراجع عن أي عملية كتابة في قاعدة البيانات (No Rollback).
+
+2. **مهلة زمنية قصيرة وحماية الاستجابة (Timeout 3s):**
+   - استخدام `AbortSignal.timeout(3000)` لقطع الطلب في حال تأخر العميل، لمنع تراكم الطلبات المعلقة في السيرفر.
+
+3. **شمولية الإبطال مع كل حدث إداري:**
+   - عند اتخاذ أي إجراء يغيّر حالة ظهور الصنايعي (مثل `approveTechnicianAction`، `rejectTechnicianAction`، `toggleTechnicianStatusAction`، أو `extendSubscriptionAction`)، يتم إرسال حزمة الوسوم الحبيبية والمتأثرة معاً:
+     ```typescript
+     await revalidateClientTags([
+       "home:featured",
+       "taxonomy:categories",
+       `technician:${technicianId}`,
+       `category:${categorySlug}`,
+     ]);
+     ```
+
+---
+
+## 6. دليل المطور لإضافة ميزة أو استعلام جديد (Developer Guide for New Features)
+
+عند إضافة أي ميزة قراءة جديدة في `client-app` أو إجراء كتابة مرتبط بها في `admin-app`، يجب على المطور أو الـ Sub-agent اتباع الخطوات الأربع الإلزامية التالية بالترتيب:
+
+### الخطوة الأولى: تسجيل وسوم الكاش في `src/lib/cache/tags.ts`
+تحقق مما إذا كانت البيانات تتبع وسماً موجوداً بالفعل، وإذا كانت ميزة جديدة تتطلب وسماً مستقلاً، سجّله في كائن `CACHE_TAGS`:
+```typescript
+export const CACHE_TAGS = {
+  // ... الوسوم السابقة
+  newFeature: "feature:items",
+  newFeatureItem: (id: string) => `feature:${id}`,
+} as const;
+```
+*(تأكد من إضافة النمط الجديد إلى دالة التحقق `normalizeAndValidateTag` في مسار `/api/revalidate` إذا كان الوسم ديناميكياً).*
+
+### الخطوة الثانية: كتابة دالة الاستعلام مع حظر `SELECT *`
+أنشئ دالة القراءة داخل `src/features/<feature>/queries.ts` باستخدام العميل العام `createPublicClient()` مع تحديد أسماء الأعمدة الصريحة المطلوبة للواجهة فقط:
+```typescript
+import { createPublicClient } from "@/lib/supabase/public";
+
+// تحديد الحقول الصريحة فقط (ممنوع select('*') نهائياً)
+const SELECT_FIELDS = "id, title, slug, created_at";
+
+async function fetchFeatureItems() {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("feature_table")
+    .select(SELECT_FIELDS)
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+  return data || [];
+}
+```
+
+### الخطوة الثالثة: تغليف الاستعلام بمغلف `cachedQuery`
+غلّف الدالة بمغلف `cachedQuery` مع تمرير مفاتيح الكاش الفريدة `keyParts` والوسوم المناسبة وصمام الأمان الزمني 24 ساعة:
+```typescript
+import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
+
+export const getFeatureItems = cachedQuery(
+  fetchFeatureItems,
+  ["feature", "items-list"],
+  {
+    tags: [CACHE_TAGS.newFeature],
+    revalidate: 86400, // 24 ساعة افتراضياً
+  }
+);
+```
+
+### الخطوة الرابعة: ربط إجراءات الكتابة في الإدارة بالإبطال اللحظي
+داخل ملف `src/features/<feature>/actions.ts` في `admin-app`، استدعِ `revalidateClientTags` بعد إتمام عملية الكتابة في قاعدة البيانات لتحديث الكاش فوراً:
+```typescript
+import { revalidateClientTags } from "@/lib/revalidate-client";
+
+export async function updateFeatureItemAction(id: string) {
+  // 1. تنفيذ العملية في قاعدة البيانات عبر Supabase
+  // ...
+  
+  // 2. إبطال الكاش اللحظي بشكل حبيبي غير مانع
+  await revalidateClientTags([
+    "feature:items",
+    `feature:${id}`,
+  ]);
+
+  return { success: true };
+}
+```
+
+---
+
+## 7. سياسة الصور وشبكة التوزيع (CDN & Supabase Storage)
 
 1. **كاش صور البروفايل (`avatars`):**
    - عند رفع أي صورة شخصية في Supabase Storage عبر السيرفر، يتم تزويدها بهيدر:
      `cacheControl: "31536000"` (سنة كاملة، كاش غير قابل للتغيير Immutable على الـ CDN والعميل).
-   - لتحديث الصورة، يتم توليد اسم مسار فريد وجديد للملف (UUID جديد)، مما يجعل الرابط جديداً بالكامل ويتفادى مشكلة الكاش القديم.
+   - لتحديث الصورة، يتم توليد مسار فريد وجديد للملف (UUID جديد)، مما يجعل الرابط جديداً بالكامل ويتفادى مشكلة الكاش القديم.
 
 2. **تحسين أداء الصور في Next.js (`client-app`):**
    - ضبط `images: { unoptimized: true }` في `next.config.ts`.

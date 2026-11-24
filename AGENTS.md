@@ -39,15 +39,22 @@
 | المسار | الدور الحصري | الاتصال بـ Supabase |
 |---|---|---|
 | `src/app/**/page.tsx`, `layout.tsx` | مسارات وهيكل خفيف فقط (Thin Pages/Layouts) | **ممنوع نهائياً** |
-| `src/app/**/route.ts` | نقاط استقبال مثل `/auth/callback` | مسموح عبر `server.ts` |
-| `src/features/<feature>/queries.ts` | قراءة البيانات والتحقق من الصلاحيات (Server-side) | مسموح عبر `server.ts` |
+| `src/app/**/route.ts` | نقاط استقبال مثل `/auth/callback` و `/api/revalidate` | مسموح عبر `server.ts` |
+| `src/features/<feature>/queries.ts` | قراءة البيانات والتحقق من الصلاحيات (Server-side) | مسموح عبر `server.ts` أو `public.ts` |
 | `src/features/<feature>/actions.ts` | الكتابة، الـ RPCs، والتحقق (`"use server"`) | مسموح عبر `server.ts` |
 | `src/features/<feature>/components/` | واجهات الميزة (تستقبل `props` وتنادي `actions.ts`) | **ممنوع نهائياً** |
 | `src/components/ui/` و `layout/` | مكونات شكلية صمّاء وقابلة لإعادة الاستخدام | **ممنوع نهائياً** |
-| `src/lib/supabase/` | تهيئة عملاء Supabase (`client.ts`, `server.ts`) | البنية التحتية |
+| `src/lib/supabase/client.ts`, `server.ts` | تهيئة عملاء Supabase للجلسات والمصادقة | البنية التحتية |
+| `src/lib/supabase/public.ts` | تهيئة عميل Supabase العام وعديم الحالة (`createPublicClient`) لـ `client-app` | البنية التحتية (عام فقط) |
+| `src/lib/cache/` | محرك وسوم الكاش (`CACHE_TAGS`) ومغلف `cachedQuery` لإدارة كاش ISR | لا ينطبق |
 | `src/lib/storage.ts` | رفع الصور، ضغطها، `Signed URLs`، و `buildAvatarUrl()` | مسموح (Storage فقط) |
-| `src/lib/constants.ts` | بيانات الإدارة المركزية (`getAdminContact()`، بيانات الدفع) | لا ينطبق |
+| `src/lib/constants.ts` | بيانات الإدارة المركزية (`getAdminContact()`، بيانات الدفع، حقوق المطور) | لا ينطبق |
 | `src/lib/utils.ts` | دوال مساعدة (توحيد أرقام الهواتف، التواريخ، ألوان المهن) | لا ينطبق |
+
+### قواعد الاستعلامات والكاش في الدليل العام (`client-app`)
+- **عميل عام عديم الحالة (Stateless):** إلزامية استخدام `createPublicClient` أو `publicClient` المستورد من `@/lib/supabase/public` في كافة استعلامات `client-app`، مع الحظر التام لاستدعاء `cookies()` أو `headers()` داخل مسارات أو استعلامات الدليل العام لضمان كاش ISR وتوليد ساكن فائق السرعة.
+- **التغليف الموحد بـ `cachedQuery`:** إلزامية تغليف كافة دوال القراءة في `queries.ts` بمغلف `cachedQuery` مع تمرير الوسوم المناسبة من `CACHE_TAGS` وتعيين `revalidate: 86400` كصمام أمان زمني.
+- **الحظر الصارم لـ `SELECT *`:** يُمنع منعاً باتاً كتابة `select('*')` في كافة الاستعلامات والميزات عبر التطبيقات الثلاثة؛ يجب كتابة أسماء الأعمدة الصريحة حصراً (مثل `select('id, full_name, slug, ...')`) لتقليل حجم الذاكرة وحزم الشبكة المنقولة.
 
 ### الميزات المعتمدة لكل تطبيق
 - **`admin-app/src/features/`** (بورت `3001`): `auth` · `overview` · `taxonomy` · `technicians` · `subscriptions`
@@ -90,11 +97,21 @@
 - **التوجيه بعد الدخول في بوابة الصنايعية (`technician-app`):** `src/proxy.ts` يتولى تحديث الجلسة وحماية المسارات الخاصة (`/dashboard` و `/onboarding`) فقط، بينما فحص وجود سجل الصنايعي في جدول `technicians` والتوجيه بين `/onboarding` و `/dashboard` يتم داخل مسار `/auth/callback/route.ts` وداخل Server Components.
 - **تطهير الهواتف:** تحويل الأرقام العربية وحذف الصفر البادئ تلقائياً لبناء روابط واتساب صحيحة (`https://wa.me/201xxxxxxxxx`).
 
-### ج) التصميم والثيم والـ RTL (`docs/DESIGN.md`)
+### ج) قواعد الكاش وإعادة التحقق (Caching & Revalidation Rules)
+- **العزل الحبيبي الصارم (Granular Isolation):** بروفايلات الفنيين مربوطة بـ `technician:<id>` وقوائم المهن بـ `category:<slug>`. لا يجوز إبطال وسوم عامة عند تغيير يخص فني واحد؛ بل تُبطل الوسوم الدقيقة والمتأثرة فقط لمنع إفراغ الكاش عشوائياً.
+- **أمان بوابة الـ Webhook (`/api/revalidate`):** حظر تام لأي كلمة سر افتراضية (Hardcoded Fallback Secret). تطبيق مبدأ Fail-Closed (إذا لم يتوفر `REVALIDATION_SECRET` في البيئة يُرفض الطلب فوراً برمز 500)، واستخدام المقارنة ذات الوقت الثابت `crypto.timingSafeEqual` بعد مطابقة أطوال الـ Buffers لمنع هجمات التوقيت (Timing Attacks)، ووضع سقف صارم لمصفوفة الوسوم (30 وسماً كحد أقصى في الطلب الواحد)، مع فك تشفير الوسوم بـ `decodeURIComponent` لدعم الـ Slugs العربية والتأكد من مطابقة النمط للـ Whitelist.
+- **عمليات الإبطال غير المانعة في الإدارة (`revalidateClientTags`):** استدعاءات إبطال الكاش من `admin-app` يجب أن تكون غير مانعة (Non-blocking) ومحصنة بالكامل بمهلة زمنية قصيرة (Timeout 3s) وكتلة `try/catch` صامتة، بحيث لا تعطل أو تؤخر استجابة الـ Server Actions لمدير النظام نهائياً حتى في حال انقطاع الشبكة أو تعطل خادم الدليل العام مؤقتاً.
+- **شمولية الإبطال الإداري:** أي إجراء إداري يُغير حالة ظهور الفني (اعتماد الحساب `approve_technician`، الرفض، الحظر/إلغاء التنشيط، أو تمديد الاشتراك) يجب أن يبطل حزمة الوسوم المتأثرة بدقة (`home:featured`, `taxonomy:categories`, `technician:<id>`, `category:<slug>`).
+
+### د) التصميم والثيم والـ RTL والروابط الخارجية (`docs/DESIGN.md`)
 - **مكونات `shadcn/ui` و `Radix UI`:** تُبنى طبقة المكونات المشتركة داخل `src/components/ui/` بالاعتماد على بريمتيفز `@radix-ui/*` الخالية من الأنماط (نمط `shadcn/ui`)، مع تنسيقها حصراً بـ Semantic Tokens وتطبيق الخصائص المنطقية للـ RTL (مثل القوائم المنسدلة عبر Portal في `Select.tsx` لمنع اقتصاصها داخل النوافذ المنبثقة)، ويُعمم نفس الإعداد على `client-app` و `technician-app`.
 - **Semantic Tokens فقط:** استخدام متغيرات `globals.css` حصراً (`bg-background`, `bg-card`, `bg-accent`, `text-on-accent`, `bg-action`, ...). ممنوع تماماً ألوان Tailwind الخام (`bg-white`, `bg-black`, `text-gray-*`, `border-slate-*`) وممنوع كتابة كلاسات `dark:` يدوياً (يُستثنى حصراً استخدام `bg-black/60` و `bg-black/75` لطبقات التعتيم الخلفية Backdrop Overlays في الـ Modals و الـ Drawers فقط).
 - **تفكيك المكونات وحجم الملفات:** في الميزات القادمة، يجب تنظيم المكونات داخل مجلد `components/` لكل ميزة، وفصل الجداول عن الـ Modals والنماذج لضمان ألا تتجاوز الملفات ~250–300 سطر.
 - **العربية والاتجاه:** `lang="ar" dir="rtl"` وخط `Cairo` في التطبيقات الثلاثة، كل النصوص الظاهرة للمستخدم عربية بسيطة، وأرقام الهواتف والإيميلات بـ `dir="ltr"`.
+- **قواعد الروابط الخارجية وحقوق المطور:**
+  - أي رابط خارجي يُفتح في نافذة جديدة (`target="_blank"`) يجب تزويده بـ `rel="noopener noreferrer"` لأمان المتصفح وحماية الأداء.
+  - تعريف بيانات المطور مركزياً في `src/lib/constants.ts` بـ `UPPER_SNAKE_CASE` وبروتوكول صريح (`DEVELOPER_NAME` و `DEVELOPER_WEBSITE_URL = "https://..."`).
+  - عزل النصوص والأسماء الإنجليزية في بيئة الـ RTL بـ `<span dir="ltr">`.
 
 ---
 
@@ -114,6 +131,9 @@
 لا يجوز للـ Orchestrator تسليم أي مهمة للمستخدم قبل التحقق الفعلي من البنود التالية:
 - [ ] نجاح `npx tsc --noEmit` و `npm run build` داخل التطبيق المستهدف بدون أخطاء.
 - [ ] عدم وجود أي استيراد لـ `@/lib/supabase/*` أو `.from()` أو `.rpc()` داخل `src/app/` (عدا `route.ts`) أو `components/`.
+- [ ] عدم وجود أي `SELECT *` في أي ملف استعلام على الإطلاق، وكتابة أسماء الأعمدة الصريحة حصراً.
+- [ ] كافة استعلامات `client-app` تستخدم `@/lib/supabase/public` (`createPublicClient` أو `publicClient`) ومغلفة بـ `cachedQuery` مع وسوم `CACHE_TAGS`، دون أي استدعاء لـ `cookies()` أو `headers()`.
+- [ ] عدم وجود أي كلمات سر افتراضية (Hardcoded Fallbacks) في مسارات إعادة التحقق أو الأمان، وتطبيق مبدأ Fail-Closed ومقارنة `crypto.timingSafeEqual`.
 - [ ] عدم وجود `signOut()` أو تعديل Cookies داخل أي Server Component.
 - [ ] عدم وجود أي ألوان Tailwind خام أو كلاسات `dark:` يدوية في الملفات المعدّلة.
 - [ ] جميع مكونات الواجهة موجودة داخل `src/features/<feature>/components/`، ولا يتجاوز أي ملف مكون 300 سطر، مع فصل الجداول والـ Modals والفورمز منطقياً.
