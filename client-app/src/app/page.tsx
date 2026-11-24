@@ -12,7 +12,7 @@ import {
 import { APP_DESCRIPTION } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "الرئيسية — دليل صنايعية وفنيين السويس الموثوقين",
+  title:"دليل الصنايعية - السويس",
   description: APP_DESCRIPTION,
 };
 
