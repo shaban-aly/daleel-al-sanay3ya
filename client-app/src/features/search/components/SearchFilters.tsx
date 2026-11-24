@@ -24,7 +24,7 @@ export function SearchFilters({
   currentQuery = "",
   currentCategory = "",
   currentArea = "",
-  currentSort = "verified",
+  currentSort = "recent",
 }: SearchFiltersProps) {
   const router = useRouter();
   const [openSheet, setOpenSheet] = useState(false);
@@ -35,9 +35,14 @@ export function SearchFilters({
   }, [currentCategory, currentArea, currentSort]);
 
   const activeCount =
-    (currentQuery ? 1 : 0) + (currentCategory ? 1 : 0) + (currentArea ? 1 : 0) + (currentSort !== "verified" ? 1 : 0);
+    (currentQuery ? 1 : 0) +
+    (currentCategory ? 1 : 0) +
+    (currentArea ? 1 : 0) +
+    (currentSort && currentSort !== "recent" ? 1 : 0);
   const draftCount =
-    (draft.category ? 1 : 0) + (draft.area ? 1 : 0) + (draft.sort !== "verified" ? 1 : 0);
+    (draft.category ? 1 : 0) +
+    (draft.area ? 1 : 0) +
+    (draft.sort && draft.sort !== "recent" ? 1 : 0);
 
   const selectedCategoryName = categories.find((c) => c.slug === currentCategory || c.id === currentCategory)?.name;
   const selectedAreaName = areas.find((a) => a.slug === currentArea || a.id === currentArea)?.name;
@@ -53,11 +58,11 @@ export function SearchFilters({
   };
 
   const removeFilter = (key: "q" | "category" | "area" | "sort") => {
-    router.push(buildSearchUrl({ q: currentQuery, category: currentCategory, area: currentArea, sort: currentSort }, { [key]: key === "sort" ? "verified" : "" }), { scroll: false });
+    router.push(buildSearchUrl({ q: currentQuery, category: currentCategory, area: currentArea, sort: currentSort }, { [key]: key === "sort" ? "recent" : "" }), { scroll: false });
   };
 
   const clearAll = () => {
-    router.push(buildSearchUrl({ q: "", category: "", area: "", sort: "verified" }, { q: "", category: "", area: "", sort: "verified" }), { scroll: false });
+    router.push(buildSearchUrl({ q: "", category: "", area: "", sort: "recent" }, { q: "", category: "", area: "", sort: "recent" }), { scroll: false });
   };
 
   return (
@@ -114,9 +119,9 @@ export function SearchFilters({
               </button>
             </span>
           )}
-          {currentSort !== "verified" && (
+          {currentSort && currentSort !== "recent" && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-1 font-semibold text-accent">
-              <span>الترتيب: الأحدث أولاً</span>
+              <span>الترتيب: {currentSort === "name" ? "أبجدياً بالاسم" : "الأحدث أولاً"}</span>
               <button type="button" onClick={() => removeFilter("sort")} aria-label="إلغاء فلتر الترتيب" className="hover:text-danger cursor-pointer">
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -136,12 +141,16 @@ export function SearchFilters({
         footer={
           <div className="flex items-center gap-2.5">
             {draftCount > 0 && (
-              <Button type="button" variant="secondary" onClick={() => setDraft({ category: "", area: "", sort: "verified" })} className="shrink-0 min-h-11 px-4 text-xs font-bold">
+              <Button type="button" variant="secondary" onClick={() => setDraft({ category: "", area: "", sort: "recent" })} className="shrink-0 min-h-11 px-4 text-xs font-bold">
                 إعادة ضبط
               </Button>
             )}
             <Button type="button" onClick={applyFilters} variant="primary" className="flex-1 min-h-11 text-xs font-bold">
-              عرض النتائج {draftCount > 0 ? `(${draftCount})` : ""}
+              عرض النتائج {draftCount > 0 && (
+                <span dir="ltr" className="tabular-nums font-mono">
+                  ({draftCount})
+                </span>
+              )}
             </Button>
           </div>
         }
@@ -155,8 +164,8 @@ export function SearchFilters({
             </div>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { value: "verified", label: "الموثّقون أولاً" },
                 { value: "recent", label: "الأحدث أولاً" },
+                { value: "name", label: "أبجدياً بالاسم" },
               ].map((opt) => (
                 <button
                   key={opt.value}

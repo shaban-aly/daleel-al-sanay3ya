@@ -16,7 +16,11 @@ export function AboutHero() {
     <section className="relative overflow-hidden border-b border-border bg-card/40 backdrop-blur-xs py-12 sm:py-16 lg:py-20">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(59,95,227,0.12),transparent)]"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse 80% 60% at 50% -20%, color-mix(in srgb, var(--accent) 10%, transparent), transparent)",
+        }}
       />
 
       <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8">

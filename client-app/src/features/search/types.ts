@@ -23,6 +23,7 @@ export interface SearchTechniciansOptions {
   query?: string;
   category?: string;
   area?: string;
+  sort?: string;
   limit?: number;
 }
 

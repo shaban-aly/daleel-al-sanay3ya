@@ -37,10 +37,14 @@ export function SearchHeader({
     <div className="relative overflow-hidden border-b border-border bg-card/40 backdrop-blur-xs py-8 sm:py-10">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_50%_at_50%_-20%,rgba(59,95,227,0.1),transparent)]"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse 70% 50% at 50% -20%, color-mix(in srgb, var(--accent) 10%, transparent), transparent)",
+        }}
       />
 
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <h1 className="text-2xl font-black text-foreground sm:text-3xl lg:text-4xl">
           {initialQuery
             ? `نتائج البحث عن «${initialQuery}»`

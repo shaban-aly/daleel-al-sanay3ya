@@ -26,7 +26,7 @@ export function buildSearchUrl(
     params.set("area", merged.area.trim());
   }
 
-  if (merged.sort && merged.sort.trim() && merged.sort !== "verified") {
+  if (merged.sort && merged.sort.trim() && merged.sort !== "recent" && merged.sort !== "verified") {
     params.set("sort", merged.sort.trim());
   }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, LayoutGrid, Search, MoreHorizontal } from "lucide-react";
+import { Home, LayoutGrid, Search, Info } from "lucide-react";
 import { useSearchModal } from "@/features/search";
 
 export function MobileBottomNav() {
@@ -39,12 +39,12 @@ export function MobileBottomNav() {
       onClick: () => openSearch(),
     },
     {
-      id: "more",
-      label: "المزيد",
-      icon: MoreHorizontal,
-      isActive: false,
-      type: "button" as const,
-      onClick: () => {},
+      id: "about",
+      label: "عن الدليل",
+      href: "/about",
+      icon: Info,
+      isActive: pathname === "/about",
+      type: "link" as const,
     },
   ];
 
@@ -92,27 +92,7 @@ export function MobileBottomNav() {
             );
           }
 
-          // زر المزيد (فارغ حالياً بدون إجراء)
-          if (item.type === "button") {
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={item.onClick}
-                aria-label={item.label}
-                className="relative flex flex-col items-center justify-center h-full py-1 gap-1 text-muted-foreground hover:text-foreground font-medium transition-colors cursor-pointer"
-              >
-                <Icon
-                  className="size-5 shrink-0 transition-transform duration-150 active:scale-95"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-                <span className="text-[11px] leading-none">{item.label}</span>
-              </button>
-            );
-          }
-
-          // الروابط القياسية (الرئيسية والتصنيفات)
+          // الروابط القياسية (الرئيسية، التصنيفات، وعن الدليل)
           return (
             <Link
               key={item.id}

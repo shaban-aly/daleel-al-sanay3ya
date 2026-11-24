@@ -29,7 +29,11 @@ export function LegalPage({ doc }: LegalPageProps) {
       <header className="relative overflow-hidden border-b border-border bg-card/60 backdrop-blur-xs py-10 sm:py-14">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_50%_at_50%_-20%,rgba(59,95,227,0.1),transparent)]"
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{
+            backgroundImage:
+              "radial-gradient(ellipse 70% 50% at 50% -20%, color-mix(in srgb, var(--accent) 10%, transparent), transparent)",
+          }}
         />
 
         <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8">

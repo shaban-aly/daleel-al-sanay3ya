@@ -53,6 +53,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       query: q,
       category,
       area,
+      sort: params.sort,
       limit: 30,
     }),
     getSearchFiltersData(),
@@ -66,7 +67,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         area={area}
       />
 
-      <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
           {/* السايدبار الثابت على الشاشات الكبيرة */}
           <aside className="hidden lg:block lg:w-64 xl:w-72 shrink-0 sticky top-24">
