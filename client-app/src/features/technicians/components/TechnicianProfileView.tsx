@@ -162,6 +162,8 @@ export function TechnicianProfileView({
           technicianId={technician.id}
           name={technician.full_name}
           categoryName={technician.category_name}
+          technicianTitle={technician.category_technician_title}
+          areaName={technician.area_name}
         />
       </section>
 
