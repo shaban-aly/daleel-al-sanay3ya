@@ -86,7 +86,7 @@ export function CompactRelatedTechnicians({
                       title="موثق بالرقم القومي"
                       className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-action text-on-action"
                     >
-                      <Check className="size-2.5 stroke-[3]" aria-hidden="true" />
+                      <Check className="size-2.5 stroke-2" aria-hidden="true" />
                     </span>
                   </div>
 

@@ -39,10 +39,7 @@ export function ImageViewer({
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
+  useEffect(() => { setMounted(true); }, []);
   useBodyScrollLock(open);
 
   const lastTapRef = useRef<number>(0);
@@ -87,14 +84,12 @@ export function ImageViewer({
 
   useEffect(() => {
     if (!open) return;
-
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
       else if (e.key === "+" || e.key === "=") handleZoomIn();
       else if (e.key === "-") handleZoomOut();
       else if (e.key === "0") handleReset();
     }
-
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose, handleZoomIn, handleZoomOut, handleReset]);
@@ -111,7 +106,6 @@ export function ImageViewer({
     } else if (e.touches.length === 1) {
       const touch = e.touches[0];
       const now = Date.now();
-
       if (now - lastTapRef.current < 300) {
         lastTapRef.current = 0;
         setIsTransitioning(true);
@@ -121,20 +115,17 @@ export function ImageViewer({
         } else {
           setScale(DOUBLE_TAP_SCALE);
           const rect = e.currentTarget.getBoundingClientRect();
-          const offsetX = (rect.width / 2 - touch.clientX) * 0.6;
-          const offsetY = (rect.height / 2 - touch.clientY) * 0.6;
-          setPosition({ x: offsetX, y: offsetY });
+          setPosition({
+            x: (rect.width / 2 - touch.clientX) * 0.6,
+            y: (rect.height / 2 - touch.clientY) * 0.6,
+          });
         }
         return;
       }
       lastTapRef.current = now;
-
       if (scaleRef.current > 1) {
         setIsTransitioning(false);
-        dragStartRef.current = {
-          x: touch.clientX - posRef.current.x,
-          y: touch.clientY - posRef.current.y,
-        };
+        dragStartRef.current = { x: touch.clientX - posRef.current.x, y: touch.clientY - posRef.current.y };
       } else {
         dragStartRef.current = { x: touch.clientX, y: touch.clientY };
       }
@@ -146,10 +137,7 @@ export function ImageViewer({
       if (e.cancelable) e.preventDefault();
       const currentDist = getDistance(e.touches[0], e.touches[1]);
       const factor = currentDist / pinchStartDistRef.current;
-      const newScale = Math.min(
-        Math.max(pinchStartScaleRef.current * factor, MIN_SCALE),
-        MAX_SCALE
-      );
+      const newScale = Math.min(Math.max(pinchStartScaleRef.current * factor, MIN_SCALE), MAX_SCALE);
       setScale(newScale);
       if (newScale <= 1.05) setPosition({ x: 0, y: 0 });
     } else if (e.touches.length === 1 && dragStartRef.current) {
@@ -202,32 +190,28 @@ export function ImageViewer({
 
   if (!open || !src || !mounted) return null;
 
+  const btnBase = "flex items-center justify-center rounded-lg border border-border bg-elevated text-foreground transition-all hover:border-accent hover:bg-card active:scale-95 cursor-pointer";
+
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title || alt || "معاينة الصورة"}
-      className="fixed inset-0 z-50 flex flex-col bg-black/95 select-none touch-none"
+      className="fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-sm select-none touch-none"
     >
-      {/* شريط الأدوات العلوي */}
-      <header className="relative z-20 flex items-center justify-between border-b border-white/10 bg-black/50 px-4 py-3 backdrop-blur-md">
+      <header className="relative z-20 flex items-center justify-between border-b border-border bg-card/85 px-4 py-3 backdrop-blur-md">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onClose}
             aria-label="إغلاق العارض"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition-colors hover:bg-white/20 active:scale-95 cursor-pointer"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-elevated text-foreground transition-all hover:border-accent hover:bg-card active:scale-95 cursor-pointer"
           >
             <X className="size-5" />
           </button>
-          {title && (
-            <h3 className="truncate text-sm sm:text-base font-bold text-white">
-              {title}
-            </h3>
-          )}
+          {title && <h3 className="truncate text-sm sm:text-base font-bold text-foreground">{title}</h3>}
         </div>
 
-        {/* أزرار التكبير والتصغير */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
@@ -235,39 +219,36 @@ export function ImageViewer({
             disabled={scale <= MIN_SCALE}
             title="تصغير (-)"
             aria-label="تصغير"
-            className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer"
+            className={`h-10 w-10 disabled:opacity-30 disabled:pointer-events-none ${btnBase}`}
           >
             <Minus className="size-4" />
           </button>
-
           <button
             type="button"
             onClick={handleReset}
             title="إعادة الحجم الافتراضي"
             aria-label="إعادة الحجم الافتراضي"
-            className="flex h-10 min-w-12 items-center justify-center rounded-lg bg-white/10 px-2 text-xs font-bold font-mono text-white transition-colors hover:bg-white/20 active:scale-95 cursor-pointer"
+            className={`h-10 min-w-12 px-2 text-xs font-bold ${btnBase}`}
           >
-            {Math.round(scale * 100)}%
+            <span dir="ltr" className="tabular-nums font-mono">{Math.round(scale * 100)}%</span>
           </button>
-
           <button
             type="button"
             onClick={handleZoomIn}
             disabled={scale >= MAX_SCALE}
             title="تكبير (+)"
             aria-label="تكبير"
-            className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30 disabled:pointer-events-none active:scale-95 cursor-pointer"
+            className={`h-10 w-10 disabled:opacity-30 disabled:pointer-events-none ${btnBase}`}
           >
             <Plus className="size-4" />
           </button>
-
           {scale > 1 && (
             <button
               type="button"
               onClick={handleReset}
               title="إعادة ضبط"
               aria-label="إعادة ضبط"
-              className="hidden sm:flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-white transition-colors hover:bg-white/20 active:scale-95 cursor-pointer"
+              className={`hidden sm:flex h-10 w-10 ${btnBase}`}
             >
               <RotateCcw className="size-4" />
             </button>
@@ -275,7 +256,6 @@ export function ImageViewer({
         </div>
       </header>
 
-      {/* منطقة عرض الصورة */}
       <main
         className="relative flex flex-1 items-center justify-center overflow-hidden p-2 sm:p-6 cursor-grab active:cursor-grabbing"
         onTouchStart={handleTouchStart}
@@ -300,13 +280,12 @@ export function ImageViewer({
             src={src}
             alt={alt}
             draggable={false}
-            className="max-h-[82vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl pointer-events-none"
+            className="max-h-[82vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl pointer-events-none border border-border/30"
           />
         </div>
       </main>
 
-      {/* تلميح سفلي للمستخدم */}
-      <footer className="border-t border-white/10 bg-black/50 px-4 py-2.5 text-center text-xs text-white/70 backdrop-blur-md">
+      <footer className="border-t border-border bg-card/85 px-4 py-2.5 text-center text-xs text-muted-foreground backdrop-blur-md">
         <span>اضغط مرتين للتكبير السريع أو استخدم أزرار التكبير</span>
       </footer>
     </div>,

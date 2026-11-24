@@ -53,7 +53,7 @@ export default async function TechnicianDetailPage({
   const categorySlug = categoryItem ? categoryItem.slug : undefined;
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 py-4 sm:py-8">
+    <div className="w-full max-w-6xl mx-auto px-4 py-4 sm:py-8">
       <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
         {/* العمود الرئيسي يميناً في RTL */}
         <div className="flex-1 min-w-0 w-full">

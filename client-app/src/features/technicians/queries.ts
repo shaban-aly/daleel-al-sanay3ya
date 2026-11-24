@@ -9,36 +9,52 @@ export async function getPublicTechnicianById(
 ): Promise<PublicTechnician | null> {
   if (!id) return null;
 
-  const supabase = createPublicServerClient();
+  try {
+    const supabase = createPublicServerClient();
 
-  const { data, error } = await supabase
-    .from("public_technicians")
-    .select("*")
-    .eq("id", id)
-    .single();
+    const { data, error } = await supabase
+      .from("public_technicians")
+      .select("*")
+      .eq("id", id)
+      .single();
 
-  if (error || !data) {
+    if (error || !data) {
+      if (error && error.code !== "PGRST116") {
+        console.error("Error fetching public technician by id:", error);
+      }
+      return null;
+    }
+
+    return data as PublicTechnician;
+  } catch (err) {
+    console.error("Unexpected error in getPublicTechnicianById:", err);
     return null;
   }
-
-  return data as PublicTechnician;
 }
 
 /**
  * جلب إجمالي عدد الصنايعية الموثقين في الدليل العام
  */
 export async function getPublicTechniciansCount(): Promise<number> {
-  const supabase = createPublicServerClient();
+  try {
+    const supabase = createPublicServerClient();
 
-  const { count, error } = await supabase
-    .from("public_technicians")
-    .select("*", { count: "exact", head: true });
+    const { count, error } = await supabase
+      .from("public_technicians")
+      .select("*", { count: "exact", head: true });
 
-  if (error || count === null) {
+    if (error || count === null) {
+      if (error) {
+        console.error("Error fetching public technicians count:", error);
+      }
+      return 0;
+    }
+
+    return count;
+  } catch (err) {
+    console.error("Unexpected error in getPublicTechniciansCount:", err);
     return 0;
   }
-
-  return count;
 }
 
 /**
@@ -52,24 +68,32 @@ export async function getRelatedPublicTechnicians(
 ): Promise<PublicTechnician[]> {
   if (!categoryId) return [];
 
-  const supabase = createPublicServerClient();
+  try {
+    const supabase = createPublicServerClient();
 
-  let queryBuilder = supabase
-    .from("public_technicians")
-    .select("*")
-    .eq("category_id", categoryId);
+    let queryBuilder = supabase
+      .from("public_technicians")
+      .select("*")
+      .eq("category_id", categoryId);
 
-  if (excludeId) {
-    queryBuilder = queryBuilder.neq("id", excludeId);
-  }
+    if (excludeId) {
+      queryBuilder = queryBuilder.neq("id", excludeId);
+    }
 
-  const { data, error } = await queryBuilder
-    .order("created_at", { ascending: false })
-    .limit(limit);
+    const { data, error } = await queryBuilder
+      .order("created_at", { ascending: false })
+      .limit(limit);
 
-  if (error || !data) {
+    if (error || !data) {
+      if (error) {
+        console.error("Error fetching related public technicians:", error);
+      }
+      return [];
+    }
+
+    return data as PublicTechnician[];
+  } catch (err) {
+    console.error("Unexpected error in getRelatedPublicTechnicians:", err);
     return [];
   }
-
-  return data as PublicTechnician[];
 }

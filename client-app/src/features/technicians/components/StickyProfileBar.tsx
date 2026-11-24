@@ -27,7 +27,7 @@ export function StickyProfileBar({
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2 text-base font-semibold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
           aria-label={`اتصال هاتفي بالفني ${fullName}`}
         >
-          <Phone className="size-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <Phone className="size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
           <span>اتصال هاتفي</span>
         </a>
 
@@ -38,7 +38,7 @@ export function StickyProfileBar({
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-action px-3 py-2 text-base font-semibold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
           aria-label={`مراسلة الفني ${fullName} عبر واتساب`}
         >
-          <MessageCircle className="size-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <MessageCircle className="size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
           <span>واتساب فوري</span>
         </a>
       </div>

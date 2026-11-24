@@ -94,7 +94,7 @@ export function TechnicianCard({
           )}
 
           {/* تدرج ظلي سفلي ناعم يبرز شارة المنطقة على أي خلفية صورة */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-black/50 via-black/15 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-background/70 via-background/25 to-transparent" />
 
           {/* شارة التوثيق العائمة في الزاوية العلوية */}
           <div className="absolute start-2.5 top-2.5 z-10">
@@ -152,7 +152,7 @@ export function TechnicianCard({
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs sm:text-sm font-bold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
             aria-label={`اتصال هاتفي بالفني ${technician.full_name}`}
           >
-            <Phone className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            <Phone className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>اتصال</span>
           </a>
 
@@ -163,7 +163,7 @@ export function TechnicianCard({
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-action px-3 py-2 text-xs sm:text-sm font-bold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
             aria-label={`مراسلة الفني ${technician.full_name} عبر واتساب`}
           >
-            <MessageCircle className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            <MessageCircle className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>واتساب</span>
           </a>
         </div>
