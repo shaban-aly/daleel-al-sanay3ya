@@ -110,7 +110,7 @@ export function TechnicianCard({
               title="فني موثق بعد التحقق من بطاقة الرقم القومي"
             >
               <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>موثّق بالرقم القومي</span>
+              <span>موثّق</span>
             </span>
           </div>
 
@@ -133,13 +133,14 @@ export function TechnicianCard({
           {/* شارة التخصص والمهنة */}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span
-              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold select-none"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold select-none border"
               style={{
                 backgroundColor: `color-mix(in srgb, var(${colorVar}) 12%, transparent)`,
-                color: `var(${colorVar})`,
+                borderColor: `color-mix(in srgb, var(${colorVar}) 25%, transparent)`,
+                color: "var(--foreground)",
               }}
             >
-              <CategoryIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              <CategoryIcon className="size-3.5 shrink-0" style={{ color: `var(${colorVar})` }} aria-hidden="true" />
               <span>{technician.category_name}</span>
             </span>
           </div>

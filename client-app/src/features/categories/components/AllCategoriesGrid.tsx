@@ -34,6 +34,7 @@ export function AllCategoriesGrid({
           aria-label="قائمة التصنيفات والمهن الحرفية"
           className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4"
         >
+          <h2 className="sr-only">قائمة المهن والتخصصات الحرفية بالسويس</h2>
           {categories.map((cat) => (
             <CategoryCard key={cat.id} category={cat} />
           ))}

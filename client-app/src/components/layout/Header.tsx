@@ -63,8 +63,8 @@ export function Header() {
             <span className="text-base sm:text-lg md:text-xl font-bold leading-tight tracking-normal text-foreground truncate max-w-[200px] sm:max-w-none">
               {APP_NAME}
             </span>
-            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-action">
-              <ShieldCheck className="size-3" aria-hidden="true" />
+            <span className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+              <ShieldCheck className="size-3.5 text-action" aria-hidden="true" />
               <span>فنيون موثوقون</span>
             </span>
           </div>

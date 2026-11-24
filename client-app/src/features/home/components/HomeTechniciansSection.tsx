@@ -19,8 +19,8 @@ export function HomeTechniciansSection({
       {/* رأس السكشن */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-start">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-action">
-            <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
+            <ShieldCheck className="size-4 shrink-0 text-action" aria-hidden="true" />
             <span>فنيون معتمدون بالرقم القومي</span>
           </div>
           <h2

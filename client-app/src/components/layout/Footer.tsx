@@ -46,8 +46,8 @@ export function Footer() {
               {APP_DESCRIPTION}
             </p>
 
-            <div className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-action">
-              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+            <div className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+              <ShieldCheck className="size-4 shrink-0 text-action" aria-hidden="true" />
               <span>مراجعة وتحديث يدوي وموثّق للبيانات</span>
             </div>
           </div>

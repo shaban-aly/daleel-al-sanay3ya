@@ -32,7 +32,7 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className="size-10 rounded-xl bg-elevated border border-border" />
+      <div className="size-11 rounded-xl bg-elevated border border-border" />
     );
   }
 
@@ -41,7 +41,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggleTheme}
       aria-label={isDark ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الليلي"}
-      className="inline-flex size-10 items-center justify-center rounded-xl bg-elevated border border-border text-foreground hover:bg-popover transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="inline-flex size-11 items-center justify-center rounded-xl bg-elevated border border-border text-foreground hover:bg-popover transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
       {isDark ? (
         <Sun className="size-5 text-warning" strokeWidth={2} aria-hidden="true" />

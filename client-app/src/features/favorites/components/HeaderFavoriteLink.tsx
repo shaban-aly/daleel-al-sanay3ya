@@ -14,7 +14,7 @@ export function HeaderFavoriteLink() {
       href="/favorites"
       aria-label={label}
       title={label}
-      className="relative flex size-10 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-all duration-150 hover:border-accent hover:text-accent hover:bg-elevated active:scale-95 select-none shadow-xs"
+      className="relative flex size-11 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-all duration-150 hover:border-accent hover:text-accent hover:bg-elevated active:scale-95 select-none shadow-xs"
     >
       <Bookmark
         className={`size-4.5 transition-transform ${showBadge ? "fill-accent/20 text-accent" : ""}`}

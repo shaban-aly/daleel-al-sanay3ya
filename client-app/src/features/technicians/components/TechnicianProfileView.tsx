@@ -82,9 +82,9 @@ export function TechnicianProfileView({
             <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">
               {technician.full_name}
             </h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-action/10 px-3 py-1 text-xs font-bold text-action border border-action/20">
+            <span className="inline-flex items-center gap-1 rounded-full bg-action text-on-action px-3 py-1 text-xs font-bold shadow-xs">
               <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-              <span>موثّق بالرقم القومي</span>
+              <span>موثّق</span>
             </span>
           </div>
         </div>

@@ -44,9 +44,9 @@ export function TechnicianContactCard({
           <span>متاح للتواصل المباشر</span>
         </span>
 
-        <span className="inline-flex items-center gap-1 text-xs font-bold text-action">
-          <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-          <span>موثّق بالرقم القومي</span>
+        <span className="inline-flex items-center gap-1 text-xs font-bold text-muted-foreground">
+          <ShieldCheck className="size-4 shrink-0 text-action" aria-hidden="true" />
+          <span>موثّق</span>
         </span>
       </div>
 

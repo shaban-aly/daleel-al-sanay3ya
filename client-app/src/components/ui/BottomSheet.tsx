@@ -69,7 +69,7 @@ export function BottomSheet({ open, onClose, title, children, footer }: BottomSh
               type="button"
               aria-label="إغلاق"
               onClick={handleClose}
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground cursor-pointer"
+              className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-elevated hover:text-foreground cursor-pointer"
             >
               <X className="size-5" aria-hidden="true" />
             </button>
