@@ -12,3 +12,4 @@ export * from "./Skeleton";
 export * from "./Separator";
 export * from "./Avatar";
 export * from "./SiteLoading";
+export * from "./Pagination";

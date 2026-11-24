@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search, UserPlus } from "lucide-react";
-import { Input, Button } from "@/components/ui";
+import { Input, Button, Pagination } from "@/components/ui";
 import { useUrlState } from "@/lib/hooks";
 import { TechniciansTable } from "./TechniciansTable";
 import { VerificationModal } from "./VerificationModal";
@@ -20,6 +20,8 @@ export interface TechniciansManagerProps {
   categories: Category[];
   areas: Area[];
 }
+
+const PAGE_SIZE = 15;
 
 export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   initialTechnicians,
@@ -66,6 +68,7 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
     const timer = setTimeout(() => {
       if (searchQuery !== urlQ) {
         setParam("q", searchQuery.trim() || null);
+        setParam("page", null);
       }
     }, 300);
     return () => clearTimeout(timer);
@@ -127,7 +130,19 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
 
   const handleTabChange = (tab: TabType) => {
     setParam("tab", tab === "all" ? null : tab);
+    setParam("page", null);
   };
+
+  // تقسيم الصفحات (Pagination)
+  const urlPage = Number(getParam("page")) || 1;
+  const totalPages = Math.ceil(filteredTechnicians.length / PAGE_SIZE);
+  const currentPage = Math.max(1, Math.min(urlPage, totalPages || 1));
+  const paginatedTechnicians = React.useMemo(() => {
+    return filteredTechnicians.slice(
+      (currentPage - 1) * PAGE_SIZE,
+      currentPage * PAGE_SIZE
+    );
+  }, [filteredTechnicians, currentPage]);
 
   return (
     <div className="space-y-4">
@@ -170,11 +185,21 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
 
       {/* جدول / كروت الصنايعية */}
       <TechniciansTable
-        technicians={filteredTechnicians}
+        technicians={paginatedTechnicians}
         onOpenVerification={(tech) => openModal("verify", tech.id)}
         onOpenExtend={(tech) => openModal("extend", tech.id)}
         onToggleActive={handleToggleActive}
         isProcessing={isProcessing}
+      />
+
+      {/* باجنيشن الانتقال بين الصفحات */}
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={filteredTechnicians.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={(p) => setParam("page", p > 1 ? String(p) : null)}
+        showFirstLast={true}
       />
 
       {/* نافذة فحص البطاقة والتوثيق */}
