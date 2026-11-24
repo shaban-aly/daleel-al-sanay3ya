@@ -18,7 +18,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
   const { openSearch } = useSearchModal();
 
   return (
-    <section className="relative overflow-hidden pt-6 pb-12 sm:pt-14 sm:pb-16 border-b border-border/60">
+    <section className="relative overflow-hidden pt-6 pb-6 sm:pt-14 sm:pb-16 border-b border-border/60">
       {/* صورة الخلفية الحقيقية مع طبقة التعتيم الزجاجية المتكيفة */}
       <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -56,7 +56,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
         <h1 className="mx-auto max-w-3xl text-3xl sm:text-5xl font-extrabold text-foreground leading-tight">
           الصنايعي اللي محتاجه
           <br />
-          <span className="text-accent">في السويس</span> خلال ثواني
+          <span className="text-accent">في السويس</span> في ثواني
         </h1>
 
         {/* النص التوضيحي */}

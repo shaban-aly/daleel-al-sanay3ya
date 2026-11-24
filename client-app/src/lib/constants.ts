@@ -3,7 +3,7 @@
  */
 
 export const APP_NAME = "دليل الصنايعية";
-export const APP_TAGLINE = "أمهر الصنايعية الموثوقين في السويس بلمسة واحدة";
+export const APP_TAGLINE = "الصنايعي اللي محتاجه في السويس في ثواني";
 export const APP_DESCRIPTION = "الدليل المباشر للوصول السريع إلى الحرفيين والفنيين الموثوقين في السويس، مع اتصال وواتساب فوري وبدون تسجيل حساب.";
 
 export const DEVELOPER_NAME = "Shaban Aly";

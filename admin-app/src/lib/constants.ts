@@ -4,10 +4,11 @@
  */
 
 // رقم الموبايل المحلي للإدارة
-export const ADMIN_PHONE_NUMBER = "01012345678";
-
+export const ADMIN_PHONE_NUMBER = "+201019979315";
+export const APP_NAME = "دليل الصنايعية";
+export const APP_TAGLINE = "لوحة التحكم في دليل الصنايعية";
 // رقم الواتساب بالصيغة الدولية بدون '+'
-export const ADMIN_WHATSAPP_NUMBER = "201012345678";
+export const ADMIN_WHATSAPP_NUMBER = "+201019979315";
 
 export interface AdminContactInfo {
   phone: string;
