@@ -3,7 +3,34 @@ import { ShieldCheck, UserPlus } from "lucide-react";
 import { getTechnicianPortalUrl, APP_NAME } from "@/lib/constants";
 import { HeaderSearchButton } from "@/features/search";
 import { ThemeToggle } from "./ThemeToggle";
+function NavLinks() {
+  return (
+    <nav
+      className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-semibold text-muted-foreground"
+      aria-label="التنقل الرئيسي"
+    >
+      <Link
+        href="/"
+        className="transition-colors hover:text-foreground hover:underline decoration-accent underline-offset-8"
+      >
+        الرئيسية
+      </Link>
+      <Link
+        href="/categories"
+        className="transition-colors hover:text-foreground hover:underline decoration-accent underline-offset-8"
+      >
+        التصنيفات
+      </Link>
 
+      <Link
+        href="/about"
+        className="transition-colors hover:text-foreground hover:underline decoration-accent underline-offset-8"
+      >
+        عن الدليل
+      </Link>
+    </nav>
+  );
+}
 export function Header() {
   const portalUrl = getTechnicianPortalUrl();
 
@@ -32,41 +59,13 @@ export function Header() {
             </span>
             <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-action">
               <ShieldCheck className="size-3" aria-hidden="true" />
-              <span>فنيون موثوقون بالبطاقة</span>
+              <span>فنيون موثوقون</span>
             </span>
           </div>
         </Link>
 
         {/* روابط الديسكتوب */}
-        <nav
-          className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-semibold text-muted-foreground"
-          aria-label="التنقل الرئيسي"
-        >
-          <Link
-            href="/"
-            className="transition-colors hover:text-foreground hover:underline decoration-accent underline-offset-8"
-          >
-            الرئيسية
-          </Link>
-          <Link
-            href="/categories"
-            className="transition-colors hover:text-foreground hover:underline decoration-accent underline-offset-8"
-          >
-            التصنيفات
-          </Link>
-          <Link
-            href="/search"
-            className="transition-colors hover:text-foreground hover:underline decoration-accent underline-offset-8"
-          >
-            البحث
-          </Link>
-          <Link
-            href="/about"
-            className="transition-colors hover:text-foreground hover:underline decoration-accent underline-offset-8"
-          >
-            عن الدليل
-          </Link>
-        </nav>
+        <NavLinks />
 
         {/* زر البحث السريع على الديسكتوب (Ctrl+K) */}
         <HeaderSearchButton />

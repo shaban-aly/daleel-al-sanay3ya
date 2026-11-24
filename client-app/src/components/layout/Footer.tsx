@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { ShieldCheck, Phone, MessageCircle } from "lucide-react";
-import { APP_NAME, APP_DESCRIPTION, getAdminContact, getTechnicianPortalUrl } from "@/lib/constants";
+import {
+  APP_NAME,
+  APP_DESCRIPTION,
+  getAdminContact,
+  getTechnicianPortalUrl,
+  DEVELOPER_NAME,
+  DEVELOPER_WEBSITE_URL,
+} from "@/lib/constants";
 import { formatPhoneNumber } from "@/lib/utils";
 
 export function Footer() {
@@ -144,10 +151,22 @@ export function Footer() {
         {/* شريط حقوق النشر السفلي */}
         <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
           <p>
-            © {currentYear} {APP_NAME} — جميع الفنيين موثوقون بالرقم القومي
+            © {currentYear} {APP_NAME} — جميع الفنيين موثوقون
           </p>
           <p className="text-[11px]">
             الدليل العام المباشر لمحافظة السويس
+          </p>
+          <p>
+            <span>تم التطوير بواسطة </span>
+            <a
+              href={DEVELOPER_WEBSITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-accent transition-colors hover:underline underline-offset-4"
+              aria-label={`الموقع الشخصي للمطور ${DEVELOPER_NAME} (يفتح في نافذة جديدة)`}
+            >
+              <span dir="ltr">{DEVELOPER_NAME}</span>
+            </a>
           </p>
         </div>
       </div>

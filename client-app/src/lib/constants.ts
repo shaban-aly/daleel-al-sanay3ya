@@ -6,6 +6,9 @@ export const APP_NAME = "دليل الصنايعية";
 export const APP_TAGLINE = "أمهر الصنايعية الموثوقين بالبطاقة في السويس بلمسة واحدة";
 export const APP_DESCRIPTION = "الدليل المباشر للوصول السريع إلى الحرفيين والفنيين الموثوقين بالبطاقة في السويس، مع اتصال وواتساب فوري وبدون تسجيل حساب.";
 
+export const DEVELOPER_NAME = "Shaban Aly";
+export const DEVELOPER_WEBSITE_URL = "https://www.shabanaly.site";
+
 export const ITEMS_PER_PAGE = 20;
 
 // رقم الموبايل المحلي لإدارة المنصة
