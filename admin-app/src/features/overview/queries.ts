@@ -14,6 +14,7 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       pendingReceiptsRes,
       activeTechRes,
       expiredSubsRes,
+      newMessagesRes,
     ] = await Promise.all([
       // 1) طلبات التوثيق المعلقة
       supabase
@@ -41,6 +42,12 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
         .select("id", { count: "exact", head: true })
         .eq("verification_status", "approved")
         .or(`subscription_ends_at.is.null,subscription_ends_at.lte.${nowIso}`),
+
+      // 5) رسائل التواصل الجديدة غير المقروءة
+      supabase
+        .from("contact_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "new"),
     ]);
 
     if (pendingVerificationsRes.error) {
@@ -67,12 +74,19 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
         expiredSubsRes.error.message
       );
     }
+    if (newMessagesRes.error) {
+      console.error(
+        "Error fetching new contact messages count:",
+        newMessagesRes.error.message
+      );
+    }
 
     return {
       pendingVerifications: pendingVerificationsRes.count ?? 0,
       pendingReceipts: pendingReceiptsRes.count ?? 0,
       activeTechnicians: activeTechRes.count ?? 0,
       expiredSubscriptions: expiredSubsRes.count ?? 0,
+      newMessages: newMessagesRes.count ?? 0,
     };
   } catch (error) {
     console.error("Exception fetching overview metrics:", error);
@@ -81,6 +95,7 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       pendingReceipts: 0,
       activeTechnicians: 0,
       expiredSubscriptions: 0,
+      newMessages: 0,
     };
   }
 }

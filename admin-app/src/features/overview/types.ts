@@ -3,4 +3,5 @@ export interface OverviewMetrics {
   pendingReceipts: number;
   activeTechnicians: number;
   expiredSubscriptions: number;
+  newMessages: number;
 }

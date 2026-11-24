@@ -4,6 +4,7 @@ import {
   Users,
   Receipt,
   Layers,
+  MessageSquare,
 } from "lucide-react";
 
 export interface NavItem {
@@ -33,5 +34,10 @@ export const navItems: NavItem[] = [
     label: "المهن والمناطق",
     href: "/taxonomy",
     icon: Layers,
+  },
+  {
+    label: "رسائل التواصل",
+    href: "/messages",
+    icon: MessageSquare,
   },
 ];
