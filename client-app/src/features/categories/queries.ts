@@ -13,7 +13,9 @@ const fetchCategories = cachedQuery(
 
       const { data, error } = await supabase
         .from("categories")
-        .select("id, name, slug, icon, is_active, sort_order")
+        .select(
+          "id, name, slug, icon, technician_title, plural_title, short_name, is_active, sort_order"
+        )
         .eq("is_active", true)
         .order("sort_order", { ascending: true })
         .order("name", { ascending: true });
@@ -53,7 +55,9 @@ const fetchCategoriesWithCounts = cachedQuery(
       const [categoriesRes, techniciansRes] = await Promise.all([
         supabase
           .from("categories")
-          .select("id, name, slug, icon, is_active, sort_order")
+          .select(
+            "id, name, slug, icon, technician_title, plural_title, short_name, is_active, sort_order"
+          )
           .eq("is_active", true)
           .order("sort_order", { ascending: true })
           .order("name", { ascending: true }),
@@ -110,7 +114,9 @@ function fetchCategoryBySlug(decodedSlug: string): Promise<Category | null> {
 
         const { data, error } = await supabase
           .from("categories")
-          .select("id, name, slug, icon, is_active, sort_order")
+          .select(
+            "id, name, slug, icon, technician_title, plural_title, short_name, is_active, sort_order"
+          )
           .eq("slug", decodedSlug)
           .eq("is_active", true)
           .single();
@@ -203,7 +209,7 @@ export async function getCategoryTechnicians(options: {
         let queryBuilder = supabase
           .from("public_technicians")
           .select(
-            "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at"
+            "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name"
           )
           .eq("category_id", categoryId);
 

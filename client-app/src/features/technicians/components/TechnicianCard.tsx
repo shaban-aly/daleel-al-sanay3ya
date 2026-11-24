@@ -107,7 +107,7 @@ export function TechnicianCard({
           <div className="absolute start-2.5 top-2.5 z-10">
             <span
               className="inline-flex items-center gap-1 rounded-full bg-action px-2.5 py-1 text-xs font-bold text-on-action shadow-xs select-none"
-              title="فني موثق بعد التحقق من بطاقة الرقم القومي"
+              title="فني معتمد وموثق"
             >
               <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
               <span>موثّق</span>

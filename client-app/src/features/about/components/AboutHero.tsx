@@ -56,7 +56,7 @@ export function AboutHero() {
 
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs sm:text-sm font-bold text-foreground shadow-xs">
               <CheckCircle2 className="h-4 w-4 text-accent shrink-0" aria-hidden="true" />
-              <span>توثيق ببطاقة الرقم القومي</span>
+              <span>فنيون معتمدون وموثقون</span>
             </span>
 
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs sm:text-sm font-bold text-foreground shadow-xs">

@@ -81,7 +81,7 @@ const fetchSearchTechnicians = cachedQuery(
       let queryBuilder = supabase
         .from("public_technicians")
         .select(
-          "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at"
+          "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name"
         );
 
       // 1. فلتر التصنيف (يدعم slug أو id)

@@ -10,6 +10,9 @@ export interface PublicTechnician {
   bio: string | null;
   avatar_url: string | null;
   created_at: string;
+  category_technician_title?: string | null;
+  category_plural_title?: string | null;
+  category_short_name?: string | null;
 }
 
 export interface TechnicianCardProps {

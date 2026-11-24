@@ -47,11 +47,7 @@ export function CategoryTechniciansView({
     return technicians;
   }, [technicians, activeSort]);
 
-  const buildFilterUrl = (
-    areaId: string | null,
-    sort?: string,
-    query?: string | null
-  ) => {
+  const buildFilterUrl = (areaId: string | null, sort?: string, query?: string | null) => {
     const params = new URLSearchParams();
     if (areaId && areaId !== "all") params.set("area", areaId);
     const targetQuery =
@@ -94,8 +90,10 @@ export function CategoryTechniciansView({
             <Icon className="size-6 sm:size-7" strokeWidth={2} aria-hidden="true" />
           </div>
           <div className="text-start">
-            <h1 className="text-lg sm:text-2xl font-bold text-foreground">صنايعية {category.name} في السويس</h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">تواصل مباشرة مع أمهر الفنيين المعتمدين والموثقين بالرقم القومي بالسويس</p>
+            <h1 className="text-lg sm:text-2xl font-bold text-foreground">
+              {category.plural_title ? `${category.plural_title} في السويس` : `صنايعية ${category.name} في السويس`}
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">تواصل مباشرة مع أمهر الفنيين المعتمدين والموثقين بالسويس</p>
           </div>
         </div>
         <div className="inline-flex items-center gap-2 rounded-xl bg-elevated px-3.5 py-2 border border-border text-xs sm:text-sm font-semibold text-foreground self-start sm:self-auto shrink-0 shadow-2xs">
@@ -126,7 +124,7 @@ export function CategoryTechniciansView({
               type="search"
               name="q"
               defaultValue={activeQuery || ""}
-              placeholder={`ابحث بالاسم عن فني ${category.name}...`}
+              placeholder={`ابحث بالاسم عن ${category.technician_title || `فني ${category.name}`}...`}
               className="w-full min-h-10 rounded-xl border border-border bg-background ps-9 pe-9 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
             />
             {activeQuery && (
@@ -171,9 +169,8 @@ export function CategoryTechniciansView({
             <Link
               href={buildFilterUrl(null)}
               scroll={false}
-              className={`inline-flex min-h-8 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-bold transition-all active:scale-[0.98] ${
-                !activeArea ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-card text-foreground hover:border-accent"
-              }`}
+              className={`inline-flex min-h-8 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-bold transition-all active:scale-[0.98] ${!activeArea ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-card text-foreground hover:border-accent"
+                }`}
             >
               الكل
             </Link>
@@ -182,9 +179,8 @@ export function CategoryTechniciansView({
                 key={area.id}
                 href={buildFilterUrl(area.id)}
                 scroll={false}
-                className={`inline-flex min-h-8 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-bold transition-all active:scale-[0.98] ${
-                  activeArea === area.id ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-card text-foreground hover:border-accent"
-                }`}
+                className={`inline-flex min-h-8 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-bold transition-all active:scale-[0.98] ${activeArea === area.id ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-card text-foreground hover:border-accent"
+                  }`}
               >
                 {area.name}
               </Link>
@@ -202,9 +198,8 @@ export function CategoryTechniciansView({
             <Link
               href={buildFilterUrl(null)}
               scroll={false}
-              className={`inline-flex min-h-8 shrink-0 items-center justify-center rounded-full border px-3.5 text-xs font-bold transition-all active:scale-[0.98] ${
-                !activeArea ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-card text-foreground hover:border-accent"
-              }`}
+              className={`inline-flex min-h-8 shrink-0 items-center justify-center rounded-full border px-3.5 text-xs font-bold transition-all active:scale-[0.98] ${!activeArea ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-card text-foreground hover:border-accent"
+                }`}
             >
               كل المناطق
             </Link>
@@ -213,9 +208,8 @@ export function CategoryTechniciansView({
                 key={area.id}
                 href={buildFilterUrl(area.id)}
                 scroll={false}
-                className={`inline-flex min-h-8 shrink-0 items-center justify-center rounded-full border px-3.5 text-xs font-bold transition-all active:scale-[0.98] ${
-                  activeArea === area.id ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-card text-foreground hover:border-accent"
-                }`}
+                className={`inline-flex min-h-8 shrink-0 items-center justify-center rounded-full border px-3.5 text-xs font-bold transition-all active:scale-[0.98] ${activeArea === area.id ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-card text-foreground hover:border-accent"
+                  }`}
               >
                 {area.name}
               </Link>
@@ -232,9 +226,8 @@ export function CategoryTechniciansView({
                 key={opt.value}
                 href={buildFilterUrl(activeArea, opt.value)}
                 scroll={false}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-                  activeSort === opt.value ? "bg-accent text-on-accent shadow-2xs" : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${activeSort === opt.value ? "bg-accent text-on-accent shadow-2xs" : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 {opt.label}
               </Link>

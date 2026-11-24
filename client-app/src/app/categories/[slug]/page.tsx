@@ -6,7 +6,6 @@ import {
   getCategoryAvailableAreas,
   CategoryTechniciansView,
 } from "@/features/categories";
-import { APP_NAME } from "@/lib/constants";
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -21,13 +20,17 @@ export async function generateMetadata({
 
   if (!category) {
     return {
-      title: `التصنيف غير موجود — ${APP_NAME}`,
+      title: "التصنيف غير موجود",
     };
   }
 
+  const pageTitle = category.plural_title
+    ? `${category.plural_title} في السويس`
+    : `صنايعية ${category.name} في السويس`;
+
   return {
-    title: `صنايعية ${category.name} في السويس — ${APP_NAME}`,
-    description: `دليل فنيين وصنايعية ${category.name} الموثوقين بالبطاقة الشخصية في محافظة السويس. اتصال هاتفي ومراسلة واتساب مباشر بدون وسيط.`,
+    title: pageTitle,
+    description: `دليل ${category.plural_title || `صنايعية ${category.name}`} الموثوقين في محافظة السويس. اتصال هاتفي ومراسلة واتساب مباشر بدون وسيط.`,
   };
 }
 

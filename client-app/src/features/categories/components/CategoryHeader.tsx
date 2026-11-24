@@ -38,7 +38,7 @@ export function CategoryHeader({
           </h1>
         </div>
         <p className="max-w-2xl text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          تصفح جميع التخصصات المتاحة في دليل الصنايعية وتواصل مباشرة مع أمهر الفنيين المعتمدين والموثقين بالرقم القومي.
+          تصفح جميع التخصصات المتاحة في دليل الصنايعية وتواصل مباشرة مع أمهر الفنيين المعتمدين والموثقين.
         </p>
       </div>
 

@@ -20,7 +20,10 @@ const cairo = Cairo({
 });
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} — الدليل المباشر للصنايعية والحرفيين الموثوقين بالسويس`,
+  title: {
+    default: `${APP_NAME} — الدليل المباشر للصنايعية والحرفيين الموثوقين بالسويس`,
+    template: `%s | ${APP_NAME}`,
+  },
   description: APP_DESCRIPTION,
   icons: {
     icon: "/favicon.ico",

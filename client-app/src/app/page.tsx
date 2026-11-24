@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   getHomeStats,
   getHomeCategories,
@@ -8,6 +9,12 @@ import {
   HomeTechniciansSection,
   HomeContactSection,
 } from "@/features/home";
+import { APP_DESCRIPTION } from "@/lib/constants";
+
+export const metadata: Metadata = {
+  title: "الرئيسية — دليل صنايعية وفنيين السويس الموثوقين",
+  description: APP_DESCRIPTION,
+};
 
 export default async function HomePage() {
   const [stats, categories, featuredTechnicians] = await Promise.all([

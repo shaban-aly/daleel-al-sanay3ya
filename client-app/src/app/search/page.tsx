@@ -8,7 +8,6 @@ import {
   SearchFilters,
   SearchResults,
 } from "@/features/search";
-import { APP_NAME } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -28,11 +27,9 @@ export async function generateMetadata({
   const q = params.q?.trim();
 
   return {
-    title: q
-      ? `نتائج البحث عن «${q}» | ${APP_NAME}`
-      : `البحث الشامل في الدليل | ${APP_NAME}`,
+    title: q ? `نتائج البحث عن «${q}»` : "البحث في دليل الصنايعية",
     description:
-      "ابحث عن فني أو صنايعي موثوق بالبطاقة في السويس بالاسم أو التخصص أو الحي وتواصل معه مباشرة عبر الهاتف وواتساب.",
+      "ابحث عن فني أو صنايعي موثوق  في السويس بالاسم أو التخصص أو الحي وتواصل معه مباشرة عبر الهاتف وواتساب.",
     alternates: { canonical: "/search" },
     robots: {
       index: false,

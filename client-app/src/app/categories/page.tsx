@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { getCategoriesWithCounts, AllCategoriesGrid } from "@/features/categories";
 import { getHomeStats } from "@/features/home";
-import { APP_NAME } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: `التصنيفات والمهن الحرفية بالسويس — ${APP_NAME}`,
+  title: "التصنيفات والمهن الحرفية بالسويس",
   description:
-    "تصفح جميع التخصصات والمهن الحرفية المتاحة في محافظة السويس وتواصل مباشرة مع أمهر الفنيين المعتمدين والموثقين بالرقم القومي.",
+    "تصفح جميع أقسام وتخصصات الحرفيين والصنايعية المعتمدين والموثوقين في محافظة السويس.",
 };
 
 export default async function CategoriesPage() {

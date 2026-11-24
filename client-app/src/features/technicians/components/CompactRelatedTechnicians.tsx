@@ -83,7 +83,7 @@ export function CompactRelatedTechnicians({
                       {tech.full_name}
                     </h4>
                     <span
-                      title="موثق بالرقم القومي"
+                      title="حساب موثق"
                       className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-action text-on-action"
                     >
                       <Check className="size-2.5 stroke-2" aria-hidden="true" />

@@ -17,7 +17,7 @@ const variantStyles: Record<BadgeVariant, string> = {
 };
 
 const defaultLabels: Record<BadgeVariant, string> = {
-  approved: "موثّق بالبطاقة",
+  approved: "موثّق",
   pending: "قيد المراجعة",
   rejected: "مرفوض",
   expired: "منتهي الاشتراك",

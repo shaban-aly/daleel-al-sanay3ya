@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { LegalPage, termsOfService } from "@/features/legal";
-import { APP_NAME } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: `الشروط والأحكام — ${APP_NAME}`,
+  title: "الشروط والأحكام وضوابط الاستخدام",
   description:
-    "اتفاقية وشروط استخدام دليل الصنايعية في السويس، وضوابط التعامل المباشر والتوثيق ببطاقة الرقم القومي بدون وسطاء وبلا عمولات.",
+    "اتفاقية وشروط استخدام دليل الصنايعية في السويس، وضوابط التعامل المباشر والتحقق من الحسابات بدون وسطاء وبلا عمولات.",
   alternates: {
     canonical: "/terms",
   },

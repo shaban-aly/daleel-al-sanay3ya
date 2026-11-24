@@ -7,7 +7,6 @@ import {
   TechnicianSidebar,
 } from "@/features/technicians";
 import { getCategories } from "@/features/categories/queries";
-import { APP_NAME } from "@/lib/constants";
 
 interface TechnicianPageProps {
   params: Promise<{ id: string }>;
@@ -21,15 +20,16 @@ export async function generateMetadata({
 
   if (!technician) {
     return {
-      title: `فني غير موجود — ${APP_NAME}`,
+      title: "فني غير موجود",
     };
   }
 
+  const roleTitle = technician.category_technician_title || technician.category_name;
   return {
-    title: `${technician.full_name} (${technician.category_name} - ${technician.area_name}) — ${APP_NAME}`,
+    title: `${technician.full_name} — ${roleTitle} في ${technician.area_name}`,
     description:
       technician.bio ||
-      `تواصل مباشرة مع ${technician.full_name}، فني ${technician.category_name} المعتمد والموثق بالرقم القومي في منطقة ${technician.area_name} بالسويس.`,
+      `تواصل مباشرة مع ${technician.full_name}، ${roleTitle} المعتمد والموثق في منطقة ${technician.area_name} بالسويس.`,
   };
 }
 

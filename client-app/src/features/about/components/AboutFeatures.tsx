@@ -19,9 +19,9 @@ export function AboutFeatures() {
       accent: "text-action bg-action/10",
     },
     {
-      title: "توثيق ببطاقة الرقم القومي",
+      title: "توثيق واعتماد الحسابات",
       description:
-        "مراجعة إدارية دقيقة لبطاقة الرقم القومي ورقم الهاتف قبل تفعيل الحساب لمنح شارة «موثّق بالبطاقة».",
+        "مراجعة إدارية دقيقة لبيانات الفني ورقم الهاتف قبل تفعيل الحساب لمنح شارة «موثّق».",
       icon: ShieldCheck,
       accent: "text-accent bg-accent/10",
     },

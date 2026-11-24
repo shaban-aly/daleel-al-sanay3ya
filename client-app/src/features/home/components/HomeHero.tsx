@@ -48,7 +48,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
             <span className="relative inline-flex size-2.5 rounded-full bg-action" />
           </span>
           <span className="text-xs sm:text-sm font-bold text-foreground">
-            صنايعية موثوقون بالبطاقة في السويس
+            صنايعية موثوقون ومعتمدون في السويس
           </span>
         </div>
 
@@ -137,7 +137,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
         <div className="mx-auto mt-6 flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-foreground/80 font-medium">
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="size-4 text-action shrink-0" aria-hidden="true" />
-            <span>توثيق رسمي بالبطاقة الشخصية</span>
+            <span>فنيون معتمدون وتم التحقق منهم</span>
           </div>
           <span className="hidden sm:inline text-border" aria-hidden="true">•</span>
           <div className="flex items-center gap-1.5">

@@ -21,7 +21,7 @@ export function HomeTechniciansSection({
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
             <ShieldCheck className="size-4 shrink-0 text-action" aria-hidden="true" />
-            <span>فنيون معتمدون بالرقم القومي</span>
+            <span>فنيون معتمدون وموثقون</span>
           </div>
           <h2
             id="home-technicians-title"
@@ -79,7 +79,7 @@ export function HomeTechniciansSection({
               جاري اعتماد وتوثيق المزيد من الصنايعية بالسويس
             </h3>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              يقوم فريق دليل الصنايعية بمراجعة طلبات التوثيق وفحص البطاقات الشخصية لضمان تجربة آمنة ومباشرة لأهل السويس.
+              يقوم فريق دليل الصنايعية بمراجعة طلبات التوثيق والتحقق من هوية الفنيين لضمان تجربة آمنة ومباشرة لأهل السويس.
             </p>
           </div>
 
