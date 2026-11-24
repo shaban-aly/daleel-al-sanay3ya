@@ -6,7 +6,7 @@ import type { PublicTechnician } from "../types";
 
 export interface CompactRelatedTechniciansProps {
   technicians: PublicTechnician[];
-  categoryName: string;
+  categoryName?: string | null,
   categorySlug?: string;
   categorySortOrder?: number;
   className?: string;
@@ -39,7 +39,7 @@ export function CompactRelatedTechnicians({
             <Users className="size-4" aria-hidden="true" />
           </div>
           <h3 className="truncate text-sm font-bold text-foreground">
-            صنايعية آخرون في {categoryName}
+           {categoryName} آخرون
           </h3>
         </div>
         <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 font-mono text-xs font-bold text-accent">

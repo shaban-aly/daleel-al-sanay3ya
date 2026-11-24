@@ -34,7 +34,7 @@ export function TechnicianSidebar({
       {/* 2. كارت الصنايعية المشابهين بنفس التخصص */}
       <CompactRelatedTechnicians
         technicians={relatedTechnicians}
-        categoryName={technician.category_name}
+        categoryName={technician.category_plural_title}
         categorySlug={categorySlug}
         categorySortOrder={categorySortOrder}
         maxItems={4}

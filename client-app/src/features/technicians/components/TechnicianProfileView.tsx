@@ -172,7 +172,7 @@ export function TechnicianProfileView({
         <div className="lg:hidden">
           <CompactRelatedTechnicians
             technicians={relatedTechnicians}
-            categoryName={technician.category_name}
+            categoryName={technician.category_plural_title}
             categorySlug={categorySlug}
             categorySortOrder={categorySortOrder}
           />
