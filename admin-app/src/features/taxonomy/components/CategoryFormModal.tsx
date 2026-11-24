@@ -8,6 +8,7 @@ import {
   COMMON_TRADE_ICONS,
 } from "../types";
 import { createCategory, updateCategory } from "../actions";
+import { CategoryPreviewCard } from "./CategoryPreviewCard";
 
 export interface CategoryFormModalProps {
   isOpen: boolean;
@@ -27,6 +28,9 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
   const [name, setName] = React.useState("");
   const [slug, setSlug] = React.useState("");
   const [icon, setIcon] = React.useState("wrench");
+  const [technicianTitle, setTechnicianTitle] = React.useState("");
+  const [pluralTitle, setPluralTitle] = React.useState("");
+  const [shortName, setShortName] = React.useState("");
   const [sortOrder, setSortOrder] = React.useState(0);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [isPending, startTransition] = React.useTransition();
@@ -37,11 +41,17 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
         setName(category.name);
         setSlug(category.slug);
         setIcon(category.icon || "wrench");
+        setTechnicianTitle(category.technician_title || "");
+        setPluralTitle(category.plural_title || "");
+        setShortName(category.short_name || "");
         setSortOrder(category.sort_order);
       } else {
         setName("");
         setSlug("");
         setIcon("wrench");
+        setTechnicianTitle("");
+        setPluralTitle("");
+        setShortName("");
         setSortOrder(defaultSortOrder);
       }
       setErrors({});
@@ -62,6 +72,9 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
           name,
           slug,
           icon,
+          technician_title: technicianTitle,
+          plural_title: pluralTitle,
+          short_name: shortName,
           sort_order: sortOrder,
         });
       } else {
@@ -69,6 +82,9 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
           name,
           slug,
           icon,
+          technician_title: technicianTitle,
+          plural_title: pluralTitle,
+          short_name: shortName,
           sort_order: sortOrder,
         });
       }
@@ -159,6 +175,52 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
             placeholder="اسم الأيقونة (مثل: wrench, zap, hammer)"
             value={icon}
             onChange={(e) => setIcon(e.target.value)}
+          />
+        </div>
+
+        {/* قسم المسميات السياقية حسب مكان العرض */}
+        <div className="space-y-3 pt-3 border-t border-border">
+          <div className="space-y-1">
+            <h4 className="text-sm font-bold text-foreground">
+              المسميات السياقية حسب مكان العرض (اختياري)
+            </h4>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              تخصيص صياغة المسمى حسب سياق العرض. عند خلو أي حقل، سيُعتمد اسم المهنة الأساسي تلقائياً.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              label="لقب الفني المفرد"
+              placeholder="مثال: سباك، فني تكييف، كهربائي"
+              value={technicianTitle}
+              onChange={(e) => setTechnicianTitle(e.target.value)}
+              helperText="يُعرض في كروت الفنيين"
+            />
+
+            <Input
+              label="مسمى الجمع (للعناوين)"
+              placeholder="مثال: سباكين، فنيي تكييف، كهربائية"
+              value={pluralTitle}
+              onChange={(e) => setPluralTitle(e.target.value)}
+              helperText="يُعرض في عناوين القوائم والـ SEO"
+            />
+
+            <Input
+              label="الاسم المختصر (للفلاتر)"
+              placeholder="مثال: سباكة، تكييف، كهرباء"
+              value={shortName}
+              onChange={(e) => setShortName(e.target.value)}
+              helperText="يُعرض في أزرار الفلاتر والموبايل"
+            />
+          </div>
+
+          {/* بطاقة المعاينة الحية */}
+          <CategoryPreviewCard
+            name={name}
+            technicianTitle={technicianTitle}
+            pluralTitle={pluralTitle}
+            shortName={shortName}
           />
         </div>
 

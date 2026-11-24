@@ -94,8 +94,13 @@ export const CategoriesList: React.FC<CategoriesListProps> = ({
                       >
                         <IconComp className="size-4" aria-hidden="true" />
                       </div>
-                      <div>
+                      <div className="space-y-0.5">
                         <p className="font-bold text-foreground">{cat.name}</p>
+                        {cat.technician_title && (
+                          <p className="text-xs text-muted-foreground font-medium">
+                            {cat.technician_title}
+                          </p>
+                        )}
                         <p className="text-xs text-muted-foreground">
                           رمز الأيقونة: {cat.icon || "تلقائي"}
                         </p>

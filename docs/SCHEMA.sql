@@ -42,6 +42,9 @@ CREATE TABLE public.categories (
   name text NOT NULL UNIQUE,
   slug text NOT NULL UNIQUE,
   icon text,
+  technician_title text, -- لقب الفني المفرد لكروت الفنيين (مثال: 'سباك'، 'فني تكييف')
+  plural_title text,     -- مسمى الجمع لعناوين القوائم وصفحات التصنيف (مثال: 'سباكين'، 'فنيي تكييف')
+  short_name text,       -- الاسم المختصر لشارات وفلاتر الموبايل (مثال: 'سباكة'، 'تكييف')
   is_active boolean NOT NULL DEFAULT true,
   sort_order int NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now()
@@ -223,7 +226,10 @@ SELECT
   t.whatsapp,
   t.bio,
   t.avatar_url,
-  t.created_at
+  t.created_at,
+  c.technician_title AS category_technician_title,
+  c.plural_title AS category_plural_title,
+  c.short_name AS category_short_name
 FROM public.technicians t
 JOIN public.categories c ON c.id = t.category_id AND c.is_active = true
 JOIN public.areas a ON a.id = t.area_id AND a.is_active = true

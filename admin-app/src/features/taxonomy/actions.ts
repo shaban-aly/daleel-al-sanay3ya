@@ -29,6 +29,12 @@ function extractCategoryInput(input: FormData | CategoryInput) {
     const rawName = (input.get("name") as string)?.trim() || "";
     const rawSlug = (input.get("slug") as string)?.trim() || "";
     const rawIcon = (input.get("icon") as string)?.trim() || null;
+    const rawTechTitle =
+      (input.get("technician_title") as string)?.trim() || null;
+    const rawPluralTitle =
+      (input.get("plural_title") as string)?.trim() || null;
+    const rawShortName =
+      (input.get("short_name") as string)?.trim() || null;
     const rawOrder = input.get("sort_order");
     const rawIsActive = input.get("is_active");
 
@@ -45,6 +51,9 @@ function extractCategoryInput(input: FormData | CategoryInput) {
       name: rawName,
       slug: rawSlug,
       icon: rawIcon,
+      technician_title: rawTechTitle,
+      plural_title: rawPluralTitle,
+      short_name: rawShortName,
       sort_order: isNaN(sort_order) ? 0 : sort_order,
       is_active,
     };
@@ -52,6 +61,9 @@ function extractCategoryInput(input: FormData | CategoryInput) {
     const name = input.name?.trim() || "";
     const slug = input.slug?.trim() || "";
     const icon = input.icon?.trim() || null;
+    const technician_title = input.technician_title?.trim() || null;
+    const plural_title = input.plural_title?.trim() || null;
+    const short_name = input.short_name?.trim() || null;
     const sort_order =
       typeof input.sort_order === "number" && !isNaN(input.sort_order)
         ? input.sort_order
@@ -59,7 +71,16 @@ function extractCategoryInput(input: FormData | CategoryInput) {
     const is_active =
       input.is_active !== undefined ? Boolean(input.is_active) : true;
 
-    return { name, slug, icon, sort_order, is_active };
+    return {
+      name,
+      slug,
+      icon,
+      technician_title,
+      plural_title,
+      short_name,
+      sort_order,
+      is_active,
+    };
   }
 }
 
@@ -135,6 +156,9 @@ export async function createCategory(
       name: data.name,
       slug: resolvedSlug,
       icon: data.icon,
+      technician_title: data.technician_title,
+      plural_title: data.plural_title,
+      short_name: data.short_name,
       sort_order: data.sort_order,
       is_active: data.is_active,
     });
@@ -152,7 +176,11 @@ export async function createCategory(
     }
 
     revalidatePath("/taxonomy");
-    await revalidateClientTags(["taxonomy:categories", "home:featured"]);
+    await revalidateClientTags([
+      "taxonomy:categories",
+      "home:featured",
+      `category:${resolvedSlug}`,
+    ]);
     return { success: true };
   } catch (err) {
     console.error("Unexpected error in createCategory:", err);
@@ -193,6 +221,9 @@ export async function updateCategory(
         name: data.name,
         slug: resolvedSlug,
         icon: data.icon,
+        technician_title: data.technician_title,
+        plural_title: data.plural_title,
+        short_name: data.short_name,
         sort_order: data.sort_order,
       })
       .eq("id", id);
