@@ -46,6 +46,7 @@ export default async function CategoryDetailPage({
   const [technicians, availableAreas] = await Promise.all([
     getCategoryTechnicians({
       categoryId: category.id,
+      categorySlug: category.slug,
       areaId: resolvedSearchParams.area,
       query: resolvedSearchParams.q,
     }),

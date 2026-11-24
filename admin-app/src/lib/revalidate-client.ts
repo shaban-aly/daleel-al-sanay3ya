@@ -5,11 +5,17 @@
 export async function revalidateClientTags(tags: string[]): Promise<void> {
   if (!tags || tags.length === 0) return;
 
-  try {
-    const clientUrl = process.env.CLIENT_APP_URL || "http://localhost:3000";
-    const secret =
-      process.env.REVALIDATION_SECRET || "daleel-revalidate-secret-2026";
+  const secret = process.env.REVALIDATION_SECRET;
+  if (!secret) {
+    console.warn(
+      "[revalidateClientTags] REVALIDATION_SECRET is not configured. Skipping client cache revalidation."
+    );
+    return;
+  }
 
+  const clientUrl = process.env.CLIENT_APP_URL || "http://localhost:3000";
+
+  try {
     const res = await fetch(`${clientUrl.replace(/\/$/, "")}/api/revalidate`, {
       method: "POST",
       headers: {
@@ -17,7 +23,7 @@ export async function revalidateClientTags(tags: string[]): Promise<void> {
         "x-revalidate-secret": secret,
       },
       body: JSON.stringify({ tags }),
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(3000),
     });
 
     if (!res.ok) {
@@ -27,7 +33,7 @@ export async function revalidateClientTags(tags: string[]): Promise<void> {
       );
     }
   } catch (err: unknown) {
-    // عزل الخطأ حتى لا تتعطل أي عملية للأدمن في حال انقطاع الشبكة
+    // عزل الخطأ بشكل غير مانع (Non-blocking) حتى لا تتعطل أي عملية للأدمن في حال انقطاع الشبكة أو حدوث مهلة زمنية
     console.warn(
       "[revalidateClientTags] Failed to trigger client cache revalidation:",
       err instanceof Error ? err.message : err

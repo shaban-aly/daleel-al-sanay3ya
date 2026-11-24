@@ -12,6 +12,23 @@ export interface TechnicianActionResult<T = unknown> {
 }
 
 /**
+ * استخراج الـ slug بأمان تام وبدون أي استخدام لـ any
+ */
+function getCategorySlug(tech: unknown): string | null {
+  if (!tech || typeof tech !== "object") return null;
+  const categories = (tech as { categories?: unknown }).categories;
+  if (!categories || typeof categories !== "object") return null;
+
+  if (Array.isArray(categories)) {
+    const first = categories[0] as { slug?: unknown } | undefined;
+    return typeof first?.slug === "string" ? first.slug : null;
+  }
+
+  const obj = categories as { slug?: unknown };
+  return typeof obj.slug === "string" ? obj.slug : null;
+}
+
+/**
  * قبول واعتماد بطاقة الصنايعي مع منح 30 يوماً فترة تجريبية مجانية لأول مرة (ذرياً عبر RPC)
  */
 export async function approveTechnicianAction(
@@ -43,7 +60,7 @@ export async function approveTechnicianAction(
     }
 
     revalidatePath("/technicians");
-    const categorySlug = (tech?.categories as any)?.slug;
+    const categorySlug = getCategorySlug(tech);
     const tags = ["technician:" + id, "home:featured", "taxonomy:categories"];
     if (categorySlug) {
       tags.push(`category:${categorySlug}`);
@@ -84,6 +101,12 @@ export async function rejectTechnicianAction(
     }
 
     const supabase = await createServerClient();
+    const { data: tech } = await supabase
+      .from("technicians")
+      .select("category_id, categories(slug)")
+      .eq("id", id)
+      .maybeSingle();
+
     const { error } = await supabase
       .from("technicians")
       .update({
@@ -101,7 +124,12 @@ export async function rejectTechnicianAction(
     }
 
     revalidatePath("/technicians");
-    await revalidateClientTags(["technician:" + id]);
+    const categorySlug = getCategorySlug(tech);
+    const tags = ["technician:" + id, "home:featured", "taxonomy:categories"];
+    if (categorySlug) {
+      tags.push(`category:${categorySlug}`);
+    }
+    await revalidateClientTags(tags);
     return { success: true };
   } catch (err) {
     console.error("Exception in rejectTechnicianAction:", err);
@@ -145,7 +173,7 @@ export async function toggleTechnicianActiveAction(
       .select("category_id, categories(slug)")
       .eq("id", id)
       .maybeSingle();
-    const categorySlug = (tech?.categories as any)?.slug;
+    const categorySlug = getCategorySlug(tech);
     const tags = ["technician:" + id, "home:featured", "taxonomy:categories"];
     if (categorySlug) {
       tags.push(`category:${categorySlug}`);
@@ -237,7 +265,7 @@ export async function manualExtendSubscriptionAction(
       .select("category_id, categories(slug)")
       .eq("id", technicianId)
       .maybeSingle();
-    const categorySlug = (tech?.categories as any)?.slug;
+    const categorySlug = getCategorySlug(tech);
     const tags = ["technician:" + technicianId, "home:featured", "taxonomy:categories"];
     if (categorySlug) {
       tags.push(`category:${categorySlug}`);

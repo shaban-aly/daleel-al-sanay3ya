@@ -100,38 +100,40 @@ export async function getCategoriesWithCounts(): Promise<CategoryWithCount[]> {
 }
 
 /**
- * دالة كاش على مستوى الموديول لجلب بيانات تصنيف محدد بواسطة الـ slug
+ * دالة كاش لجلب بيانات تصنيف محدد بواسطة الـ slug مع ربط الكاش بوسم التصنيف الحبيبي
  */
-const fetchCategoryBySlug = cachedQuery(
-  async (decodedSlug: string): Promise<Category | null> => {
-    try {
-      const supabase = createPublicClient();
+function fetchCategoryBySlug(decodedSlug: string): Promise<Category | null> {
+  return cachedQuery(
+    async (): Promise<Category | null> => {
+      try {
+        const supabase = createPublicClient();
 
-      const { data, error } = await supabase
-        .from("categories")
-        .select("id, name, slug, icon, is_active, sort_order")
-        .eq("slug", decodedSlug)
-        .eq("is_active", true)
-        .single();
+        const { data, error } = await supabase
+          .from("categories")
+          .select("id, name, slug, icon, is_active, sort_order")
+          .eq("slug", decodedSlug)
+          .eq("is_active", true)
+          .single();
 
-      if (error || !data) {
-        if (error && error.code !== "PGRST116") {
-          console.error("Error fetching category by slug:", error);
+        if (error || !data) {
+          if (error && error.code !== "PGRST116") {
+            console.error("Error fetching category by slug:", error);
+          }
+          return null;
         }
+
+        return data;
+      } catch (err) {
+        console.error("Unexpected error in getCategoryBySlug:", err);
         return null;
       }
-
-      return data;
-    } catch (err) {
-      console.error("Unexpected error in getCategoryBySlug:", err);
-      return null;
+    },
+    ["category", "by-slug", decodedSlug],
+    {
+      tags: [CACHE_TAGS.category(decodedSlug), CACHE_TAGS.categories],
     }
-  },
-  ["category", "by-slug"],
-  {
-    tags: [CACHE_TAGS.categories],
-  }
-);
+  )();
+}
 
 /**
  * جلب بيانات تصنيف محدد بواسطة الـ slug
@@ -150,61 +152,12 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
 }
 
 /**
- * دالة كاش على مستوى الموديول لجلب صنايعية التصنيف الموثقين
- * تستخدم استعلام صريح للأعمدة وتمنع نهائياً SELECT *
- */
-const fetchCategoryTechnicians = cachedQuery(
-  async (
-    categoryId: string,
-    areaId: string,
-    query: string,
-    limit: number
-  ): Promise<PublicTechnician[]> => {
-    try {
-      const supabase = createPublicClient();
-
-      let queryBuilder = supabase
-        .from("public_technicians")
-        .select(
-          "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at"
-        )
-        .eq("category_id", categoryId);
-
-      if (areaId && areaId !== "all") {
-        queryBuilder = queryBuilder.eq("area_id", areaId);
-      }
-
-      if (query && query.trim()) {
-        queryBuilder = queryBuilder.ilike("full_name", `%${query.trim()}%`);
-      }
-
-      const { data, error } = await queryBuilder
-        .order("created_at", { ascending: false })
-        .limit(limit);
-
-      if (error || !data) {
-        console.error("Error fetching category technicians:", error);
-        return [];
-      }
-
-      return data as PublicTechnician[];
-    } catch (err) {
-      console.error("Unexpected error in getCategoryTechnicians:", err);
-      return [];
-    }
-  },
-  ["category", "technicians"],
-  {
-    tags: [CACHE_TAGS.categories, CACHE_TAGS.homeFeatured],
-  }
-);
-
-/**
  * جلب صنايعية التصنيف الموثقين مع دعم فلاتر المنطقة والبحث
- * يقرأ حصراً من View public_technicians بأعمدة صريحة
+ * يقرأ حصراً من View public_technicians بأعمدة صريحة ويربط الكاش بالوسم الحبيبي للمهنة
  */
 export async function getCategoryTechnicians(options: {
   categoryId: string;
+  categorySlug?: string;
   areaId?: string;
   query?: string;
   limit?: number;
@@ -212,12 +165,84 @@ export async function getCategoryTechnicians(options: {
   const { categoryId, areaId = "all", query = "", limit = 20 } = options;
   if (!categoryId) return [];
 
-  return fetchCategoryTechnicians(
-    categoryId,
-    areaId,
-    query.trim(),
-    limit
-  );
+  let slug = options.categorySlug;
+  if (!slug) {
+    try {
+      const supabase = createPublicClient();
+      const { data: cat } = await supabase
+        .from("categories")
+        .select("slug")
+        .eq("id", categoryId)
+        .maybeSingle();
+      if (cat?.slug) {
+        slug = cat.slug;
+      }
+    } catch {
+      // تجاوز الخطأ واستخدام الوسم العام
+    }
+  }
+
+  if (slug) {
+    try {
+      slug = decodeURIComponent(slug);
+    } catch {
+      // الاحتفاظ بالنص الأصلي
+    }
+  }
+
+  const tags: string[] = [CACHE_TAGS.categories];
+  if (slug) {
+    tags.push(CACHE_TAGS.category(slug));
+  }
+
+  return cachedQuery(
+    async (): Promise<PublicTechnician[]> => {
+      try {
+        const supabase = createPublicClient();
+
+        let queryBuilder = supabase
+          .from("public_technicians")
+          .select(
+            "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at"
+          )
+          .eq("category_id", categoryId);
+
+        if (areaId && areaId !== "all") {
+          queryBuilder = queryBuilder.eq("area_id", areaId);
+        }
+
+        if (query && query.trim()) {
+          queryBuilder = queryBuilder.ilike("full_name", `%${query.trim()}%`);
+        }
+
+        const { data, error } = await queryBuilder
+          .order("created_at", { ascending: false })
+          .limit(limit);
+
+        if (error || !data) {
+          console.error("Error fetching category technicians:", error);
+          return [];
+        }
+
+        return data as PublicTechnician[];
+      } catch (err) {
+        console.error("Unexpected error in getCategoryTechnicians:", err);
+        return [];
+      }
+    },
+    [
+      "category",
+      "technicians",
+      categoryId,
+      slug || "",
+      areaId,
+      query.trim(),
+      String(limit),
+    ],
+    {
+      tags,
+    }
+  )();
 }
 
 /**
