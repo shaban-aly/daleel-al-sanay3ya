@@ -155,7 +155,9 @@ const fetchSearchTechnicians = cachedQuery(
       if (sort === "name") {
         queryBuilder = queryBuilder.order("full_name", { ascending: true });
       } else {
-        queryBuilder = queryBuilder.order("created_at", { ascending: false });
+        queryBuilder = queryBuilder
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false });
       }
 
       const { data, error } = await queryBuilder.limit(limit);
@@ -219,7 +221,8 @@ const fetchSearchModalData = cachedQuery(
           .select(
             "id, full_name, category_id, category_name, area_name, avatar_url"
           )
-          .order("created_at", { ascending: false }),
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false }),
       ]);
 
       if (categoriesRes.error) {

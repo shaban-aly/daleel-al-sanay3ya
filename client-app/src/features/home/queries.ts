@@ -83,6 +83,7 @@ const fetchHomeFeaturedTechnicians = cachedQuery(
           "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name"
         )
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(limit);
 
       if (error) {

@@ -100,6 +100,7 @@ const fetchRelatedPublicTechnicians = cachedQuery(
 
       const { data, error } = await queryBuilder
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(limit);
 
       if (error || !data) {
