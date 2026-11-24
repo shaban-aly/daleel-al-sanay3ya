@@ -1,65 +1,129 @@
-import { createPublicServerClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
+import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
 import type { PublicTechnician } from "./types";
+
+const PUBLIC_TECHNICIAN_FIELDS =
+  "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at";
 
 /**
  * جلب بيانات فني موثق محدد بالمعرف من الـ View المحمي public_technicians
+ * مغلفة بـ cachedQuery مع ربط الكاش بوسم الفني الفردي حصراً لعزل الكاش (Granular Cache Isolation)
  */
 export async function getPublicTechnicianById(
   id: string
 ): Promise<PublicTechnician | null> {
   if (!id) return null;
 
-  try {
-    const supabase = createPublicServerClient();
+  return cachedQuery(
+    async (): Promise<PublicTechnician | null> => {
+      try {
+        const supabase = createPublicClient();
 
-    const { data, error } = await supabase
-      .from("public_technicians")
-      .select("*")
-      .eq("id", id)
-      .single();
+        const { data, error } = await supabase
+          .from("public_technicians")
+          .select(PUBLIC_TECHNICIAN_FIELDS)
+          .eq("id", id)
+          .maybeSingle();
 
-    if (error || !data) {
-      if (error && error.code !== "PGRST116") {
-        console.error("Error fetching public technician by id:", error);
+        if (error) {
+          console.error("Error fetching public technician by id:", error);
+          return null;
+        }
+
+        if (!data) return null;
+
+        return data as PublicTechnician;
+      } catch (err) {
+        console.error("Unexpected error in getPublicTechnicianById:", err);
+        return null;
       }
-      return null;
+    },
+    ["technicians", "by-id", id],
+    {
+      tags: [CACHE_TAGS.technician(id)],
     }
-
-    return data as PublicTechnician;
-  } catch (err) {
-    console.error("Unexpected error in getPublicTechnicianById:", err);
-    return null;
-  }
+  )();
 }
 
 /**
  * جلب إجمالي عدد الصنايعية الموثقين في الدليل العام
+ * دالة كاش على مستوى الموديول لتفادي الاستعلامات المتكررة
  */
-export async function getPublicTechniciansCount(): Promise<number> {
-  try {
-    const supabase = createPublicServerClient();
+export const getPublicTechniciansCount = cachedQuery(
+  async (): Promise<number> => {
+    try {
+      const supabase = createPublicClient();
 
-    const { count, error } = await supabase
-      .from("public_technicians")
-      .select("*", { count: "exact", head: true });
+      const { count, error } = await supabase
+        .from("public_technicians")
+        .select("id", { count: "exact", head: true });
 
-    if (error || count === null) {
-      if (error) {
-        console.error("Error fetching public technicians count:", error);
+      if (error || count === null) {
+        if (error) {
+          console.error("Error fetching public technicians count:", error);
+        }
+        return 0;
       }
+
+      return count;
+    } catch (err) {
+      console.error("Unexpected error in getPublicTechniciansCount:", err);
       return 0;
     }
-
-    return count;
-  } catch (err) {
-    console.error("Unexpected error in getPublicTechniciansCount:", err);
-    return 0;
+  },
+  ["technicians", "count"],
+  {
+    tags: [CACHE_TAGS.categories, CACHE_TAGS.homeFeatured],
   }
-}
+);
+
+/**
+ * دالة كاش على مستوى الموديول لجلب صنايعية مقترحين من نفس المهنة
+ */
+const fetchRelatedPublicTechnicians = cachedQuery(
+  async (
+    categoryId: string,
+    excludeId: string,
+    limit: number
+  ): Promise<PublicTechnician[]> => {
+    try {
+      const supabase = createPublicClient();
+
+      let queryBuilder = supabase
+        .from("public_technicians")
+        .select(PUBLIC_TECHNICIAN_FIELDS)
+        .eq("category_id", categoryId);
+
+      if (excludeId) {
+        queryBuilder = queryBuilder.neq("id", excludeId);
+      }
+
+      const { data, error } = await queryBuilder
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+      if (error || !data) {
+        if (error) {
+          console.error("Error fetching related public technicians:", error);
+        }
+        return [];
+      }
+
+      return data as PublicTechnician[];
+    } catch (err) {
+      console.error("Unexpected error in getRelatedPublicTechnicians:", err);
+      return [];
+    }
+  },
+  ["technicians", "related"],
+  {
+    tags: [CACHE_TAGS.categories, CACHE_TAGS.homeFeatured],
+  }
+);
 
 /**
  * جلب صنايعية مقترحين من نفس المهنة باستثناء الفني الحالي
- * يقرأ حصراً من View public_technicians
+ * يقرأ حصراً من View public_technicians بأعمدة صريحة
  */
 export async function getRelatedPublicTechnicians(
   categoryId: string,
@@ -67,33 +131,5 @@ export async function getRelatedPublicTechnicians(
   limit = 4
 ): Promise<PublicTechnician[]> {
   if (!categoryId) return [];
-
-  try {
-    const supabase = createPublicServerClient();
-
-    let queryBuilder = supabase
-      .from("public_technicians")
-      .select("*")
-      .eq("category_id", categoryId);
-
-    if (excludeId) {
-      queryBuilder = queryBuilder.neq("id", excludeId);
-    }
-
-    const { data, error } = await queryBuilder
-      .order("created_at", { ascending: false })
-      .limit(limit);
-
-    if (error || !data) {
-      if (error) {
-        console.error("Error fetching related public technicians:", error);
-      }
-      return [];
-    }
-
-    return data as PublicTechnician[];
-  } catch (err) {
-    console.error("Unexpected error in getRelatedPublicTechnicians:", err);
-    return [];
-  }
+  return fetchRelatedPublicTechnicians(categoryId, excludeId, limit);
 }
