@@ -35,7 +35,7 @@
 
 ## Goals
 
-*   **دليل عام فائق السرعة وخالٍ من الاحتكاك (Zero-Barrier Client Directory):** إتاحة تصفح وفلترة الصنايعية بحسب المهنة والمنطقة مع إمكانية الاتصال المباشر (`tel:`) أو فتح محادثة واتساب (`wa.me/201...`) بنقرة واحدة، دون إلزام العميل بإنشاء حساب أو تسجيل دخول. يتم جلب البيانات بحد أقصى 20 سجلاً لكل دفعة (`LIMIT 20`) مع زر "تحميل المزيد" (Load More) للدفعات التالية وترتيب حتمي ثابت (`ORDER BY created_at DESC`).
+*   **دليل عام فائق السرعة وخالٍ من الاحتكاك (Zero-Barrier Client Directory):** إتاحة تصفح وفلترة الصنايعية بحسب المهنة والمنطقة مع إمكانية الاتصال المباشر (`tel:`) أو فتح محادثة واتساب (`wa.me/201...`) بنقرة واحدة، دون إلزام العميل بإنشاء حساب أو تسجيل دخول. يتم تقييد الاستعلامات بحد أقصى محكم (مثل `limit = 6` في الرئيسية، و `limit = 100` في القوائم والبحث مع ترقيم `<Pagination PAGE_SIZE={12}>`) وترتيب حتمي ثابت (`ORDER BY created_at DESC, id DESC`).
 *   **عزل أمني صارم لبيانات العميل والدليل (Read Isolation):** حصر قراءة الدليل العام حصرياً من الـ View الآمن `public_technicians` الذي يعمل بسياق المالك (`security_invoker = false`)، لمنع تسريب مسارات البطاقات الشخصية (`id_card_path`) وحجب الحسابات غير الموثقة أو منتهية الاشتراك بشكل مطلق.
 *   **تسجيل مبسط وتفعيل مجاني أولي (Streamlined Onboarding & Initial Trial):** توفير تسجيل دخول بضغطة زر عبر Google Sign-In أو البريد الإلكتروني، يليه نموذج إكمال بيانات من صفحة واحدة يدعم التقاط صورة وجه البطاقة مباشرة عبر كاميرا الموبايل مع ضغطها في المتصفح. وعند اعتماد البطاقة من الأدمن، يحصل الصنايعي على **فترة تجريبية مجانية أولى لمدة 30 يوماً تلقائياً** لتبسيط البدء دون عوائق دفع فورية.
 *   **لوحة تحكم إدارية متكاملة (`admin-app`):** تمكين الإدارة من إدارة تصنيفات المهن والمناطق، ومراجعة صور البطاقات وإيصالات الدفع عبر روابط مؤقتة مشفرة (Signed URLs)، مع تمديد الاشتراكات تلقائياً عبر دوال قاعدة البيانات المعتمدة (RPCs) ومنع التمديد المزدوج برمجياً.
@@ -84,12 +84,16 @@
     *Reason for Rejection:* رُفض هذا النموذج لصالح عزل كامل: فالعميل يحتاج دليلاً فائق السرعة وخالياً تماماً من أي Auth (`client-app`)، بينما يحتاج الصنايعي بوابة مستقلة للدخول ورفع المستندات وإدارة حسابه (`technician-app`).
 *   **Option C (Selected):** مستودع Monorepo يضم 3 تطبيقات مستقلة (`admin-app` بورت 3001، `client-app` بورت 3000، `technician-app` بورت 3002) تشترك في قاعدة بيانات Supabase ونظام التصميم.
 
-### 2. Dynamic PostgreSQL View (`public_technicians`) vs. Edge Caching / Materialized Views
-*   **Option A (Rejected):** Materialized View أو طبقة كاش عبر Redis لقائمة الدليل.  
-    *Pros:* استجابة أسرع قليلاً تحت ضغط آلاف الطلبات المتزامنة.  
-    *Cons:* تعقيد مزامنة الكاش، وتأخير إخفاء الصنايعي عند إيقافه إدارياً أو انتهاء اشتراكه.  
-    *Reason for Rejection:* رُفض هذا البديل لتجنب تعقيد إبطال الكاش غير المبرر في مرحلة MVP؛ الـ Dynamic View يوفر إيقافاً فورياً وظهوراً لحظياً مع فهارس جزئية كافية تماماً للأداء المطلوب.
-*   **Option B (Selected):** إنشاء View ديناميكي `public_technicians` بسياق `SECURITY DEFINER` يضمن تطبيق الشروط الأمنية لحظياً.
+### 2. Rendering & Data Strategy: Stateless ISR Tag Caching vs. Un-cached Dynamic SSR vs. External Redis / Materialized Views
+*   **Option A (Rejected):** استعلامات ديناميكية فورية بدون كاش (Pure Dynamic SSR) على كل زيارة.  
+    *Pros:* إظهار فوري لأي تعديل دون الحاجة لآلية إبطال كاش.  
+    *Cons:* استهلاك هائل للاتصالات بقاعدة البيانات (Connection Pool Exhaustion)، وبطء الاستجابة لزوار شبكات الموبايل (TTFB مرتفع).  
+    *Reason for Rejection:* رُفض هذا البديل لمخالفته متطلبات الأداء الفائق وتخفيف الضغط على قاعدة البيانات في الدليل العام.
+*   **Option B (Rejected):** طبقة كاش خارجية مستقلة (Redis/Upstash) أو PostgreSQL Materialized Views.  
+    *Pros:* سرعة قراءة عالية في الذاكرة أو في الجداول المحسوبة مسبقاً.  
+    *Cons:* طبقة Redis تضيف بنية تحتية وتكاليف ونقاط فشل جديدة؛ بينما الـ Materialized Views لا تدعم تقييم الشرط الزمني `subscription_ends_at > now()` لحظياً بدون جدول Refresh دوري وأقفال (Locks).  
+    *Reason for Rejection:* رُفض لكونه تعقيداً غير مبرر في هذه المرحلة (YAGNI).
+*   **Option C (Selected):** كاش Next.js الحبيبي المعتمد على وسوم ISR في طبقة الاستعلام (`unstable_cache` + `revalidateTag`) مع عميل عام عديم الحالة (`createPublicClient`) يقرأ بيانات الفنيين حصراً من View `public_technicians` (ويقرأ التصنيفات والمناطق النشطة من `categories` و `areas`). يتم ضبط مهلة أمان افتراضية 24 ساعة (`revalidate: 86400`) مع إبطال فوري عند التعديلات الإدارية عبر Webhook محمي (`/api/revalidate`). القيود الموثقة: سقف 2MB لكاش `unstable_cache` لكل مدخل، واحتمال تأخر زمني حتى 24 ساعة لانتهاء الصلاحية التلقائي بالوقت (`subscription_ends_at > now()`) إذا لم يطرأ تعديل إداري يبطل الوسم.
 
 ### 3. Automated Payment Gateway (Stripe/Paymob) vs. Manual Transfer Receipts
 *   **Option A (Rejected):** بوابات الدفع الإلكتروني التلقائية بالبطاقات البنكية.  
@@ -98,6 +102,12 @@
     *Reason for Rejection:* رُفض هذا البديل تماشياً مع وثيقة `SPEC.md` وملاءمة لثقافة الدفع النقدي الشائعة لدى الحرفيين في مصر وتفادي تكاليف بوابات الدفع.
 *   **Option B (Selected):** تحويل نقدي يدوي مباشر (فودافون كاش / إنستاباي) يعقبه رفع إشعار التحويل وتأكيد ذري إداري عبر RPC `approve_subscription_request`.
 
+### 4. Search Strategy: Hybrid Client Modal Index + Server Directory Queries vs. Pure DB Search
+*   **Option A (Rejected):** الاعتماد الكلي على استعلام قاعدة البيانات مع كل ضغطة حرف في نافذة البحث السريع (`Ctrl+K`).  
+    *Pros:* لا يحتاج تحميل فهرس مبدئي للنافذة المنبثقة.  
+    *Cons:* تأخير الشبكة مع كل ضغطة حرف وضعف تجربة البحث اللحظي عند تباين الحروف العربية (`أ/إ/آ` و `ة/ه`).  
+*   **Option B (Selected):** نموذج هجين يجمع بين: (1) نافذة بحث سريعة (`SearchModal`) تُغذّى عبر `/api/search-data` المغلف بـ `cachedQuery` مع تطبيع الحروف العربية محلياً في `search-engine.ts`، و (2) صفحة بحث شامل (`/search`) تُنفّذ استعلامات خادم مفلترة (`searchPublicTechnicians`) بـ `limit = 100` وترقيم عميل `<Pagination PAGE_SIZE={12}>`.
+
 --------------------------------------------------------------------------------
 
 ## Risks & Mitigations
@@ -105,7 +115,8 @@
 | المخاطرة وحالة الفشل | مستوى الخطورة | استراتيجية المعالجة والتفادي (Mitigation) |
 |---|---|---|
 | **تجاوز حجم صور الكاميرا لحد 5MB:** كاميرات الهواتف الحديثة تنتج صوراً بين 6MB إلى 15MB، مما يسبب رفض الرفع بـ HTTP 413. | عالي | ضغط الصورة في المتصفح عبر HTML Canvas (أقصى بُعد 1600px، جودة 75%) قبل الإرسال لتصبح أقل من 1.5MB، ورفع حد الـ Server Actions إلى 6MB في `next.config.ts`. |
-| **استعلامات الدليل غير المحدودة (DoS/Memory Bloat):** جلب كامل جدول الصنايعية يستهلك ذاكرة الموبايل ويجهد قاعدة البيانات. | عالي | إلزام الترقيم بـ 20 سجلاً لكل دفعة (`LIMIT 20`) وزر "تحميل المزيد" مع ترتيب حتمي تنازلي (`ORDER BY created_at DESC`). |
+| **استعلامات الدليل غير المحدودة (DoS/Memory Bloat):** جلب كامل جدول الصنايعية يستهلك ذاكرة الموبايل ويجهد قاعدة البيانات. | عالي | تقييد الاستعلامات بأسقف محددة (`limit = 6` للرئيسية، `limit = 100` للتصنيفات والبحث والمفضلة) مع ترقيم واجهة `<Pagination PAGE_SIZE={12}>` وترتيب حتمي تنازلي (`ORDER BY created_at DESC, id DESC`). |
+| **بقاء بيانات منتهيي الاشتراك بالكاش (24h Expiry Lag) وسقف الكاش 2MB:** انتهاء الاشتراك بالوقت (`subscription_ends_at > now()`) لا يطلق حدث كتابة لإبطال الكاش تلقائياً، كما أن مدخلات `unstable_cache` محدودة بـ 2MB. | متوسط | ضبط مهلة أمان `revalidate: 86400` مع إبطال فوري لأي إجراء إداري عبر `/api/revalidate`، وتقييد الأعمدة المختارة في `getSearchModalData` (إسقاط مصغر) لضمان بقاء الحمولة دون حد 2MB. |
 | **تراكم الملفات المعلقة (Storage Orphans):** نجاح رفع الصورة إلى التخزين وفشل إضافة السجل في قاعدة البيانات لسبب طارئ. | متوسط | معالجة العمليات داخل try/catch في Server Actions لحذف الملف في حال فشل إدراج السجل في قاعدة البيانات، مع دعم التدقيق الدوري. |
 | **التمديد المزدوج للاشتراك (Double Extension Concurrency):** قيام الأدمن بتمديد يدوي لصنايعي بينما يوجد له طلب إيصال معلق. | متوسط | فحص برمجي صارم داخل Server Action في `admin-app` قبل تشغيل RPC يرفض التمديد اليدوي مع إظهار شارة تحذيرية في الواجهة لتوجيه الأدمن لاعتماد الإيصال المعلق مباشرة. |
 
@@ -117,9 +128,9 @@
 *   **Given**: عميل يفتح المنصة عبر هاتفه المحمول دون تسجيل دخول.
 *   **When**: يختار مهنة معينة أو منطقة (أو كلاهما معاً) من شريط الفلاتر.
 *   **Then**:
-    1. يستعلم النظام من الـ View `public_technicians` بحد أقصى 20 سجلاً (`LIMIT 20`) مرتبة تنازلياً حسب تاريخ التسجيل (`created_at DESC`).
+    1. يستعلم النظام من الـ View `public_technicians` عبر `cachedQuery` وبحد أقصى مقيد (`limit = 100` للتصنيفات والبحث) مرتباً ترتيباً حتمياً (`ORDER BY created_at DESC, id DESC`).
     2. في حال وجود نتائج: تُعرض كروت الصنايعية المؤهلين فقط متضمنة الصورة، الاسم، المهنة، المنطقة، ونبذة مختصرة، مع زر "اتصال" (`tel:01xxxxxxxxx`) وزر "واتساب" برابط دولي مطهر (`https://wa.me/201xxxxxxxxx`).
-    3. في حال وجود أكثر من 20 صنايعياً: يظهر زر "تحميل المزيد" (Load More) أسفل القائمة لجلب الدفعة التالية بتمرير `offset` مع مؤشر تحميل خفيف.
+    3. في حال تجاوز النتائج 12 سجلاً: يظهر مكون الترقيم الرقمي `<Pagination PAGE_SIZE={12}>` للتنقل السلس عبر معامل الرابط (`?page=...`).
     4. في حال عدم وجود نتائج: يُعرض كارت الفراغ (Empty State) في المنتصف بأيقونة بحث ورسالة توضيحية وزر ثانوي "عرض كل المناطق".
     5. النقر على كارت الصنايعي يفتح صفحة البروفايل الكاملة `/technicians/[id]` مع شريط تواصل ثابت أسفل الشاشة على الموبايل.
 
@@ -199,8 +210,8 @@ graph TD
     end
 
     subgraph ClientApp["client-app (Next.js - Port 3000)"]
-        PublicDir["الدليل العام: / & /technicians/[id]<br/>(Thin Pages + features/directory/)"]
-        NoAuth["خالٍ تماماً من Auth أو جلسات المستخدمين<br/>(كاش عالي وسرعة فائقة)"]
+        PublicDir["الدليل العام: /, /categories, /technicians/[id], /search, /favorites<br/>(Thin Pages + home, categories, technicians, search, favorites, about, legal)"]
+        NoAuth["خالٍ تماماً من Auth أو جلسات المستخدمين<br/>(Stateless Public Client + cachedQuery ISR)"]
     end
 
     subgraph TechApp["technician-app (Next.js - Port 3002)"]
@@ -247,8 +258,8 @@ graph TD
 
 #### قواعد الفصل الإلزامية:
 1. **ممنوع استيراد عميل Supabase داخل مكونات الواجهة (`components/`):** تستقبل المكونات بياناتها كـ `props` وتنفذ العمليات باستدعاء دوال خادمة (`Server Actions`) فقط.
-2. **`queries.ts` (Server-side Reads Only):** يستورد `createServerClient` لجلب البيانات فقط داخل Server Components.
-3. **`actions.ts` (Server Actions Writes):** يحتوي على `"use server"` لمعالجة إرسال النماذج، التحقق من المدخلات، استدعاء الـ RPCs، وتحديث مسارات الكاش عبر `revalidatePath`.
+2. **`queries.ts` (Server-side Reads Only):** يستورد `createServerClient` في `admin-app` و `technician-app`، بينما يستورد حصراً `createPublicClient` مع تغليف `cachedQuery` في `client-app` بدون كوكيز أو هيدرز.
+3. **`actions.ts` (Server Actions Writes):** يحتوي على `"use server"` لمعالجة إرسال النماذج، التحقق من المدخلات، استدعاء الـ RPCs، وتحديث مسارات الكاش عبر `revalidatePath` أو إبطال وسوم `client-app` عبر `revalidateClientTags`. (استثناء موثق: `favorites/actions.ts` في `client-app` يعمل كـ proxy قراءة مؤقت مقيد بـ 100 معرف لجلب مفضلة `localStorage`).
 4. **`src/lib/storage.ts`:** المصدر الحصري لعمليات التخزين: بناء الروابط العامة للصور الشخصية (`buildAvatarUrl`)، وتوليد الروابط المؤقتة المشفرة (`getSignedUrl`) للبطاقات والإيصالات.
 5. **صفحات التطبيق (`src/app/**/page.tsx`):** صفحات رقيقة جداً (Thin Pages) تجلب البيانات عبر استدعاء دوال `queries.ts` وتمررها للمكون الرئيسي للميزة مباشرة دون كتابة كود JSX ممتد.
 6. **المكونات الصماء (`src/components/ui/`):** مكونات واجهة بحتة قابلة لإعادة الاستخدام (Button, Input, Badge, Modal, Toast) خالية تماماً من منطق الأعمال وقواعد البيانات.
@@ -282,28 +293,40 @@ admin-app/src/
 
 client-app/src/
 ├── app/
-│   ├── layout.tsx                 # lang="ar" dir="rtl" + خط Cairo + globals.css + Header + Footer + MobileBottomNav
-│   ├── page.tsx                   # الصفحة الرئيسية (Hero + Categories + Featured Technicians)
-│   ├── search/page.tsx            # صفحة البحث الشامل التفاعلية مع دعم الفلاتر والـ URL searchParams
-│   ├── categories/page.tsx        # شبكة جميع المهن والتصنيفات
-│   ├── categories/[slug]/page.tsx # صفحة مهنة محددة مع فلاتر المناطق وقائمة الصنايعية
-│   ├── technicians/[id]/page.tsx  # بروفايل الصنايعي الكامل مع شريط التواصل السريع
-│   ├── about/page.tsx             # صفحة التعريف بمبادرة شباب السويس وبيانات Schema.org المنظمة
-│   ├── terms/page.tsx             # صفحة الشروط والأحكام
-│   └── privacy/page.tsx           # صفحة سياسة الخصوصية
-├── features/
-│   ├── home/                      # queries.ts, components/ (HomeHero, HomeCategoriesSidebar, HomeTechniciansSection...)
-│   ├── categories/                # queries.ts, components/ (CategoryCard, AllCategoriesGrid, CategoryHeader, CategoryTechniciansView)
-│   ├── technicians/               # queries.ts, types.ts, components/ (TechnicianCard, TechnicianProfileView, StickyProfileBar, CompactRelatedTechnicians, TechnicianSidebar, ImageViewer, ShareButtons...)
-│   └── search/                    # queries/search-engine, types.ts, components/ (SearchHeader, SearchFilters, SearchResults, SearchModal, SearchSidebar...)
+│   ├── layout.tsx                 # lang="ar" dir="rtl" + خط Cairo + globals.css + Header + Footer + MobileBottomNav + SearchModal + FavoritesSync
+│   ├── page.tsx                   # الصفحة الرئيسية (Hero + Categories + Featured Technicians؛ قراءة عبر cachedQuery)
+│   ├── search/page.tsx            # صفحة البحث الشامل التفاعلية (force-dynamic + searchPublicTechnicians المخبأة + Suspense)
+│   ├── categories/page.tsx        # شبكة جميع المهن والتصنيفات مع أعداد الفنيين
+│   ├── categories/[slug]/page.tsx # صفحة مهنة محددة (قراءة ديناميكية عبر searchParams + جلب الفلاتر والفنيين بـ cachedQuery)
+│   ├── technicians/[id]/page.tsx  # بروفايل الصنايعي الكامل مع StickyProfileBar (إخفاء MobileBottomNav و FloatingWhatsAppButton)
+│   ├── favorites/page.tsx         # صفحة المفضلة المحفوظة محلياً للعميل الزائر
+│   ├── (legal)/                   # صفحات التعريف والشروط والخصوصية مع Schema.org
+│   │   ├── about/page.tsx
+│   │   ├── terms/page.tsx
+│   │   └── privacy/page.tsx
+│   ├── api/                       # نقاط الاستقبال البرمجية العامة
+│   │   ├── revalidate/route.ts    # Webhook إبطال وسوم الكاش (POST، Fail-Closed، timingSafeEqual، سقف 30 وسماً)
+│   │   └── search-data/route.ts   # تغذية بيانات SearchModal (force-dynamic يستدعي getSearchModalData المغلف بـ cachedQuery)
+│   ├── not-found.tsx              # صفحة الخطأ 404 العامة بأسلوب محلي جذاب
+│   └── loading.tsx                # شاشة التحميل العامة باستخدام SiteLoading
+├── features/                      # (توسعة الدليل العام: home, categories, technicians, search, favorites, about, legal)
+│   ├── home/                      # queries.ts, types.ts, index.ts, components/ (HomeHero, HomeCategoriesSidebar, HomeCategoriesSection, HomeTechniciansSection, HomeContactSection)
+│   ├── categories/                # queries.ts, types.ts, utils.ts, index.ts, components/ (CategoryCard, AllCategoriesGrid, CategoryHeader, CategoryTechniciansView, CategoryFiltersModal)
+│   ├── technicians/               # queries.ts, types.ts, index.ts, components/ (TechnicianCard, TechnicianProfileView, StickyProfileBar, CompactRelatedTechnicians, TechnicianSidebar, TechnicianHeroImage, ImageViewer, ShareButtons, TechnicianContactCard, CopyPhoneButton)
+│   ├── search/                    # queries.ts, types.ts, utils.ts, index.ts, lib/search-engine.ts, hooks/ (useSearchModal, useSearch, useSearchData, useRecentSearches), components/ (HeaderSearchButton, SearchHeader, SearchFilters, SearchResults, SearchModal, SearchSidebar, SearchResultRow, SearchResultsList, SearchEmptyState, SearchRecentSection)
+│   ├── favorites/                 # queries.ts, types.ts, actions.ts, index.ts, lib/storage.ts, hooks/useFavorites.ts, components/ (FavoriteButton, FavoritesView, FavoritesHeader, FavoritesGrid, FavoritesEmptyState, FavoritesSync, HeaderFavoriteLink)
+│   ├── about/                     # index.ts, components/ (AboutHero, AboutStory, AboutFeatures, AboutValues, AboutSuezPride, AboutCta)
+│   └── legal/                     # data.ts, index.ts, components/ (LegalPage)
 ├── components/
-│   ├── ui/                        # Button, Badge, Card, Skeleton, Input, Select, Avatar, Separator (Radix + Semantic Tokens)
-│   └── layout/                    # Header.tsx (مع زر انضم كصنايعي لبورت 3002), Footer.tsx, MobileBottomNav.tsx, FloatingWhatsAppButton.tsx, ScrollToTopButton.tsx, ThemeToggle.tsx
+│   ├── ui/                        # Button, Badge, Card, Skeleton, Input, Select, Avatar, Separator, BottomSheet, WhatsAppIcon, SiteLoading, Pagination, index.ts (Radix + Semantic Tokens)
+│   └── layout/                    # Header.tsx, Footer.tsx, MobileBottomNav.tsx, FloatingWhatsAppButton.tsx, ScrollToTopButton.tsx, ThemeToggle.tsx, index.ts
 └── lib/
-    ├── supabase/                  # server.ts (createPublicServerClient للقراءة الحصرية من public_technicians بدون Auth)
+    ├── supabase/                  # public.ts (createPublicClient و publicClient بـ ANON_KEY فقط؛ حظر SERVICE_ROLE_KEY والكوكيز)
+    ├── cache/                     # tags.ts (CACHE_TAGS), cached-query.ts (مغلف unstable_cache بـ 86400s), index.ts
     ├── storage.ts                 # buildAvatarUrl() لصور البروفايل العامة
-    ├── constants.ts               # APP_NAME, ITEMS_PER_PAGE, getAdminContact(), getTechnicianPortalUrl()
-    └── utils.ts                   # formatTelUrl(), formatEgyptianWhatsAppUrl(), formatPhoneNumber(), getCategoryColor()
+    ├── constants.ts               # APP_NAME, ITEMS_PER_PAGE = 20, getAdminContact(), getTechnicianPortalUrl()
+    ├── utils.ts                   # cn(), formatTelUrl(), formatEgyptianWhatsAppUrl(), formatPhoneNumber(), getCategoryColorVar(), formatArabicDate()
+    └── hooks/                     # useBodyScrollLock.ts, useCopyToClipboard.ts, useFocusTrap.ts, useLocalStorageStore.ts
 
 technician-app/src/
 ├── proxy.ts                       # تحديث الجلسات وحماية /dashboard و /onboarding
@@ -513,7 +536,7 @@ sequenceDiagram
 
 ### 2. Performance & Mobile Optimization
 *   **ضغط الصور على العميل (Client Canvas Compression):** تُلتقط صور البطاقات والإيصالات عبر كاميرا الهاتف وتُضغط تلقائياً في المتصفح عبر HTML Canvas (أبعاد قصوى 1600px وجودة 75%) قبل الرفع، مما يقلص حجمها من 10MB إلى أقل من 1.5MB لتوفير استهلاك باقة الإنترنت ومنع تجاوز قيود الخادم.
-*   **منع استنزاف ذاكرة الموبايل (Bounded Directory Queries):** استعلامات الدليل العام تعتمد حداً أقصى 20 سجلاً لكل دفعة (`LIMIT 20`) مع زر "تحميل المزيد"، وترتيب ثابت تنازلي (`ORDER BY created_at DESC`) لمنع وميض الواجهة وحماية متصفح الهاتف من الانهيار.
+*   **منع استنزاف ذاكرة الموبايل (Bounded Directory Queries):** استعلامات الدليل العام تعتمد حدوداً قصوى صارمة (`limit = 6` للرئيسية، `limit = 100` لقوائم التصنيفات والبحث والمفضلة) مع ترقيم `<Pagination PAGE_SIZE={12}>` وترتيب حتمي ثابت (`ORDER BY created_at DESC, id DESC`) لحماية متصفح الهاتف وتفادي وميض الواجهة.
 *   **فهارس جزئية مخصصة (Partial Indexing):** فهرس `idx_technicians_directory` مفهرس جزئياً للصنايعية المعتمدين والنشطين فقط، وفهرس `idx_one_pending_per_technician` لمنع تكرار الطلبات المعلقة بأدنى استهلاك للموارد.
 
 ### 3. Reliability & Data Integrity
@@ -595,39 +618,71 @@ sequenceDiagram
 ---
 
 #### المجموعة 5: تطبيق الدليل العام للعملاء (client-app: Phase 5)
-40. **`client-app/package.json`** (`Create`): إعداد حزم Next.js 16.4.6, React 19, TypeScript, Tailwind CSS v4, `@supabase/supabase-js`, `lucide-react` متوافقة تماماً مع `admin-app`.
-41. **`client-app/next.config.ts`** (`Create`): إعداد `remotePatterns` لدومين Supabase لمخزن `avatars` العام ودعم صور الـ WebP/AVIF.
-42. **`client-app/src/app/globals.css`** (`Create`): متغيرات الألوان الدلالية من `DESIGN.md` (Light & Dark tokens) وربط خط Cairo العربي واتجاه RTL.
-43. **`client-app/src/lib/constants.ts`** (`Create`): ثوابت التطبيق المركزية (`APP_NAME`, `ITEMS_PER_PAGE = 20`, `getAdminContact()`, `getTechnicianPortalUrl()`).
-44. **`client-app/src/lib/utils.ts`** (`Create`): دوال التنسيق المساعدة وتطهير أرقام الهواتف (`formatTelUrl`, `formatEgyptianWhatsAppUrl`, `formatPhoneNumber`, `getCategoryColor`).
-45. **`client-app/src/lib/storage.ts`** (`Create`): دالة `buildAvatarUrl` لبناء الروابط العامة لصور البروفايل من مخزن `avatars`.
-46. **`client-app/src/lib/supabase/server.ts`** (`Create`): عميل السيرفر المباشر `createPublicServerClient()` للقراءة الحصرية من View `public_technicians` بدون جلسات (`persistSession: false`, `autoRefreshToken: false`).
-47. **`client-app/src/components/ui/`** (`Create`): المكونات الأساسية المشتركة بنمط Radix و Semantic Tokens: `Button`, `Badge`, `Card`, `Skeleton`, `Input`, `Select`, `Avatar`, `Separator`.
-48. **`client-app/src/components/layout/`** (`Create`): مكونات التخطيط العام:
-    - `Header.tsx`: شريط علوي بارتفاع 64px مع زر تحويل «انضم كصنايعي» لبوابة الصنايعية (بورت 3002) وزر البحث التفاعلي.
-    - `Footer.tsx`: تذييل الصفحة بروابط الصفحات التعريفية وحقوق المبادرة.
-    - `MobileBottomNav.tsx`: شريط تنقل سفلي ثابت على شاشات الموبايل (الرئيسية، البحث، التصنيفات، انضم).
-    - `FloatingWhatsAppButton.tsx` و `ScrollToTopButton.tsx` و `ThemeToggle.tsx`.
-49. **`client-app/src/features/home/`** (`Create`):
-    - `queries.ts`: دوال جلب إحصائيات الصفحة الرئيسية، التصنيفات المميزة، والصنايعية المميزين حديثاً.
-    - `components/`: `HomeHero.tsx`, `HomeCategoriesSidebar.tsx`, `HomeTechniciansSection.tsx`.
-50. **`client-app/src/features/categories/`** (`Create`):
-    - `queries.ts`: استعلامات جلب جميع التصنيفات مع عدد الصنايعية الفعليين لكل تصنيف، واستعلام فنيي التصنيف المحدد.
-    - `components/`: `CategoryCard.tsx`, `AllCategoriesGrid.tsx`, `CategoryHeader.tsx`, `CategoryTechniciansView.tsx`.
-51. **`client-app/src/features/technicians/`** (`Create`):
-    - `types.ts`: عقد واجهة `PublicTechnician` الكامل وخيارات التصفية والترتيب.
-    - `queries.ts`: جلب تفاصيل الصنايعي بالـ id، جلب الصنايعية المشابهين، واستعلامات التصفح بدفعات 20 سجلاً (`LIMIT 20` مع `searchParams: ?page=...`).
-    - `components/`: `TechnicianCard.tsx` (مع أزرار الاتصال المباشر والواتساب)، `TechnicianProfileView.tsx`، `StickyProfileBar.tsx` (شريط اتصال سفلي سريع على الموبايل في صفحة البروفايل)، `CompactRelatedTechnicians.tsx`، `TechnicianSidebar.tsx`، `ImageViewer.tsx`، `ShareButtons.tsx`.
-52. **`client-app/src/features/search/`** (`Create`):
-    - `types.ts` ومحرك البحث الداخلي `search-engine.ts`.
-    - `components/`: `SearchHeader.tsx`, `SearchFilters.tsx`, `SearchResults.tsx`, `SearchModal.tsx`, `SearchSidebar.tsx`.
-53. **`client-app/src/app/` (Thin Pages):**
-    - `layout.tsx`: غلاف التطبيق مع الخطوط والاتجاه والهيدر والفوتر والـ BottomNav.
-    - `page.tsx`: الصفحة الرئيسية (Hero + أقسام المهن والفنيين).
-    - `search/page.tsx`: صفحة البحث الشامل التفاعلية مع دعم الفلاتر والـ URL State ومغلف `<Suspense>`.
-    - `categories/page.tsx` و `categories/[slug]/page.tsx`: دليل المهن ودليل فنيي المهنة.
-    - `technicians/[id]/page.tsx`: صفحة البروفايل الكاملة للصنايعي.
-    - `about/page.tsx`, `terms/page.tsx`, `privacy/page.tsx`: صفحات التعريف والشروط والخصوصية.
+40. **`client-app/` الإعدادات والنمط الأساسي** (`Create/Verify`):
+    - `package.json`: حزم Next.js 16.4.6, React 19, TypeScript, Tailwind CSS v4 (`@tailwindcss/turbopack`), `@supabase/supabase-js`, `@supabase/ssr`, `lucide-react`, وحزم `@radix-ui/*` (`react-avatar`, `react-dialog`, `react-select`, `react-separator`, `react-slot`, `react-tabs`) متوافقة تماماً مع `admin-app`.
+    - `next.config.ts`: ضبط `images: { unoptimized: true, remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }] }` و `allowedDevOrigins` و `turbopack.rules`.
+    - `src/app/globals.css`: متغيرات الألوان الدلالية من `DESIGN.md`، متغيرات ربط `shadcn/ui` (`--primary`, `--secondary`, `--destructive`, `--ring`, `--input`, `--radius-*`, `--font-sans`)، وتنسيقات `.custom-scrollbar` و `input[type="search"]`.
+41. **`client-app/src/lib/` الأدوات المشتركة والخطافات** (`Create/Verify`):
+    - `constants.ts`: ثوابت التطبيق المركزية (`APP_NAME`, `ITEMS_PER_PAGE = 20`, `getAdminContact()`, `getTechnicianPortalUrl()`).
+    - `utils.ts`: `cn()`, `formatTelUrl()`, `formatEgyptianWhatsAppUrl()`, `formatPhoneNumber()`, `getCategoryColorVar()`, `formatArabicDate()`.
+    - `storage.ts`: دالة `buildAvatarUrl()` لبناء الروابط العامة لصور البروفايل من مخزن `avatars`.
+    - `hooks/`: `useBodyScrollLock.ts`, `useCopyToClipboard.ts`, `useFocusTrap.ts`, `useLocalStorageStore.ts`.
+42. **`client-app/src/lib/supabase/public.ts`** (`Create/Verify`): عميل Supabase العام عديم الحالة `createPublicClient()` و `publicClient` باستخدام `NEXT_PUBLIC_SUPABASE_ANON_KEY` حصراً (حظر تام لـ `SUPABASE_SERVICE_ROLE_KEY` أو أي كوكيز/هيدرز) للقراءة الآمنة من View `public_technicians`.
+43. **`client-app/src/lib/cache/`** (`Create/Verify`):
+    - `tags.ts`: سجل وسوم الكاش الحبيبي (`CACHE_TAGS`: `taxonomy:categories`, `taxonomy:areas`, `home:featured`, `category:<slug>`, `technician:<id>`).
+    - `cached-query.ts`: مغلف `cachedQuery` المستند إلى `unstable_cache` بمهلة افتراضية 24 ساعة (`revalidate: 86400`) وسقف 2MB لكل مدخل.
+    - `index.ts`: تصدير موحد.
+44. **`client-app/src/app/api/` نقاط الاستقبال العامة** (`Create/Verify`):
+    - `revalidate/route.ts`: معالج `POST` بمبدأ Fail-Closed (يرجع `500` عند غياب `REVALIDATION_SECRET`، و `401` عند فشل التحقق من هيدر `x-revalidate-secret` عبر مطابقة طول الـ Buffers ثم `crypto.timingSafeEqual`، و `400` عند فراغ `tags` أو تجاوز سقف `30` وسماً)، مع `decodeURIComponent` لدعم الـ Slugs العربية، والتحقق من Whitelist، واستدعاء `revalidateTag(validTag, "max")` (أو `{ expire: 0 }` عند الحاجة لإبطال فوري بدون SWR).
+    - `search-data/route.ts`: مسار `GET` (`export const dynamic = "force-dynamic"`) يُغلف استدعاء `getSearchModalData()` المخبأ في `cachedQuery` لإمداد النافذة المنبثقة.
+45. **`client-app/src/components/ui/`** (`Create/Verify`): مكونات واجهة صماء بنمط Radix و Semantic Tokens مع `index.ts`: `Button`, `Badge`, `Card`, `Skeleton`, `Input`, `Select`, `Avatar`, `Separator`, `BottomSheet`, `WhatsAppIcon`, `SiteLoading`, `Pagination`.
+46. **`client-app/src/components/layout/`** (`Create/Verify`):
+    - `Header.tsx` (شعار المنصة، `NavLinks` متضمنة `/favorites` على الديسكتوب، `HeaderSearchButton` لاختصار `Ctrl+K`، `ThemeToggle`، وزر «انضم كصنايعي» لبورت `3002`), `Footer.tsx`, `MobileBottomNav.tsx` (الرئيسية، التصنيفات، البحث، المفضلة مع عداد), `FloatingWhatsAppButton.tsx`, `ScrollToTopButton.tsx` (`bottom-20 md:bottom-6 start-4`), `ThemeToggle.tsx`, و `index.ts`.
+    - قواعد واجهة الموبايل: في `/technicians/[id]` يتم إخفاء `MobileBottomNav` و `FloatingWhatsAppButton` لمنع التداخل مع `StickyProfileBar` (كما يُوصى بإخفاء أو إزاحة `ScrollToTopButton` فوق الشريط لمنع التداخل على شاشات 360px).
+47. **`client-app/src/features/home/`** (`Create/Verify`):
+    - `types.ts`, `index.ts`, و `queries.ts`: الدوال المغلفة بـ `cachedQuery` مع أعمدة صريحة (`getHomeStats`, `getHomeCategories(limit = 24)`, `getHomeFeaturedTechnicians(limit = 6)`).
+    - `components/`: `HomeHero.tsx`, `HomeCategoriesSidebar.tsx`, `HomeCategoriesSection.tsx`, `HomeTechniciansSection.tsx`, `HomeContactSection.tsx`.
+48. **`client-app/src/features/categories/`** (`Create/Verify`):
+    - `types.ts`, `index.ts`, `utils.ts` (`getCategoryIcon`), و `queries.ts`: `getCategories`, `getCategoriesWithCounts`, و `getCategoryBySlug` التي تطبق الاستعلام ثنائي الخطوات (جلب التصنيف بـ `slug` و `is_active = true` من `categories` بوسم `category:<slug>`، ثم جلب الفنيين من `public_technicians` بـ `category_id` بحد `limit = 100` وترتيب حتمي `ORDER BY created_at DESC, id DESC`).
+    - `components/`: `CategoryCard.tsx`, `AllCategoriesGrid.tsx`, `CategoryHeader.tsx`, `CategoryTechniciansView.tsx` (يدعم الترقيم عبر `<Pagination PAGE_SIZE={12}>`), `CategoryFiltersModal.tsx`.
+49. **`client-app/src/features/technicians/`** (`Create/Verify`):
+    - `types.ts` (`PublicTechnician`), `index.ts`, و `queries.ts`: `getPublicTechnicianById` (بوسم `technician:<id>`), `getPublicTechniciansCount`, و `getRelatedPublicTechnicians(..., limit = 4)`.
+    - `components/`: `TechnicianCard.tsx`, `TechnicianProfileView.tsx`, `StickyProfileBar.tsx`, `CompactRelatedTechnicians.tsx`, `TechnicianSidebar.tsx`, `TechnicianHeroImage.tsx`, `ImageViewer.tsx`, `ShareButtons.tsx`, `TechnicianContactCard.tsx`, `CopyPhoneButton.tsx`.
+50. **`client-app/src/features/search/`** (`Create/Verify`):
+    - `types.ts`, `utils.ts` (`buildSearchUrl`), `index.ts`, و `queries.ts`: `searchPublicTechnicians` (قراءة مفلترة من `public_technicians` بحد `limit = 100` وترتيب حتمي)، `getSearchFiltersData`, و `getSearchModalData` (إسقاط أعمدة مصغرة مغلف بـ `cachedQuery` بوسوم `categories`, `areas`, `homeFeatured`).
+    - `lib/search-engine.ts` (محرك البحث اللحظي للنافذة المنبثقة وتطبيع الحروف العربية) و `hooks/` (`useSearchModal`, `useSearch`, `useSearchData`, `useRecentSearches`).
+    - `components/`: `HeaderSearchButton.tsx`, `SearchHeader.tsx`, `SearchFilters.tsx`, `SearchResults.tsx` (مع حالة فراغ مدمجة وزر مسح الفلاتر، والترقيم بـ `PAGE_SIZE = 12`), `SearchModal.tsx`, `SearchSidebar.tsx`, `SearchResultRow.tsx`, `SearchResultsList.tsx`, `SearchEmptyState.tsx`, `SearchRecentSection.tsx`.
+51. **`client-app/src/features/favorites/`** (`Create/Verify`):
+    - `types.ts`, `index.ts`, `lib/storage.ts`, `queries.ts` (`getPublicTechniciansByIds` بحد أقصى `100` معرف ومرتب لثبات الكاش), و `actions.ts` (`getFavoriteTechniciansAction` كـ proxy قراءة مؤقت لحين تحويله لمسار `GET` إذا لزم).
+    - `hooks/useFavorites.ts` (مزامنة `localStorage` بدون Auth عبر `useSyncExternalStore`).
+    - `components/`: `FavoriteButton.tsx`, `FavoritesView.tsx`, `FavoritesHeader.tsx`, `FavoritesGrid.tsx`, `FavoritesEmptyState.tsx`, `FavoritesSync.tsx`, `HeaderFavoriteLink.tsx`.
+52. **`client-app/src/features/about/` و `legal/`** (`Create/Verify`):
+    - `about/`: `index.ts` و `components/` (`AboutHero`, `AboutStory`, `AboutFeatures`, `AboutValues`, `AboutSuezPride`, `AboutCta`).
+    - `legal/`: `data.ts` (`termsOfService`, `privacyPolicy`), `index.ts`, و `components/LegalPage.tsx`.
+53. **`client-app/src/app/` (Thin Pages & Boundaries):**
+    - `layout.tsx`, `page.tsx`, `categories/page.tsx`, `categories/[slug]/page.tsx`, `technicians/[id]/page.tsx`, `favorites/page.tsx`, `search/page.tsx` (`force-dynamic` + `<Suspense>`), `(legal)/about/page.tsx` (مع Schema.org), `(legal)/terms/page.tsx`, `(legal)/privacy/page.tsx`, `not-found.tsx`, `loading.tsx`.
+    - *(ملاحظة صيانة تقنية: توحيد وسم `<main>` في `layout.tsx` فقط وإزالة تكرار `<main>` داخل `search/page.tsx` و `about/page.tsx` مستقبلاً).*
+54. **ربط إبطال الكاش بين التطبيقات (`Cross-App Cache Producers`):**
+    - استدعاء `revalidateClientTags` غير المانعة (Timeout 3s + `try/catch` صامت) داخل `admin-app` عند تعديل `taxonomy/actions.ts` أو اعتماد/رفض/حظر `technicians/actions.ts` أو تمديد `subscriptions/actions.ts`؛ وكذلك توثيق ربط تحديثات الصنايعي (`updateProfileDetails` في `technician-app`) لإبطال وسم `technician:<id>` عند التعديل.
+
+---
+
+##### معايير القبول وخطة التحقق للمجموعة 5 (Phase 5 Verification & Acceptance Plan):
+* **فحص الأنواع وبناء الإنتاج الصامت:** تشغيل `cd client-app && npx tsc --noEmit && npm run build` بدون أخطاء.
+* **فحص بوابة `AGENTS.md` (القسم 7):**
+  - عدم وجود أي استيراد لـ `@/lib/supabase/*` أو `.from()` أو `.rpc()` داخل `src/app/` (عدا `route.ts`) أو `components/`.
+  - خلو كافة الاستعلامات من `SELECT *` والالتزام بالأعمدة الصريحة، والاعتماد على `createPublicClient` (`ANON_KEY` فقط) و `cachedQuery` بدون `cookies()` أو `headers()`.
+  - خلو المكونات من الألوان الخام أو `dark:` اليدوي، وألا يتجاوز أي ملف `.tsx` حد 300 سطر.
+* **اختبارات أمان بوابة `/api/revalidate`:**
+  - إرجاع `500` عند غياب `REVALIDATION_SECRET` (Fail-Closed).
+  - إرجاع `401` عند غياب أو خطأ `x-revalidate-secret` (مع `timingSafeEqual` وآمن ضد `RangeError`).
+  - إرجاع `400` عند مصفوفة وسوم فارغة أو تجاوز 30 وسماً.
+  - قبول `200` وفك تشفير الوسوم العربية مثل `category:<slug>`.
+* **تغطية الحالات الحدية (Edge Cases):**
+  - إرجاع `notFound()` للفني غير الموجود/غير المعتمد/المنتهي في `/technicians/[id]`.
+  - ظهور حالة الفراغ وزر «عرض كل الصنايعية (مسح الفلاتر)» في `/search` (`SearchResults.tsx`) و `SearchEmptyState` في نافذة البحث السريع.
+  - عرض الأيقونة/الأحرف الافتراضية للفني بدون صورة، وتطهير أرقام الهواتف المصرية بصيغها المختلفة.
+* **تكامل الواجهة والموبايل:** منع تداخل الأشرطة المثبتة على الموبايل في صفحة البروفايل، وتحقيق حد `48px` (`min-h-12`) لأزرار الاتصال الأساسية.
 
 ---
 

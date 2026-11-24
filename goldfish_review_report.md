@@ -1,151 +1,103 @@
-# Goldfish Annotated Review Report (Round 1: client-app Phase 5)
+# Goldfish Annotated Review Report (Round 3: client-app Phase 5)
 
-**Target:** `design_draft.md` (Lines 590–606 & Architectural Layout Lines 283–300)  
-**Standard:** `implementation-readiness-standard.md` & `AGENTS.md`  
-**Reviewers:** `egm-implementation-readiness` (Pragmatic Tech Lead), `egm-codebase-details` (Pedantic Quality Auditor)  
-**Status:** Resolved (Approved by User & Applied to `design_draft.md`)
+**Target:** `design_draft.md` (Section 4.2 Lines 87–96, Architectural Layout Lines 287–320, Phase 5 Lines 611–672, & Cross-References Lines 206, 254–255)  
+**Standard:** `implementation-readiness-standard.md`, `feature-spec-standard.md`, `zoom-out-standard.md`, and `AGENTS.md`  
+**Reviewers:**
+- `egm-implementation-readiness` (Pragmatic Tech Lead)
+- `egm-codebase-details` (Pedantic Quality Auditor)
+- `egm-design` (Hostile Design Critic)
+- `egm-zoom-out` (Skeptical Architect)  
+**Status:** Resolved (Round 3 Fixes Approved by User & Applied to `design_draft.md`)
 
 ---
 
 ## Executive Summary & Reviewer Convergence
-Both Goldfish reviewers converged on critical architectural and documentation drifts in `design_draft.md`:
-1. **Structural Feature Drift (Blocker):** The draft specifies a monolithic `features/directory/` which directly contradicts `AGENTS.md` (Section 4) and the actual modular implementation (`home`, `categories`, `technicians`, `search`).
-2. **Ghost References & Architectural Violations (Blocker):** The draft lists `lib/supabase/client.ts` and `lib/phone.ts`. In reality, `client-app` is strictly Server-rendered with zero client sessions (`persistSession: false`), and phone helpers are consolidated in `src/lib/utils.ts`.
-3. **App Router URL State & Pagination (Blocker/Major):** The draft left pagination and filter query parameter contracts unspecified (Zero-Decision violation).
-4. **Scope Drift & Missing Routes (Major):** The draft only listed `/` and `/technicians/[id]`, omitting `/search`, `/categories`, `/categories/[slug]`, `/about`, `/terms`, and `/privacy`.
-5. **Component Discrepancies & Primitives (Major):** UI primitives and layout components (`MobileBottomNav`, `StickyProfileBar`, `Footer`) were omitted from the Phase 5 task list.
-6. **Version Drift (Major):** Draft cites `Next.js 15` while the project standard is `Next.js 16.4.6`.
+
+Round 3 verified that the core `public.ts` and `lib/cache/` architecture fixes from Round 2 were properly integrated, and `egm-zoom-out` reported **0 Blockers**. However, the remaining three reviewers flagged discrepancies introduced during Round 2 edits (inaccurate claims about `<Suspense>`, `generateStaticParams`, `next.config.ts`, and `LIMIT 20` / `seenIds` vs actual `Pagination`), omitted existing modules (`features/about/`, `features/legal/`), and missing cross-app cache invalidation specs:
+
+1. **Query Symbols & Pagination Model Drift (Blocker - 3/4 Reviewers):** The draft cites `getRelatedTechnicians`, `searchTechnicians`, `LIMIT 20` with `seenIds`, and `SearchEmptyState` for `/search`, whereas the actual codebase exports `getRelatedPublicTechnicians`, `getPublicTechniciansCount`, `searchPublicTechnicians`, fetches up to `limit = 100` with client-side `<Pagination PAGE_SIZE={12}>`, and renders an inline empty state in `SearchResults.tsx`.
+2. **Page Directives & Rendering Claims (Blocker - 3/4 Reviewers):** The draft inaccurately states `page.tsx` and `categories/[slug]/page.tsx` wrap content in `<Suspense>` and export `generateStaticParams`, and claims "100% static generation", whereas `/search` and `/api/search-data` use `export const dynamic = "force-dynamic"` with `cachedQuery` at the data layer.
+3. **Config, Dependencies & CSS Token Drift (Blocker - 2/4 Reviewers):** `next.config.ts` uses `images: { unoptimized: true }` (disabling Next.js WebP/AVIF optimization), and `package.json` includes `@radix-ui/*`, `@supabase/ssr`, and `@tailwindcss/turbopack`.
+4. **Omitted Existing Features & Files (Blocker/Major - 2/4 Reviewers):** `src/features/about/`, `src/features/legal/`, and active files (`TechnicianHeroImage.tsx`, `search/utils.ts`, `favorites/lib/storage.ts`, `useFocusTrap.ts`, `useLocalStorageStore.ts`, etc.) are omitted.
+5. **Cross-App Cache Invalidation Producers & `/api/revalidate` Hardening (Blocker - egm-design):** `admin-app` (`revalidateClientTags` in `taxonomy`, `technicians`, `subscriptions`) and `technician-app` profile updates (`updateProfileDetails`) lack explicit invalidation wiring in the draft; `/api/revalidate` needs its 30-tag cap, `Buffer.byteLength` check, and `revalidateTag(validTag, "max")` semantics documented; and `public.ts` needs explicit `ANON_KEY`-only enforcement.
+6. **Unbounded `/api/search-data` & Alternatives Evaluation (Blocker/Major - egm-design):** Modal search dataset lacks documented column projection, `cachedQuery` wrapping, row limits, and `Alternatives Considered` comparison against server DB search.
+7. **Cross-Section Drift & Mobile UX / Verification Plan Hardening (Major/Nit):** Line 206 Mermaid still references `features/directory/`; Lines 254–255 omit the `client-app` `createPublicClient` rule; `ScrollToTopButton` needs positioning rules on `/technicians/[id]`; `Header.tsx` actions description needs alignment; Phase 5 Verification Plan needs `/api/revalidate` security tests, `AGENTS.md` Pre-Delivery Gate checks, and `48px` (`min-h-12`) button targets; and duplicate task number `55.` must be fixed.
 
 ---
 
 ## Prioritized Findings & AI Suggestions
 
-### Finding 1 [egm-implementation-readiness + egm-codebase-details] - Severity: Blocker
-* **Affected Scope:** `design_draft.md#L288-L291` & `design_draft.md#L598-L605` (Tasks 47–52, 54)
-* **Discrepancy Description:** The draft collapses all client functionality into a single `src/features/directory/` folder, contradicting `AGENTS.md` (Section 4) which dictates `src/features/: home · categories · technicians`. The actual codebase correctly implements modular features: `home`, `categories`, `technicians`, and `search`.
-* **Rationale:** A developer following the draft would recreate a redundant `directory` feature, breaking existing architecture and imports.
+### Finding 1 [egm-codebase-details + egm-implementation-readiness + egm-zoom-out + egm-design] - Severity: Blocker
+* **Affected Scope:** [design_draft.md#L308](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L308), [L615](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L615), [L639](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L639), [L642](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L642), [L668](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L668)
+* **Discrepancy Description:** The draft cites non-existent symbol names (`getRelatedTechnicians`, `searchTechnicians`) and specifies `LIMIT 20` batching with `seenIds` deduplication, while the codebase implements `getRelatedPublicTechnicians`, `getPublicTechniciansCount`, `searchPublicTechnicians`, `limit = 100` server queries with client-side `<Pagination PAGE_SIZE={12}>` (`CategoryTechniciansView.tsx`, `SearchResults.tsx`), and an inline empty state in `SearchResults.tsx`. Also, list queries should specify deterministic ordering (`ORDER BY created_at DESC, id DESC`).
 * ***AI Suggestion:*** PROPOSE FIX
-* ***Justification:*** Align `design_draft.md` with `AGENTS.md` and the actual codebase by replacing `features/directory/` with the modular features: `home`, `categories`, `technicians`, and `search`.
-* ***Proposed Edit:***
-  * Location: `design_draft.md` lines 288–291 and lines 598–605.
-  * Change: Update the directory layout and task list to reflect `features/home/`, `features/categories/`, `features/technicians/`, and `features/search/`.
+* ***Justification:*** Align all symbol names and document the actual implemented pagination model (`limit = 100` + `<Pagination PAGE_SIZE={12}>`, noting `ITEMS_PER_PAGE = 20` in `constants.ts` and `getHomeFeaturedTechnicians(limit = 6)`), and correct the empty state test target.
 
 ---
 
-### Finding 2 [egm-codebase-details] - Severity: Blocker
-* **Affected Scope:** `design_draft.md#L296` & `design_draft.md#L595` (Task 44)
-* **Discrepancy Description:** The draft lists `client-app/src/lib/supabase/client.ts` and `server.ts`. `client.ts` does not exist in the codebase.
-* **Rationale:** Per `AGENTS.md`, `client-app` is guest-only and cookie-free with zero Auth. There is no need for a browser Supabase client. Data is fetched exclusively server-side via `public_technicians` View using `createPublicServerClient()` (`persistSession: false`, `autoRefreshToken: false`) in `lib/supabase/server.ts`.
+### Finding 2 [egm-codebase-details + egm-implementation-readiness + egm-zoom-out] - Severity: Blocker
+* **Affected Scope:** [design_draft.md#L96](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L96), [L290](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L290), [L293](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L293), [L652](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L652), [L654](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L654), [L664](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L664)
+* **Discrepancy Description:** Inaccurate claims that `page.tsx` uses `<Suspense fallback={<SiteLoading />}>`, `categories/[slug]/page.tsx` uses `<Suspense>` and `generateStaticParams`, and that `client-app` achieves "100% static generation". In reality, `search/page.tsx` and `api/search-data/route.ts` declare `export const dynamic = "force-dynamic"`, `categories/[slug]/page.tsx` reads `await searchParams` dynamically, and ISR (`cachedQuery`) operates at the Supabase query layer.
 * ***AI Suggestion:*** PROPOSE FIX
-* ***Justification:*** Eliminate ghost file `client.ts` and document `lib/supabase/server.ts` with its exact configuration.
-* ***Proposed Edit:***
-  * Location: `design_draft.md` lines 296 and 595.
-  * Change: Replace `client.ts و server.ts` with `client-app/src/lib/supabase/server.ts: createPublicServerClient() للقراءة الحصرية من View public_technicians بدون جلسات أو كوكيز.`
+* ***Justification:*** Remove false `<Suspense>`/`generateStaticParams` claims on routes that don't use them, and accurately document per-route rendering modes (static/ISR for `/`, `/categories`, `(legal)/*`; dynamic routes with `cachedQuery` data layer for `/search`, `/categories/[slug]`, `/api/search-data`).
 
 ---
 
 ### Finding 3 [egm-codebase-details + egm-implementation-readiness] - Severity: Blocker
-* **Affected Scope:** `design_draft.md#L298` & `design_draft.md#L597` (Task 46)
-* **Discrepancy Description:** The draft schedules creation of `client-app/src/lib/phone.ts`. This file does not exist, as phone utilities (`formatTelUrl`, `formatEgyptianWhatsAppUrl`, `formatPhoneNumber`) are centralized in `client-app/src/lib/utils.ts` per `AGENTS.md` (Section 4).
-* **Rationale:** Creating `phone.ts` duplicates logic and violates `AGENTS.md`.
+* **Affected Scope:** [design_draft.md#L612-L614](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L612-L614)
+* **Discrepancy Description:** `package.json` omits `@radix-ui/*`, `@supabase/ssr`, and `@tailwindcss/turbopack`; `next.config.ts` claims WebP/AVIF optimization whereas actual code sets `images: { unoptimized: true }` with `allowedDevOrigins` and `turbopack.rules`; `globals.css` omits `shadcn/ui` CSS token bridge variables and `.custom-scrollbar`.
 * ***AI Suggestion:*** PROPOSE FIX
-* ***Justification:*** Replace `lib/phone.ts` with `src/lib/utils.ts` and add `src/lib/constants.ts`.
-* ***Proposed Edit:***
-  * Location: `design_draft.md` lines 298 and 597.
-  * Change: Reference `client-app/src/lib/utils.ts` for phone formatting and category color helpers, and `client-app/src/lib/constants.ts` for app constants.
+* ***Justification:*** Update Items 40–42 to match the exact configuration files in `client-app/`.
 
 ---
 
-### Finding 4 [egm-implementation-readiness] - Severity: Blocker
-* **Affected Scope:** `design_draft.md#L598-L601` (Tasks 47, 50) & `CUJ 1`
-* **Discrepancy Description:** Zero-Decision violation on pagination and the "تحميل المزيد" (Load More) mechanism in Next.js App Router (RSC).
-* **Rationale:** The draft mandates `LIMIT 20` and "تحميل المزيد" but does not define whether pagination uses URL `searchParams` (`?page=...`), a Server Action appending to client state, or a route handler.
+### Finding 4 [egm-implementation-readiness + egm-codebase-details] - Severity: Blocker
+* **Affected Scope:** [design_draft.md#L296-L320](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L296-L320), [L630-L658](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L630-L658)
+* **Discrepancy Description:** Omission of `src/features/about/`, `src/features/legal/`, and active files (`TechnicianHeroImage.tsx`, `search/utils.ts`, `SearchEmptyState.tsx`, `SearchRecentSection.tsx`, `favorites/lib/storage.ts`, `FavoritesEmptyState.tsx`, `HeaderFavoriteLink.tsx`, `home/types.ts`, `categories/types.ts`, `lib/hooks/useFocusTrap.ts`, `lib/hooks/useLocalStorageStore.ts`, barrel `index.ts`).
 * ***AI Suggestion:*** PROPOSE FIX
-* ***Justification:*** Define the exact pagination architecture: URL `searchParams` (`page`, default 1) with Server Component rendering for deterministic SSR and SEO, plus Server Action `fetchMoreTechniciansAction` for appending cards if client-side infinite loading is desired.
-* ***Proposed Edit:***
-  * Location: `design_draft.md` lines 598–601.
-  * Change: Specify URL pagination with `searchParams` (`page=1, 2, ...`), `LIMIT 20` and `ORDER BY created_at DESC`, with fallback and empty state specifications.
+* ***Justification:*** Add `features/about/`, `features/legal/`, and all active module files to the architectural layout and Phase 5 task list, while keeping task grouping clean (Tasks 40–54).
 
 ---
 
-### Finding 5 [egm-codebase-details] - Severity: Major
-* **Affected Scope:** `design_draft.md#L284-L287` & `design_draft.md#L590-L606`
-* **Discrepancy Description:** The draft lists only `/` and `/technicians/[id]`, omitting implemented routes: `/search`, `/categories`, `/categories/[slug]`, `/about`, `/terms`, and `/privacy`.
-* **Rationale:** Scope drift between technical documentation and production routes.
+### Finding 5 [egm-design + egm-implementation-readiness] - Severity: Blocker
+* **Affected Scope:** [design_draft.md#L87-L96](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L87-L96), [L618-L625](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L618-L625)
+* **Discrepancy Description:** Missing cross-app cache invalidation producer tasks (`revalidateClientTags` in `admin-app` and `technician-app` profile updates), incomplete `/api/revalidate` contract (30-tag cap, `Buffer.byteLength` check, `revalidateTag(validTag, "max")`, HTTP codes), missing `NEXT_PUBLIC_SUPABASE_ANON_KEY`-only constraint in `public.ts`, and undocumented 24h (`86400s`) wall-clock expiry window for `subscription_ends_at > now()`.
 * ***AI Suggestion:*** PROPOSE FIX
-* ***Justification:*** Document all existing `client-app` routes in the architecture and Phase 5 task breakdown.
-* ***Proposed Edit:***
-  * Location: `design_draft.md` lines 284–287 and 590–606.
-  * Change: Add entries for `/search`, `/categories`, `/categories/[slug]`, `/about`, `/terms`, and `/privacy`.
+* ***Justification:*** Add the cross-app invalidation task, document `/api/revalidate` HTTP/security contract and `ANON_KEY`-only enforcement, and document the 24h TTL / 2MB `unstable_cache` limits in Section 4 & Risks.
 
 ---
 
-### Finding 6 [egm-implementation-readiness + egm-codebase-details] - Severity: Major
-* **Affected Scope:** `design_draft.md#L293-L294` & `design_draft.md#L590-L606`
-* **Discrepancy Description:** Shared UI primitives (`Button`, `Badge`, `Card`, `Skeleton`, `Input`, `Select`, `Avatar`, `Separator`) and layout components (`Header`, `Footer`, `ThemeToggle`, `MobileBottomNav`, `FloatingWhatsAppButton`, `ScrollToTopButton`) are not listed as tasks in Phase 5.
-* **Rationale:** Implementation plans must provide an explicit file boundary for all necessary components.
+### Finding 6 [egm-design] - Severity: Blocker
+* **Affected Scope:** [design_draft.md#L87-L96](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L87-L96), [L625](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L625), [L641-L645](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L641-L645)
+* **Discrepancy Description:** `/api/search-data` and `search-engine.ts` lack documented column projection, `cachedQuery` wrapping, row cap boundaries, and an `Alternatives Considered` evaluation (Client Modal Index vs Server DB Search).
 * ***AI Suggestion:*** PROPOSE FIX
-* ***Justification:*** Add tasks for `src/components/ui/` and `src/components/layout/` detailing Radix primitives and Semantic Tokens styling.
-* ***Proposed Edit:***
-  * Location: `design_draft.md` Phase 5 task list.
-  * Change: Add explicit tasks for UI primitives and layout components.
+* ***Justification:*** Document `getSearchModalData` column projection, `cachedQuery` tags, and add the search strategy evaluation to Section 4 (Alternatives Considered).
 
 ---
 
-### Finding 7 [egm-codebase-details] - Severity: Major
-* **Affected Scope:** `design_draft.md#L294` & `design_draft.md#L604` (Task 53)
-* **Discrepancy Description:** The draft lists `components/layout/ContactBar.tsx`. In the codebase, this is split into `features/technicians/components/StickyProfileBar.tsx` (technician-specific) and `components/layout/MobileBottomNav.tsx` (global navigation).
-* **Rationale:** Placing a technician-specific contact bar in global `layout/` violates feature boundaries.
+### Finding 7 [egm-design + egm-codebase-details + egm-implementation-readiness] - Severity: Major
+* **Affected Scope:** [design_draft.md#L206](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L206), [L254-L255](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L254-L255), [L628-L629](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L628-L629), [L646-L649](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L646-L649)
+* **Discrepancy Description:**
+  - Line 206 Mermaid diagram still shows `features/directory/`.
+  - Lines 254–255 omit the `client-app` `createPublicClient` / `cachedQuery` / `/api/revalidate` exception.
+  - `favorites/actions.ts` lacks documented `localStorage` key, `useSyncExternalStore` sync, and UUID/max-100 ID cap justification.
+  - `Header.tsx` description claims a favorites button in actions whereas `/favorites` is rendered in desktop `NavLinks` (`HeaderFavoriteLink` is not mounted in actions).
+  - `ScrollToTopButton` positioning rule relative to `StickyProfileBar` / `MobileBottomNav` is missing.
 * ***AI Suggestion:*** PROPOSE FIX
-* ***Justification:*** Correct Task 53 to document `StickyProfileBar.tsx` inside `features/technicians/components/` and `MobileBottomNav.tsx` in `components/layout/`.
-* ***Proposed Edit:***
-  * Location: `design_draft.md` lines 294 and 604.
-  * Change: Replace `ContactBar.tsx` with `StickyProfileBar.tsx` and `MobileBottomNav.tsx`.
+* ***Justification:*** Synchronize Lines 206, 254–255, and Phase 5 items with exact codebase architecture and mobile layout rules.
 
 ---
 
-### Finding 8 [egm-implementation-readiness] - Severity: Major
-* **Affected Scope:** `design_draft.md#L599-L602` (Tasks 48, 50, 51)
-* **Discrepancy Description:** Missing URL state contract for filters in `client-app`.
-* **Rationale:** Per `AGENTS.md` (Rule 5.A), filters (`category`, `area`, `q`, `page`) must reside in URL `searchParams` as the single source of truth, read in `page.tsx` via `await searchParams`, updated via `router.replace(..., { scroll: false })`, and wrapped in `<Suspense>`.
+### Finding 8 [egm-design + egm-implementation-readiness] - Severity: Major
+* **Affected Scope:** [design_draft.md#L662-L672](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L662-L672)
+* **Discrepancy Description:** Phase 5 Verification Plan lacks `/api/revalidate` security tests (500 Fail-Closed, 401 invalid secret, 400 `>30` tags, decoded Arabic tags), `AGENTS.md` Gate checks (zero `SELECT *`, zero raw Tailwind colors, `<= 300` lines per `.tsx`), and cites `44px` tap target instead of `DESIGN.md`'s `48px` (`min-h-12`). Also `nested <main>` in `search/page.tsx` and `(legal)/about/page.tsx` inside `layout.tsx`'s `<main>` should be flagged for cleanup.
 * ***AI Suggestion:*** PROPOSE FIX
-* ***Justification:*** Explicitly document the URL parameter schema and `<Suspense>` boundary in `design_draft.md`.
-* ***Proposed Edit:***
-  * Location: `design_draft.md` Task 48 and Task 51.
-  * Change: Document `?category=<slug>&area=<slug>&q=<text>&page=<number>` and `<Suspense>` wrapping.
+* ***Justification:*** Expand Phase 5 Verification Plan to cover all security, gate, and accessibility checks accurately.
 
 ---
 
-### Finding 9 [egm-implementation-readiness] - Severity: Major
-* **Affected Scope:** `design_draft.md#L595-L598` (Tasks 44–47)
-* **Discrepancy Description:** Omission of TypeScript data contract interfaces and query function signatures for `client-app`.
-* **Rationale:** Implementers need exact type definitions (`PublicTechnician`, `CategoryWithCount`, `HomeStats`) to avoid guesswork.
+### Finding 9 [egm-codebase-details + egm-implementation-readiness] - Severity: Nit
+* **Affected Scope:** [design_draft.md#L96](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L96), [L650](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L650), [L676](file:///e:/My-Projects-New/daleel-al-sanay3ya/design_draft.md#L676)
+* **Discrepancy Description:** Line 96 implies all reads come exclusively from `public_technicians` (while taxonomy reads `categories` and `areas` with `is_active = true`); and task number `55.` is duplicated across Group 5 and Group 6.
 * ***AI Suggestion:*** PROPOSE FIX
-* ***Justification:*** Document `PublicTechnician` interface and key query signatures in the plan.
-* ***Proposed Edit:***
-  * Location: `design_draft.md` Task 47.
-  * Change: Insert the `PublicTechnician` TypeScript contract.
-
----
-
-### Finding 10 [egm-implementation-readiness] - Severity: Major
-* **Affected Scope:** `design_draft.md#L664` (Verification Plan)
-* **Discrepancy Description:** Informal manual test instructions lacking structured edge cases (empty states, phone sanitation tests, null avatars/bios, query errors).
-* **Rationale:** The Implementation Readiness Standard mandates explicit verification test cases.
-* ***AI Suggestion:*** PROPOSE FIX
-* ***Justification:*** Detail specific edge-case test items in the Phase 5 verification matrix.
-* ***Proposed Edit:***
-  * Location: `design_draft.md` line 664.
-  * Change: Expand verification with unit test assertions for `utils.ts` and UI state tests for empty/error states.
-
----
-
-### Finding 11 [egm-implementation-readiness + egm-codebase-details] - Severity: Major
-* **Affected Scope:** `design_draft.md#L591` (Task 40)
-* **Discrepancy Description:** Version drift: Draft specifies `Next.js 15` while `client-app/package.json` and the repo standard is `Next.js 16.4.6`.
-* **Rationale:** Next.js 16 introduces asynchronous `params` and `searchParams` and Turbopack conventions.
-* ***AI Suggestion:*** PROPOSE FIX
-* ***Justification:*** Update version to `Next.js 16.4.6`.
-* ***Proposed Edit:***
-  * Location: `design_draft.md` line 591.
-  * Change: Replace `Next.js 15` with `Next.js 16.4.6`.
+* ***Justification:*** Clarify "technician reads exclusively from `public_technicians`" and renumber Group 5 tasks cleanly (`40.`–`54.`) so Group 6 starts cleanly at `55.`.
