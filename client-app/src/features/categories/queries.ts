@@ -1,78 +1,137 @@
-import { createPublicServerClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
+import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
 import type { Category, CategoryWithCount } from "./types";
 import type { PublicTechnician } from "@/features/technicians/types";
+
+/**
+ * دالة كاش على مستوى الموديول لجلب جميع المهن والتصنيفات النشطة
+ */
+const fetchCategories = cachedQuery(
+  async (): Promise<Category[]> => {
+    try {
+      const supabase = createPublicClient();
+
+      const { data, error } = await supabase
+        .from("categories")
+        .select("id, name, slug, icon, is_active, sort_order")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true });
+
+      if (error || !data) {
+        console.error("Error fetching categories:", error);
+        return [];
+      }
+
+      return data;
+    } catch (err) {
+      console.error("Unexpected error in getCategories:", err);
+      return [];
+    }
+  },
+  ["categories", "all"],
+  {
+    tags: [CACHE_TAGS.categories],
+  }
+);
 
 /**
  * جلب جميع المهن والتصنيفات النشطة
  */
 export async function getCategories(): Promise<Category[]> {
-  try {
-    const supabase = createPublicServerClient();
+  return fetchCategories();
+}
 
-    const { data, error } = await supabase
-      .from("categories")
-      .select("id, name, slug, icon, is_active, sort_order")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true })
-      .order("name", { ascending: true });
+/**
+ * دالة كاش على مستوى الموديول لجلب المهن مع عدد الفنيين الموثقين
+ */
+const fetchCategoriesWithCounts = cachedQuery(
+  async (): Promise<CategoryWithCount[]> => {
+    try {
+      const supabase = createPublicClient();
 
-    if (error || !data) {
-      console.error("Error fetching categories:", error);
+      const [categoriesRes, techniciansRes] = await Promise.all([
+        supabase
+          .from("categories")
+          .select("id, name, slug, icon, is_active, sort_order")
+          .eq("is_active", true)
+          .order("sort_order", { ascending: true })
+          .order("name", { ascending: true }),
+        supabase.from("public_technicians").select("category_id"),
+      ]);
+
+      if (categoriesRes.error) {
+        console.error("Error fetching categories for counts:", categoriesRes.error);
+      }
+      if (techniciansRes.error) {
+        console.error("Error fetching technicians for counts:", techniciansRes.error);
+      }
+
+      const categories = categoriesRes.data || [];
+      const technicians = techniciansRes.data || [];
+
+      const countsMap = new Map<string, number>();
+      for (const t of technicians) {
+        if (t.category_id) {
+          countsMap.set(t.category_id, (countsMap.get(t.category_id) || 0) + 1);
+        }
+      }
+
+      return categories.map((cat) => ({
+        ...cat,
+        count: countsMap.get(cat.id) || 0,
+      }));
+    } catch (err) {
+      console.error("Unexpected error in getCategoriesWithCounts:", err);
       return [];
     }
-
-    return data;
-  } catch (err) {
-    console.error("Unexpected error in getCategories:", err);
-    return [];
+  },
+  ["categories", "with-counts"],
+  {
+    tags: [CACHE_TAGS.categories, CACHE_TAGS.homeFeatured],
   }
-}
+);
 
 /**
  * جلب جميع المهن مع عدد الفنيين الموثقين في كل مهنة
  */
 export async function getCategoriesWithCounts(): Promise<CategoryWithCount[]> {
-  try {
-    const supabase = createPublicServerClient();
+  return fetchCategoriesWithCounts();
+}
 
-    const [categoriesRes, techniciansRes] = await Promise.all([
-      supabase
+/**
+ * دالة كاش على مستوى الموديول لجلب بيانات تصنيف محدد بواسطة الـ slug
+ */
+const fetchCategoryBySlug = cachedQuery(
+  async (decodedSlug: string): Promise<Category | null> => {
+    try {
+      const supabase = createPublicClient();
+
+      const { data, error } = await supabase
         .from("categories")
         .select("id, name, slug, icon, is_active, sort_order")
+        .eq("slug", decodedSlug)
         .eq("is_active", true)
-        .order("sort_order", { ascending: true })
-        .order("name", { ascending: true }),
-      supabase
-        .from("public_technicians")
-        .select("category_id"),
-    ]);
+        .single();
 
-    if (categoriesRes.error) {
-      console.error("Error fetching categories for counts:", categoriesRes.error);
-    }
-    if (techniciansRes.error) {
-      console.error("Error fetching technicians for counts:", techniciansRes.error);
-    }
-
-    const categories = categoriesRes.data || [];
-    const technicians = techniciansRes.data || [];
-
-    const countsMap = new Map<string, number>();
-    for (const t of technicians) {
-      if (t.category_id) {
-        countsMap.set(t.category_id, (countsMap.get(t.category_id) || 0) + 1);
+      if (error || !data) {
+        if (error && error.code !== "PGRST116") {
+          console.error("Error fetching category by slug:", error);
+        }
+        return null;
       }
-    }
 
-    return categories.map((cat) => ({
-      ...cat,
-      count: countsMap.get(cat.id) || 0,
-    }));
-  } catch (err) {
-    console.error("Unexpected error in getCategoriesWithCounts:", err);
-    return [];
+      return data;
+    } catch (err) {
+      console.error("Unexpected error in getCategoryBySlug:", err);
+      return null;
+    }
+  },
+  ["category", "by-slug"],
+  {
+    tags: [CACHE_TAGS.categories],
   }
-}
+);
 
 /**
  * جلب بيانات تصنيف محدد بواسطة الـ slug
@@ -83,35 +142,66 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
   let decodedSlug = slug;
   try {
     decodedSlug = decodeURIComponent(slug);
-  } catch {}
-
-  try {
-    const supabase = createPublicServerClient();
-
-    const { data, error } = await supabase
-      .from("categories")
-      .select("id, name, slug, icon, is_active, sort_order")
-      .eq("slug", decodedSlug)
-      .eq("is_active", true)
-      .single();
-
-    if (error || !data) {
-      if (error && error.code !== "PGRST116") {
-        console.error("Error fetching category by slug:", error);
-      }
-      return null;
-    }
-
-    return data;
-  } catch (err) {
-    console.error("Unexpected error in getCategoryBySlug:", err);
-    return null;
+  } catch {
+    // الاحتفاظ بالاسم الأصلي إذا فشل فك التشفير
   }
+
+  return fetchCategoryBySlug(decodedSlug);
 }
 
 /**
+ * دالة كاش على مستوى الموديول لجلب صنايعية التصنيف الموثقين
+ * تستخدم استعلام صريح للأعمدة وتمنع نهائياً SELECT *
+ */
+const fetchCategoryTechnicians = cachedQuery(
+  async (
+    categoryId: string,
+    areaId: string,
+    query: string,
+    limit: number
+  ): Promise<PublicTechnician[]> => {
+    try {
+      const supabase = createPublicClient();
+
+      let queryBuilder = supabase
+        .from("public_technicians")
+        .select(
+          "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at"
+        )
+        .eq("category_id", categoryId);
+
+      if (areaId && areaId !== "all") {
+        queryBuilder = queryBuilder.eq("area_id", areaId);
+      }
+
+      if (query && query.trim()) {
+        queryBuilder = queryBuilder.ilike("full_name", `%${query.trim()}%`);
+      }
+
+      const { data, error } = await queryBuilder
+        .order("created_at", { ascending: false })
+        .limit(limit);
+
+      if (error || !data) {
+        console.error("Error fetching category technicians:", error);
+        return [];
+      }
+
+      return data as PublicTechnician[];
+    } catch (err) {
+      console.error("Unexpected error in getCategoryTechnicians:", err);
+      return [];
+    }
+  },
+  ["category", "technicians"],
+  {
+    tags: [CACHE_TAGS.categories, CACHE_TAGS.homeFeatured],
+  }
+);
+
+/**
  * جلب صنايعية التصنيف الموثقين مع دعم فلاتر المنطقة والبحث
- * يقرأ حصراً من View public_technicians
+ * يقرأ حصراً من View public_technicians بأعمدة صريحة
  */
 export async function getCategoryTechnicians(options: {
   categoryId: string;
@@ -119,40 +209,55 @@ export async function getCategoryTechnicians(options: {
   query?: string;
   limit?: number;
 }): Promise<PublicTechnician[]> {
-  const { categoryId, areaId, query, limit = 20 } = options;
+  const { categoryId, areaId = "all", query = "", limit = 20 } = options;
   if (!categoryId) return [];
 
-  try {
-    const supabase = createPublicServerClient();
+  return fetchCategoryTechnicians(
+    categoryId,
+    areaId,
+    query.trim(),
+    limit
+  );
+}
 
-    let queryBuilder = supabase
-      .from("public_technicians")
-      .select("*")
-      .eq("category_id", categoryId);
+/**
+ * دالة كاش على مستوى الموديول لجلب المناطق المتوفرة في تصنيف معين
+ */
+const fetchCategoryAvailableAreas = cachedQuery(
+  async (categoryId: string): Promise<{ id: string; name: string }[]> => {
+    try {
+      const supabase = createPublicClient();
 
-    if (areaId && areaId !== "all") {
-      queryBuilder = queryBuilder.eq("area_id", areaId);
-    }
+      const { data, error } = await supabase
+        .from("public_technicians")
+        .select("area_id, area_name")
+        .eq("category_id", categoryId);
 
-    if (query && query.trim()) {
-      queryBuilder = queryBuilder.ilike("full_name", `%${query.trim()}%`);
-    }
+      if (error || !data) {
+        console.error("Error fetching available areas for category:", error);
+        return [];
+      }
 
-    const { data, error } = await queryBuilder
-      .order("created_at", { ascending: false })
-      .limit(limit);
+      const areasMap = new Map<string, string>();
+      for (const item of data) {
+        if (item.area_id && item.area_name) {
+          areasMap.set(item.area_id, item.area_name);
+        }
+      }
 
-    if (error || !data) {
-      console.error("Error fetching category technicians:", error);
+      return Array.from(areasMap.entries())
+        .map(([id, name]) => ({ id, name }))
+        .sort((a, b) => a.name.localeCompare(b.name, "ar"));
+    } catch (err) {
+      console.error("Unexpected error in getCategoryAvailableAreas:", err);
       return [];
     }
-
-    return data as PublicTechnician[];
-  } catch (err) {
-    console.error("Unexpected error in getCategoryTechnicians:", err);
-    return [];
+  },
+  ["category", "available-areas"],
+  {
+    tags: [CACHE_TAGS.categories, CACHE_TAGS.areas],
   }
-}
+);
 
 /**
  * جلب المناطق المتوفرة التي يوجد بها صنايعية موثقون في هذا التصنيف
@@ -161,34 +266,7 @@ export async function getCategoryAvailableAreas(
   categoryId: string
 ): Promise<{ id: string; name: string }[]> {
   if (!categoryId) return [];
-
-  try {
-    const supabase = createPublicServerClient();
-
-    const { data, error } = await supabase
-      .from("public_technicians")
-      .select("area_id, area_name")
-      .eq("category_id", categoryId);
-
-    if (error || !data) {
-      console.error("Error fetching available areas for category:", error);
-      return [];
-    }
-
-    const areasMap = new Map<string, string>();
-    for (const item of data) {
-      if (item.area_id && item.area_name) {
-        areasMap.set(item.area_id, item.area_name);
-      }
-    }
-
-    return Array.from(areasMap.entries())
-      .map(([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name, "ar"));
-  } catch (err) {
-    console.error("Unexpected error in getCategoryAvailableAreas:", err);
-    return [];
-  }
+  return fetchCategoryAvailableAreas(categoryId);
 }
 
 /**
