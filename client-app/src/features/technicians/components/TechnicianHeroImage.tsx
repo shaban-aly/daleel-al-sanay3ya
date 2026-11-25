@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Maximize2 } from "lucide-react";
 import { getCategoryColorVar } from "@/lib/utils";
-import { getCategoryIcon } from "@/features/categories/utils";
+import { CategoryIcon } from "@/features/categories";
 import { ImageViewer } from "./ImageViewer";
 
 export interface TechnicianHeroImageProps {
@@ -28,7 +28,6 @@ export function TechnicianHeroImage({
 
   const hasImage = Boolean(avatarUrl && !imageError);
   const colorVar = getCategoryColorVar(categorySortOrder);
-  const CategoryIcon = getCategoryIcon(undefined, undefined, categoryName);
   const firstLetter = name ? name.trim().charAt(0) : "ص";
 
   if (!hasImage) {
@@ -40,9 +39,9 @@ export function TechnicianHeroImage({
         }}
       >
         <CategoryIcon
+          name={categoryName}
           className="absolute -bottom-4 -end-4 size-36 sm:size-44 opacity-15 pointer-events-none"
           style={{ color: `var(${colorVar})` }}
-          aria-hidden="true"
         />
         <div
           className="relative flex size-20 sm:size-24 items-center justify-center rounded-full shadow-md"

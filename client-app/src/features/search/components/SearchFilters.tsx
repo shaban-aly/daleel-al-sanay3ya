@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SlidersHorizontal, ChevronDown, X, MapPin, Check } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -29,10 +29,6 @@ export function SearchFilters({
   const router = useRouter();
   const [openSheet, setOpenSheet] = useState(false);
   const [draft, setDraft] = useState({ category: currentCategory, area: currentArea, sort: currentSort });
-
-  useEffect(() => {
-    setDraft({ category: currentCategory, area: currentArea, sort: currentSort });
-  }, [currentCategory, currentArea, currentSort]);
 
   const activeCount =
     (currentQuery ? 1 : 0) +

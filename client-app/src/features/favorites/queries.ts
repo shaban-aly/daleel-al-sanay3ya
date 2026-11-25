@@ -1,12 +1,7 @@
 import { createPublicClient } from "@/lib/supabase/public";
 import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
+import { PUBLIC_TECHNICIAN_FIELDS } from "@/features/technicians/queries";
 import type { PublicTechnician } from "./types";
-
-/**
- * الأعمدة المصرح بها حصراً من View public_technicians (حظر تام لـ SELECT *)
- */
-const PUBLIC_TECHNICIAN_FIELDS =
-  "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count";
 
 /**
  * جلب بيانات الفنيين المحددين بمجموعة معرفات من View public_technicians
@@ -37,7 +32,8 @@ export async function getPublicTechniciansByIds(
       const { data, error } = await supabase
         .from("public_technicians")
         .select(PUBLIC_TECHNICIAN_FIELDS)
-        .in("id", sortedIds);
+        .in("id", sortedIds)
+        .limit(100);
 
       if (error) {
         console.error("Error fetching public technicians by ids:", error);

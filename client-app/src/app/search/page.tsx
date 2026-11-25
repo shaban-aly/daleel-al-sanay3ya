@@ -44,6 +44,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const q = params.q?.trim() || "";
   const category = params.category?.trim() || "";
   const area = params.area?.trim() || "";
+  const currentSort =
+    params.sort === "rating" || params.sort === "name" ? params.sort : "recent";
 
   // جلب الفنيين المطابقين للبحث وبيانات الفلاتر بالتوازي
   const [technicians, filtersData] = await Promise.all([
@@ -51,7 +53,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       query: q,
       category,
       area,
-      sort: params.sort,
+      sort: currentSort,
       limit: 100,
     }),
     getSearchFiltersData(),
@@ -63,6 +65,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         initialQuery={q}
         category={category}
         area={area}
+        sort={currentSort}
       />
 
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
@@ -76,6 +79,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 currentQuery={q}
                 currentCategory={category}
                 currentArea={area}
+                currentSort={currentSort}
               />
             </Suspense>
           </aside>
@@ -89,7 +93,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 currentQuery={q}
                 currentCategory={category}
                 currentArea={area}
-                currentSort={params.sort}
+                currentSort={currentSort}
               />
             </Suspense>
 
@@ -99,7 +103,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               query={q}
               category={category}
               area={area}
-              sort={params.sort}
+              sort={currentSort}
               currentPage={Number(params.page) || 1}
             />
           </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Check, MapPin } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
@@ -15,30 +15,35 @@ export interface CategoryFiltersModalProps {
   totalCount?: number;
 }
 
-export function CategoryFiltersModal({
+export function CategoryFiltersModal(props: CategoryFiltersModalProps) {
+  if (!props.open) return null;
+
+  return (
+    <CategoryFiltersModalContent
+      key={`${props.selectedArea ?? ""}-${props.selectedSort ?? "recent"}`}
+      {...props}
+    />
+  );
+}
+
+function CategoryFiltersModalContent({
   open,
   onClose,
   availableAreas,
   selectedArea = "",
-  selectedSort = "verified",
+  selectedSort = "recent",
   onApply,
   totalCount,
 }: CategoryFiltersModalProps) {
+  const initialSort = selectedSort === "rating" ? "rating" : "recent";
   const [draftArea, setDraftArea] = useState(selectedArea);
-  const [draftSort, setDraftSort] = useState(selectedSort);
+  const [draftSort, setDraftSort] = useState(initialSort);
 
-  useEffect(() => {
-    if (open) {
-      setDraftArea(selectedArea);
-      setDraftSort(selectedSort);
-    }
-  }, [open, selectedArea, selectedSort]);
-
-  const hasDraftFilters = Boolean(draftArea || draftSort !== "verified");
+  const hasDraftFilters = Boolean(draftArea || draftSort !== "recent");
 
   const handleReset = () => {
     setDraftArea("");
-    setDraftSort("verified");
+    setDraftSort("recent");
   };
 
   const handleApply = () => {
@@ -86,11 +91,10 @@ export function CategoryFiltersModal({
             <span className="h-3.5 w-1 rounded-full bg-accent" />
             <span>ترتيب النتائج</span>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {[
-              { value: "verified", label: "الموثّقون أولاً" },
-              { value: "rating", label: "الأعلى تقييماً" },
               { value: "recent", label: "الأحدث أولاً" },
+              { value: "rating", label: "الأعلى تقييماً" },
             ].map((opt) => (
               <button
                 key={opt.value}

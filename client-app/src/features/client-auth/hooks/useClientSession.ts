@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { verifyClientExclusiveRole } from "../sync-profile";
 import { CLIENT_AUTH_CHANGED_EVENT } from "./useClientSignOut";
 
 export interface ClientSessionSummary {
@@ -53,6 +54,15 @@ export function useClientSession(): ClientSessionSummary {
       } = await supabase.auth.getUser();
 
       if (error || !user || !user.email_confirmed_at) {
+        setState(EMPTY_SESSION);
+        return;
+      }
+
+      const roleCheck = await verifyClientExclusiveRole(supabase);
+      if (!roleCheck.allowed) {
+        if (roleCheck.blockedRole) {
+          await supabase.auth.signOut({ scope: "local" });
+        }
         setState(EMPTY_SESSION);
         return;
       }

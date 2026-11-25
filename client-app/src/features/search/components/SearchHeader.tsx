@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { buildSearchUrl } from "../utils";
@@ -9,30 +9,15 @@ interface SearchHeaderProps {
   initialQuery?: string;
   category?: string;
   area?: string;
+  sort?: string;
 }
 
 export function SearchHeader({
   initialQuery = "",
   category = "",
   area = "",
+  sort = "",
 }: SearchHeaderProps) {
-  const router = useRouter();
-  const [query, setQuery] = useState(initialQuery);
-
-  useEffect(() => {
-    setQuery(initialQuery);
-  }, [initialQuery]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push(buildSearchUrl({ category, area }, { q: query }));
-  };
-
-  const handleClear = () => {
-    setQuery("");
-    router.push(buildSearchUrl({ category, area }, { q: "" }));
-  };
-
   return (
     <div className="relative overflow-hidden border-b border-border bg-card/40 backdrop-blur-xs py-8 sm:py-10">
       <div
@@ -56,43 +41,73 @@ export function SearchHeader({
             : "ابحث بالاسم أو المهنة أو الحي، وتواصل مباشرة مع أمهر الحرفيين الموثوقين."}
         </p>
 
-        {/* نموذج شريط البحث */}
-        <form
-          onSubmit={handleSubmit}
-          className="mt-6 flex w-full max-w-2xl items-center gap-2"
-        >
-          <div className="relative flex-1">
-            <Search
-              className="absolute start-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ابحث باسم الصنايعي، التخصص (سباك، كهربائي...)، أو الحي..."
-              className="w-full min-h-12 rounded-xl border border-border bg-background ps-11 pe-11 text-base sm:text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 shadow-xs transition-colors"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={handleClear}
-                aria-label="مسح نص البحث"
-                className="absolute end-1.5 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted-foreground/10 hover:text-foreground transition-colors cursor-pointer before:absolute before:-inset-1.5 before:content-['']"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            ) : null}
-          </div>
-
-          <button
-            type="submit"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-on-accent transition-all hover:opacity-90 active:scale-[0.99] shrink-0"
-          >
-            <span>بحث</span>
-          </button>
-        </form>
+        {/* نموذج شريط البحث — إعادة ضبط المدخل تلقائياً عند تغير initialQuery عبر key */}
+        <SearchHeaderForm
+          key={initialQuery}
+          initialQuery={initialQuery}
+          category={category}
+          area={area}
+          sort={sort}
+        />
       </div>
     </div>
+  );
+}
+
+function SearchHeaderForm({
+  initialQuery = "",
+  category = "",
+  area = "",
+  sort = "",
+}: SearchHeaderProps) {
+  const router = useRouter();
+  const [query, setQuery] = useState(initialQuery);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    router.push(buildSearchUrl({ category, area, sort }, { q: query }));
+  };
+
+  const handleClear = () => {
+    setQuery("");
+    router.push(buildSearchUrl({ category, area, sort }, { q: "" }));
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="mt-6 flex w-full max-w-2xl items-center gap-2"
+    >
+      <div className="relative flex-1">
+        <Search
+          className="absolute start-3.5 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none"
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="ابحث باسم الصنايعي، التخصص (سباك، كهربائي...)، أو الحي..."
+          className="w-full min-h-12 rounded-xl border border-border bg-background ps-11 pe-11 text-base sm:text-sm font-medium text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 shadow-xs transition-colors"
+        />
+        {query ? (
+          <button
+            type="button"
+            onClick={handleClear}
+            aria-label="مسح نص البحث"
+            className="absolute end-1.5 top-1/2 -translate-y-1/2 flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted-foreground/10 hover:text-foreground transition-colors cursor-pointer before:absolute before:-inset-1.5 before:content-['']"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+
+      <button
+        type="submit"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-on-accent transition-all hover:opacity-90 active:scale-[0.99] shrink-0"
+      >
+        <span>بحث</span>
+      </button>
+    </form>
   );
 }

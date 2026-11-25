@@ -1,6 +1,7 @@
 import { createPublicClient } from "@/lib/supabase/public";
 import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
 import { buildAvatarUrl } from "@/lib/storage";
+import { PUBLIC_TECHNICIAN_FIELDS } from "@/features/technicians/queries";
 import type { PublicTechnician } from "@/features/technicians/types";
 import type {
   SearchData,
@@ -22,13 +23,15 @@ const fetchSearchFiltersData = cachedQuery(
           .select("id, name, slug, sort_order")
           .eq("is_active", true)
           .order("sort_order", { ascending: true })
-          .order("name", { ascending: true }),
+          .order("name", { ascending: true })
+          .limit(200),
         supabase
           .from("areas")
           .select("id, name, slug, sort_order")
           .eq("is_active", true)
           .order("sort_order", { ascending: true })
-          .order("name", { ascending: true }),
+          .order("name", { ascending: true })
+          .limit(500),
       ]);
 
       if (categoriesRes.error) {
@@ -63,6 +66,41 @@ export async function getSearchFiltersData(): Promise<SearchFiltersData> {
   return fetchSearchFiltersData();
 }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * تحويل قيمة الفلتر (UUID أو slug أو name) إلى معرف سجل نشط مع تنقية مدخلات .or()
+ */
+async function resolveActiveTaxonomyId(
+  supabase: ReturnType<typeof createPublicClient>,
+  table: "categories" | "areas",
+  rawValue: string
+): Promise<string | null> {
+  if (UUID_REGEX.test(rawValue)) {
+    return rawValue;
+  }
+
+  const sanitized = rawValue.replace(/[,()]/g, "").trim();
+  if (!sanitized) {
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from(table)
+    .select("id")
+    .eq("is_active", true)
+    .or(`slug.eq.${sanitized},name.eq.${sanitized}`)
+    .maybeSingle();
+
+  if (error) {
+    console.error(`Error resolving ${table} filter for search:`, error);
+    return null;
+  }
+
+  return data?.id ?? null;
+}
+
 /**
  * دالة كاش على مستوى الموديول لاستعلام البحث في الفنيين الموثقين
  * تستخدم استعلام صريح للأعمدة وتمنع نهائياً SELECT *
@@ -80,65 +118,22 @@ const fetchSearchTechnicians = cachedQuery(
 
       let queryBuilder = supabase
         .from("public_technicians")
-        .select(
-          "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count"
-        );
+        .select(PUBLIC_TECHNICIAN_FIELDS);
 
-      // 1. فلتر التصنيف (يدعم slug أو id)
       if (category) {
-        const isUuid =
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-            category
-          );
-        if (isUuid) {
-          queryBuilder = queryBuilder.eq("category_id", category);
-        } else {
-          const { data: catData, error: catError } = await supabase
-            .from("categories")
-            .select("id")
-            .or(`slug.eq.${category},name.eq.${category}`)
-            .maybeSingle();
-
-          if (catError) {
-            console.error(
-              "Error resolving category filter for search:",
-              catError
-            );
-            return [];
-          }
-
-          if (!catData?.id) {
-            return [];
-          }
-          queryBuilder = queryBuilder.eq("category_id", catData.id);
-        }
+        const categoryId = await resolveActiveTaxonomyId(
+          supabase,
+          "categories",
+          category
+        );
+        if (!categoryId) return [];
+        queryBuilder = queryBuilder.eq("category_id", categoryId);
       }
 
-      // 2. فلتر المنطقة (يدعم slug أو id أو name)
       if (area) {
-        const isUuid =
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-            area
-          );
-        if (isUuid) {
-          queryBuilder = queryBuilder.eq("area_id", area);
-        } else {
-          const { data: areaData, error: areaError } = await supabase
-            .from("areas")
-            .select("id")
-            .or(`slug.eq.${area},name.eq.${area}`)
-            .maybeSingle();
-
-          if (areaError) {
-            console.error("Error resolving area filter for search:", areaError);
-            return [];
-          }
-
-          if (!areaData?.id) {
-            return [];
-          }
-          queryBuilder = queryBuilder.eq("area_id", areaData.id);
-        }
+        const areaId = await resolveActiveTaxonomyId(supabase, "areas", area);
+        if (!areaId) return [];
+        queryBuilder = queryBuilder.eq("area_id", areaId);
       }
 
       // 3. فلتر نص البحث (الاسم، النبذة، المهنة، أو الحي)
@@ -153,7 +148,9 @@ const fetchSearchTechnicians = cachedQuery(
 
       // ترتيب: أبجدياً بالاسم أو الأعلى تقييماً أو الأحدث أولاً
       if (sort === "name") {
-        queryBuilder = queryBuilder.order("full_name", { ascending: true });
+        queryBuilder = queryBuilder
+          .order("full_name", { ascending: true })
+          .order("id", { ascending: true });
       } else if (sort === "rating") {
         queryBuilder = queryBuilder
           .order("avg_rating", { ascending: false })
@@ -166,7 +163,7 @@ const fetchSearchTechnicians = cachedQuery(
           .order("id", { ascending: false });
       }
 
-      const { data, error } = await queryBuilder.limit(limit);
+      const { data, error } = await queryBuilder.limit(Math.min(limit, 1000));
 
       if (error || !data) {
         console.error("Error searching public technicians:", error);
@@ -196,7 +193,7 @@ export async function searchPublicTechnicians(
   const category = options.category?.trim() || "";
   const area = options.area?.trim() || "";
   const sort = options.sort || "created_at";
-  const limit = options.limit ?? 20;
+  const limit = Math.min(Math.max(1, options.limit ?? 20), 1000);
 
   return fetchSearchTechnicians(query, category, area, sort, limit);
 }
@@ -215,20 +212,23 @@ const fetchSearchModalData = cachedQuery(
           .select("id, name, slug, icon, sort_order")
           .eq("is_active", true)
           .order("sort_order", { ascending: true })
-          .order("name", { ascending: true }),
+          .order("name", { ascending: true })
+          .limit(200),
         supabase
           .from("areas")
           .select("name, sort_order")
           .eq("is_active", true)
           .order("sort_order", { ascending: true })
-          .order("name", { ascending: true }),
+          .order("name", { ascending: true })
+          .limit(500),
         supabase
           .from("public_technicians")
           .select(
             "id, full_name, category_id, category_name, area_name, avatar_url"
           )
           .order("created_at", { ascending: false })
-          .order("id", { ascending: false }),
+          .order("id", { ascending: false })
+          .limit(1000),
       ]);
 
       if (categoriesRes.error) {

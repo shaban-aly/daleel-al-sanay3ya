@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { Mail, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
-import { requestPasswordResetAction } from "../actions";
+import { requestPasswordResetAction } from "../recovery-actions";
 import type { ClientAuthActionState } from "../types";
 
 const initialState: ClientAuthActionState = {};

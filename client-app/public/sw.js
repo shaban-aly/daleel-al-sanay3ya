@@ -23,9 +23,6 @@ const BYPASS_PREFIXES = [
   "/complete-profile",
   "/forgot-password",
   "/reset-password",
-  "/technicians/",
-  "/categories/",
-  "/search",
 ];
 
 self.addEventListener("install", (event) => {

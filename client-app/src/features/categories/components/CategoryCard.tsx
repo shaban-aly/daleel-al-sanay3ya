@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getCategoryColorVar } from "@/lib/utils";
-import { getCategoryIcon } from "../utils";
+import { CategoryIcon } from "./CategoryIcon";
 import type { CategoryWithCount } from "../types";
 
 export interface CategoryCardProps {
@@ -9,7 +9,6 @@ export interface CategoryCardProps {
 }
 
 export function CategoryCard({ category }: CategoryCardProps) {
-  const Icon = getCategoryIcon(category.icon, category.slug, category.name);
   const colorVar = getCategoryColorVar(category.sort_order);
 
   return (
@@ -25,7 +24,13 @@ export function CategoryCard({ category }: CategoryCardProps) {
           color: `var(${colorVar})`,
         }}
       >
-        <Icon className="size-5 sm:size-6" strokeWidth={2} aria-hidden="true" />
+        <CategoryIcon
+          icon={category.icon}
+          slug={category.slug}
+          name={category.name}
+          className="size-5 sm:size-6"
+          strokeWidth={2}
+        />
       </div>
 
       {/* نصوص الكارت — على الموبايل في المنتصف، على الديسكتوب والتابلت تأخذ المساحة */}

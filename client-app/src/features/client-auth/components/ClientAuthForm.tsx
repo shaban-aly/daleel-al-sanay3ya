@@ -7,9 +7,12 @@ import { Button, Input } from "@/components/ui";
 import {
   signInWithPasswordAction,
   signUpWithPasswordAction,
-} from "../actions";
+} from "../auth-actions";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
-import type { ClientAuthActionState } from "../types";
+import {
+  getBlockedRoleErrorMessage,
+  type ClientAuthActionState,
+} from "../types";
 import { ResendConfirmationBox } from "./ResendConfirmationBox";
 
 export interface ClientAuthFormProps {
@@ -25,6 +28,8 @@ const URL_ERROR_MAP: Record<string, string> = {
   auth_failed: "تعذر إتمام تسجيل الدخول. يرجى المحاولة مرة أخرى.",
   invalid_link: "رابط التأكيد غير صالح أو منتهي الصلاحية.",
   unconfirmed: "يرجى تأكيد بريدك الإلكتروني أولاً قبل المتابعة.",
+  wrong_role_admin: getBlockedRoleErrorMessage("admin"),
+  wrong_role_technician: getBlockedRoleErrorMessage("technician"),
 };
 
 export function ClientAuthForm({
@@ -33,6 +38,7 @@ export function ClientAuthForm({
   initialMode = "login",
 }: ClientAuthFormProps) {
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
+  const [dismissedUrlError, setDismissedUrlError] = useState(false);
   const [loginState, loginAction, isLoginPending] = useActionState(
     signInWithPasswordAction,
     initialState
@@ -50,7 +56,21 @@ export function ClientAuthForm({
 
   const activeState = mode === "login" ? loginState : signupState;
   const isPending = mode === "login" ? isLoginPending : isSignupPending;
-  const urlErrorMessage = initialError ? URL_ERROR_MAP[initialError] : undefined;
+  const hasActionFeedback = Boolean(
+    loginState.error ||
+      loginState.fieldErrors ||
+      loginState.success ||
+      loginState.needsEmailConfirmation ||
+      signupState.error ||
+      signupState.fieldErrors ||
+      signupState.success ||
+      signupState.needsEmailConfirmation ||
+      googleError
+  );
+  const urlErrorMessage =
+    initialError && !dismissedUrlError && !hasActionFeedback && mode !== "signup"
+      ? URL_ERROR_MAP[initialError]
+      : undefined;
   const bannerError = activeState.error || googleError || urlErrorMessage;
 
   return (
@@ -115,7 +135,10 @@ export function ClientAuthForm({
           type="button"
           role="tab"
           aria-selected={mode === "signup"}
-          onClick={() => setMode("signup")}
+          onClick={() => {
+            setMode("signup");
+            setDismissedUrlError(true);
+          }}
           className={`min-h-10 rounded-lg text-sm font-bold transition-all cursor-pointer ${
             mode === "signup"
               ? "bg-accent text-on-accent shadow-xs"
@@ -163,9 +186,11 @@ export function ClientAuthForm({
 
         {mode === "signup" && (
           <Input
+            key={`full_name-${signupState.fieldValues?.full_name ?? ""}`}
             name="full_name"
             type="text"
             label="الاسم الكامل"
+            defaultValue={signupState.fieldValues?.full_name ?? ""}
             placeholder="مثال: أحمد محمود"
             required
             minLength={2}
@@ -177,10 +202,12 @@ export function ClientAuthForm({
         )}
 
         <Input
+          key={`email-${mode}-${activeState.fieldValues?.email ?? ""}`}
           name="email"
           type="email"
           dir="ltr"
           label="البريد الإلكتروني"
+          defaultValue={activeState.fieldValues?.email ?? ""}
           placeholder="name@example.com"
           required
           autoComplete="email"

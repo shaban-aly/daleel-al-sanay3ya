@@ -25,7 +25,11 @@ export async function getCurrentClientProfile(): Promise<CurrentClientSession> {
       return { user: null, profile: null };
     }
 
-    const { profile } = await syncClientProfile(supabase, user);
+    const { profile, blockedRole, roleVerificationFailed } =
+      await syncClientProfile(supabase, user);
+    if (blockedRole || roleVerificationFailed) {
+      return { user: null, profile: null };
+    }
     return { user, profile };
   } catch (err) {
     console.error("Error getting current client profile:", err);
@@ -69,7 +73,8 @@ export async function getMyClientReviews(
     const { data: techs } = await publicClient
       .from("public_technicians")
       .select("id, full_name, category_id, category_name")
-      .in("id", techIds);
+      .in("id", techIds)
+      .limit(50);
 
     const categoryIds = Array.from(
       new Set((techs || []).map((t) => t.category_id).filter(Boolean))
@@ -80,7 +85,8 @@ export async function getMyClientReviews(
       const { data: cats } = await publicClient
         .from("categories")
         .select("id, slug")
-        .in("id", categoryIds);
+        .in("id", categoryIds)
+        .limit(50);
 
       for (const cat of cats || []) {
         if (cat.id && cat.slug) {

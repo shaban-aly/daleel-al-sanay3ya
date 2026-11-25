@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CLIENT_AUTH_CHANGED_EVENT } from "@/features/client-auth/hooks/useClientSignOut";
+import { verifyClientExclusiveRole } from "@/features/client-auth/sync-profile";
 import type { OwnReview } from "../types";
 
 export interface MyTechnicianReviewState {
@@ -60,7 +61,29 @@ export function useMyTechnicianReview(
         return;
       }
 
-      const [profileRes, reviewRes, selfTechRes] = await Promise.all([
+      const roleCheck = await verifyClientExclusiveRole(supabase);
+      if (!roleCheck.allowed) {
+        if (roleCheck.blockedRole) {
+          await supabase.auth.signOut({ scope: "local" });
+        }
+        setState(UNAUTHENTICATED_STATE);
+        return;
+      }
+
+      const checkOwnTechnician = async (): Promise<boolean> => {
+        try {
+          const { data, error: rpcError } = await supabase.rpc(
+            "is_own_technician",
+            { p_technician_id: technicianId }
+          );
+          if (rpcError) return false;
+          return data === true;
+        } catch {
+          return false;
+        }
+      };
+
+      const [profileRes, reviewRes, isSelfTechnician] = await Promise.all([
         supabase
           .from("client_profiles")
           .select("profile_completed, is_banned, is_deleted")
@@ -74,12 +97,7 @@ export function useMyTechnicianReview(
           .eq("technician_id", technicianId)
           .eq("user_id", user.id)
           .maybeSingle(),
-        supabase
-          .from("technicians")
-          .select("id")
-          .eq("id", technicianId)
-          .eq("user_id", user.id)
-          .maybeSingle(),
+        checkOwnTechnician(),
       ]);
 
       setState({
@@ -88,7 +106,7 @@ export function useMyTechnicianReview(
         profileCompleted: profileRes.data?.profile_completed ?? false,
         isBanned: profileRes.data?.is_banned ?? false,
         isDeleted: profileRes.data?.is_deleted ?? false,
-        isSelfTechnician: Boolean(selfTechRes.data?.id),
+        isSelfTechnician,
         ownReview: (reviewRes.data as OwnReview | null) ?? null,
       });
     } catch {

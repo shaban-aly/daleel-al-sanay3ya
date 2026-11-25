@@ -21,7 +21,6 @@ export function HomeHero({ stats }: HomeHeroProps) {
     <section className="relative overflow-hidden pt-6 pb-6 sm:pt-14 sm:pb-16 border-b border-border/60">
       {/* صورة الخلفية الحقيقية مع طبقة التعتيم الزجاجية المتكيفة */}
       <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <picture>
           <source media="(max-width: 767px)" srcSet="/hero-images/hero_mobile.webp" />
           <source media="(min-width: 768px)" srcSet="/hero-images/hero_desktop.webp" />

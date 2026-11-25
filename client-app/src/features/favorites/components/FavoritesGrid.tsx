@@ -1,46 +1,52 @@
 "use client";
 
-import { useEffect, useState, useMemo, useRef } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { getFavoriteTechniciansAction } from "../actions";
 import { TechnicianCard } from "@/features/technicians/components/TechnicianCard";
 import type { PublicTechnician } from "../types";
 import type { FavoritesGridProps } from "../types";
 
+interface LoadedFavoritesState {
+  items: PublicTechnician[];
+  fetchedIds: string[];
+}
+
 export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
-  const [technicians, setTechnicians] = useState<PublicTechnician[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedState, setLoadedState] = useState<LoadedFavoritesState>({
+    items: [],
+    fetchedIds: [],
+  });
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const prevFavoritesRef = useRef<string[]>(favorites);
+
+  const hasAllFetched = useMemo(() => {
+    if (favorites.length === 0) return true;
+    const fetchedSet = new Set(loadedState.fetchedIds);
+    return favorites.every((id) => fetchedSet.has(id));
+  }, [favorites, loadedState.fetchedIds]);
+
+  const loading = favorites.length > 0 && !hasAllFetched;
+
+  const technicians = useMemo(() => {
+    if (favorites.length === 0) return [];
+    const favSet = new Set(favorites);
+    return loadedState.items.filter((t) => favSet.has(t.id));
+  }, [favorites, loadedState.items]);
 
   useEffect(() => {
-    const prevFavorites = prevFavoritesRef.current;
-    prevFavoritesRef.current = favorites;
-
-    // إذا كان التغيير هو مجرد إزالة/إلغاء حفظ فني، نحدث الحالة محلياً وفورياً لمنع وميض السكيلتون
-    const isRemoval =
-      prevFavorites.length > 0 &&
-      favorites.length < prevFavorites.length &&
-      favorites.every((id) => prevFavorites.includes(id));
-
-    if (isRemoval) {
-      setTechnicians((prev) => prev.filter((t) => favorites.includes(t.id)));
-      return;
-    }
-
-    if (favorites.length === 0) {
-      setTechnicians([]);
-      setLoading(false);
+    if (favorites.length === 0 || hasAllFetched) {
       return;
     }
 
     let isCancelled = false;
-    setLoading(true);
 
     getFavoriteTechniciansAction(favorites)
       .then((res) => {
         if (isCancelled) return;
         if (res.success) {
-          setTechnicians(res.data);
+          setLoadedState({
+            items: res.data,
+            fetchedIds: [...favorites],
+          });
           // إذا كانت هناك معرفات غير نشطة في المفضلة (حتى لو أصبحت data فارغة)، نقوم بالتقليم فورياً
           if (onPrune && res.data.length < favorites.length) {
             const activeIds = res.data.map((t) => t.id);
@@ -48,23 +54,26 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
           }
         } else {
           console.error("Failed to load favorite technicians:", res.error);
+          setLoadedState((prev) => ({
+            items: prev.items,
+            fetchedIds: [...favorites],
+          }));
         }
       })
       .catch((err) => {
         if (!isCancelled) {
           console.error("Failed to load favorite technicians:", err);
-        }
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setLoading(false);
+          setLoadedState((prev) => ({
+            items: prev.items,
+            fetchedIds: [...favorites],
+          }));
         }
       });
 
     return () => {
       isCancelled = true;
     };
-  }, [favorites, onPrune]);
+  }, [favorites, hasAllFetched, onPrune]);
 
   // استخراج قائمة التخصصات الفريدة مع عداد كل مهنة
   const categoryStats = useMemo(() => {
@@ -77,18 +86,16 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
     return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
   }, [technicians]);
 
+  const activeCategory =
+    selectedCategory && categoryStats.some((c) => c.name === selectedCategory)
+      ? selectedCategory
+      : null;
+
   // قائمة الفنيين بعد تطبيق فلتر التخصص
   const filteredTechnicians = useMemo(() => {
-    if (!selectedCategory) return technicians;
-    return technicians.filter((tech) => tech.category_name === selectedCategory);
-  }, [technicians, selectedCategory]);
-
-  // إذا تم تغيير القائمة ولم يعد التخصص المحدد موجوداً، نعيد الضبط إلى "الكل"
-  useEffect(() => {
-    if (selectedCategory && !categoryStats.some((c) => c.name === selectedCategory)) {
-      setSelectedCategory(null);
-    }
-  }, [selectedCategory, categoryStats]);
+    if (!activeCategory) return technicians;
+    return technicians.filter((tech) => tech.category_name === activeCategory);
+  }, [technicians, activeCategory]);
 
   if (loading) {
     return (
@@ -134,10 +141,10 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
           <button
             type="button"
             role="tab"
-            aria-selected={selectedCategory === null}
+            aria-selected={activeCategory === null}
             onClick={() => setSelectedCategory(null)}
             className={`inline-flex min-h-11 sm:min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all duration-150 cursor-pointer select-none ${
-              selectedCategory === null
+              activeCategory === null
                 ? "bg-accent text-on-accent shadow-xs"
                 : "border border-border bg-card text-foreground hover:border-accent hover:bg-elevated"
             }`}
@@ -145,7 +152,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
             <span>الكل</span>
             <span
               className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
-                selectedCategory === null
+                activeCategory === null
                   ? "bg-on-accent/20 text-on-accent"
                   : "bg-muted/15 text-muted-foreground"
               }`}
@@ -155,7 +162,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
           </button>
 
           {categoryStats.map(({ name, count }) => {
-            const isSelected = selectedCategory === name;
+            const isSelected = activeCategory === name;
             return (
               <button
                 key={name}

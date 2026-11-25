@@ -12,7 +12,14 @@ interface SearchSidebarProps {
   currentQuery?: string;
   currentCategory?: string;
   currentArea?: string;
+  currentSort?: string;
 }
+
+const SORT_OPTIONS = [
+  { value: "recent", label: "الأحدث" },
+  { value: "rating", label: "الأعلى تقييماً" },
+  { value: "name", label: "بالاسم" },
+] as const;
 
 export function SearchSidebar({
   categories,
@@ -20,17 +27,42 @@ export function SearchSidebar({
   currentQuery = "",
   currentCategory = "",
   currentArea = "",
+  currentSort = "recent",
 }: SearchSidebarProps) {
   const router = useRouter();
+  const normalizedSort =
+    currentSort === "rating" || currentSort === "name" ? currentSort : "recent";
 
   const activeCount =
-    (currentCategory ? 1 : 0) + (currentArea ? 1 : 0);
+    (currentCategory ? 1 : 0) +
+    (currentArea ? 1 : 0) +
+    (normalizedSort !== "recent" ? 1 : 0);
+
+  const handleSortSelect = (sortValue: string) => {
+    router.push(
+      buildSearchUrl(
+        {
+          q: currentQuery,
+          category: currentCategory,
+          area: currentArea,
+          sort: normalizedSort,
+        },
+        { sort: sortValue }
+      ),
+      { scroll: false }
+    );
+  };
 
   const handleCategorySelect = (slug: string) => {
     const nextCat = currentCategory === slug ? "" : slug;
     router.push(
       buildSearchUrl(
-        { q: currentQuery, category: currentCategory, area: currentArea },
+        {
+          q: currentQuery,
+          category: currentCategory,
+          area: currentArea,
+          sort: normalizedSort,
+        },
         { category: nextCat }
       ),
       { scroll: false }
@@ -41,7 +73,12 @@ export function SearchSidebar({
     const nextArea = currentArea === slug ? "" : slug;
     router.push(
       buildSearchUrl(
-        { q: currentQuery, category: currentCategory, area: currentArea },
+        {
+          q: currentQuery,
+          category: currentCategory,
+          area: currentArea,
+          sort: normalizedSort,
+        },
         { area: nextArea }
       ),
       { scroll: false }
@@ -51,8 +88,13 @@ export function SearchSidebar({
   const handleClearAll = () => {
     router.push(
       buildSearchUrl(
-        { q: currentQuery, category: currentCategory, area: currentArea },
-        { category: "", area: "" }
+        {
+          q: currentQuery,
+          category: currentCategory,
+          area: currentArea,
+          sort: normalizedSort,
+        },
+        { category: "", area: "", sort: "recent" }
       ),
       { scroll: false }
     );
@@ -89,6 +131,36 @@ export function SearchSidebar({
       </div>
 
       <div className="space-y-5">
+        {/* قسم ترتيب النتائج */}
+        <div>
+          <h3 className="text-sm font-bold text-foreground mb-2.5 flex items-center gap-1.5">
+            <span className="h-3.5 w-1 rounded-full bg-accent inline-block" />
+            <span>ترتيب النتائج</span>
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            {SORT_OPTIONS.map((opt) => {
+              const isActive = normalizedSort === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => handleSortSelect(opt.value)}
+                  aria-pressed={isActive}
+                  className={`inline-flex min-h-8 items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                    isActive
+                      ? "border-accent bg-accent text-on-accent shadow-xs"
+                      : "border-border bg-background text-foreground hover:border-accent hover:text-accent"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="border-t border-border" />
+
         {/* قسم التخصص */}
         <div>
           <h3 className="text-sm font-bold text-foreground mb-2.5 flex items-center gap-1.5">

@@ -1,26 +1,36 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import {
-  MailCheck,
-  AlertCircle,
-  CheckCircle2,
-  ExternalLink,
-} from "lucide-react";
+import { MailCheck, AlertCircle, CheckCircle2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui";
-import { resendConfirmationEmailAction } from "../actions";
+import { resendConfirmationEmailAction } from "../recovery-actions";
 
 export interface ResendConfirmationBoxProps {
   email: string;
   nextPath?: string;
 }
 
-function buildGmailConfirmationUrl(email: string): string {
-  const searchQuery =
-    'in:anywhere ("Confirm Your Signup" OR "Confirm Your Email" OR "تأكيد" OR "دليل الصنايعية")';
-  return `https://mail.google.com/mail/?authuser=${encodeURIComponent(
-    email
-  )}#search/${encodeURIComponent(searchQuery)}`;
+const GMAIL_SEARCH_QUERY =
+  'in:anywhere ("Confirm Your Signup" OR "Confirm Your Email" OR "تأكيد" OR "دليل الصنايعية")';
+
+function resolveWebmailProvider(
+  email: string
+): { label: string; url: string } | null {
+  const domain = email.trim().toLowerCase().split("@")[1] || "";
+
+  if (domain === "gmail.com" || domain === "googlemail.com") {
+    return {
+      label: "Gmail",
+      url: `https://mail.google.com/mail/?authuser=${encodeURIComponent(email)}#search/${encodeURIComponent(GMAIL_SEARCH_QUERY)}`,
+    };
+  }
+  if (/^(outlook|hotmail|live)\.|^(outlook|hotmail|live|msn)\.com$/.test(domain)) {
+    return { label: "Outlook", url: "https://outlook.live.com/mail/" };
+  }
+  if (/^yahoo\.|^ymail\.com$/.test(domain)) {
+    return { label: "Yahoo", url: "https://mail.yahoo.com/" };
+  }
+  return null;
 }
 
 export function ResendConfirmationBox({
@@ -28,10 +38,8 @@ export function ResendConfirmationBox({
   nextPath = "/",
 }: ResendConfirmationBoxProps) {
   const [isPending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<{
-    error?: string;
-    success?: string;
-  }>({});
+  const [feedback, setFeedback] = useState<{ error?: string; success?: string }>({});
+  const webmailProvider = resolveWebmailProvider(email);
 
   const handleResend = () => {
     setFeedback({});
@@ -63,17 +71,19 @@ export function ResendConfirmationBox({
           >
             إعادة إرسال رابط التأكيد
           </Button>
-          <a
-            href={buildGmailConfirmationUrl(email)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs sm:text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 shrink-0"
-          >
-            <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
-            <span>
-              فتح <span dir="ltr">Gmail</span>
-            </span>
-          </a>
+          {webmailProvider && (
+            <a
+              href={webmailProvider.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs sm:text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 shrink-0"
+            >
+              <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+              <span>
+                فتح <span dir="ltr">{webmailProvider.label}</span>
+              </span>
+            </a>
+          )}
         </div>
       </div>
 

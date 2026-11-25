@@ -11,11 +11,13 @@ export const metadata: Metadata = {
 };
 
 export default async function ResetPasswordPage() {
-  const { user } = await getCurrentClientProfile();
+  const { user, profile } = await getCurrentClientProfile();
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
-      <ResetPasswordForm hasSession={Boolean(user)} />
+      <ResetPasswordForm
+        hasSession={Boolean(user) && !profile?.is_banned && !profile?.is_deleted}
+      />
     </div>
   );
 }

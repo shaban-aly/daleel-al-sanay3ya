@@ -51,8 +51,20 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=unconfirmed`);
   }
 
-  const { needsCompletion, isBanned, isDeleted, isEmailUnconfirmed } =
-    await syncClientProfile(supabase, verifiedUser);
+  const {
+    needsCompletion,
+    isBanned,
+    isDeleted,
+    isEmailUnconfirmed,
+    blockedRole,
+  } = await syncClientProfile(supabase, verifiedUser);
+
+  if (blockedRole) {
+    await supabase.auth.signOut({ scope: "local" });
+    return NextResponse.redirect(
+      `${origin}/login?error=wrong_role_${blockedRole}`
+    );
+  }
 
   if (isEmailUnconfirmed) {
     await supabase.auth.signOut({ scope: "local" });

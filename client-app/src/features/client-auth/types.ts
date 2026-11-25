@@ -27,11 +27,24 @@ export interface ClientReviewSummary {
   updated_at: string;
 }
 
+export type BlockedAccountRole = "admin" | "technician";
+
+export function getBlockedRoleErrorMessage(role: BlockedAccountRole): string {
+  if (role === "admin") {
+    return "هذا البريد خاص بحساب الإدارة، ولا يمكن استخدامه للدخول كعميل. يرجى استخدام بريد شخصي آخر.";
+  }
+  return "هذا البريد مسجل كحساب صنايعي، ولا يمكن استخدامه كحساب عميل. للدخول لحسابك توجّه لبوابة الصنايعية أو استخدم بريداً آخر.";
+}
+
 export interface ClientAuthActionState {
   error?: string;
   success?: string;
   needsEmailConfirmation?: boolean;
   pendingEmail?: string;
+  fieldValues?: {
+    full_name?: string;
+    email?: string;
+  };
   fieldErrors?: {
     full_name?: string;
     email?: string;

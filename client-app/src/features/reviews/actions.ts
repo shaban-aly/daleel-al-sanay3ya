@@ -4,6 +4,10 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import { CACHE_TAGS } from "@/lib/cache";
+import {
+  getBlockedRoleErrorMessage,
+  verifyClientExclusiveRole,
+} from "@/features/client-auth/sync-profile";
 import type { OwnReview, ReviewActionResult } from "./types";
 
 const UUID_REGEX =
@@ -98,6 +102,17 @@ export async function upsertReviewAction(input: {
       error: "يجب تأكيد بريدك الإلكتروني أولاً قبل إضافة تقييم.",
       code: "UNAUTHENTICATED",
     };
+  }
+
+  const roleCheck = await verifyClientExclusiveRole(supabase);
+  if (!roleCheck.allowed) {
+    if (roleCheck.blockedRole) {
+      return {
+        error: getBlockedRoleErrorMessage(roleCheck.blockedRole),
+        code: "RESTRICTED",
+      };
+    }
+    return { error: "تعذر التحقق من صلاحية الحساب حالياً." };
   }
 
   const { data: profile, error: profileError } = await supabase
@@ -202,6 +217,10 @@ export async function deleteMyReviewAction(input: {
     return { error: "معرّف التقييم غير صالح.", code: "VALIDATION" };
   }
 
+  if (!technicianId || !UUID_REGEX.test(technicianId)) {
+    return { error: "معرّف الصنايعي غير صالح.", code: "VALIDATION" };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -211,15 +230,61 @@ export async function deleteMyReviewAction(input: {
     return { error: "يجب تسجيل الدخول أولاً.", code: "UNAUTHENTICATED" };
   }
 
-  const { error } = await supabase
+  if (!user.email_confirmed_at) {
+    return {
+      error: "يجب تأكيد بريدك الإلكتروني أولاً قبل حذف التقييم.",
+      code: "UNAUTHENTICATED",
+    };
+  }
+
+  const roleCheck = await verifyClientExclusiveRole(supabase);
+  if (!roleCheck.allowed) {
+    if (roleCheck.blockedRole) {
+      return {
+        error: getBlockedRoleErrorMessage(roleCheck.blockedRole),
+        code: "RESTRICTED",
+      };
+    }
+    return { error: "تعذر التحقق من صلاحية الحساب حالياً." };
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("client_profiles")
+    .select("is_banned, is_deleted")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (profileError) {
+    console.error("Error reading client profile for review delete:", profileError);
+    return { error: "تعذر التحقق من بيانات الحساب حالياً." };
+  }
+
+  if (profile?.is_banned || profile?.is_deleted) {
+    return {
+      error: "حسابك مقيد ولا يمكنه حذف التقييمات.",
+      code: "RESTRICTED",
+    };
+  }
+
+  const { data: deleted, error } = await supabase
     .from("technician_reviews")
     .delete()
     .eq("id", reviewId)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .eq("technician_id", technicianId)
+    .eq("status", "published")
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     console.error("Error deleting review:", error);
     return { error: "تعذر حذف التقييم. يرجى المحاولة مرة أخرى." };
+  }
+
+  if (!deleted) {
+    return {
+      error: "تعذر حذف التقييم أو أن التقييم مخفي إدارياً.",
+    };
   }
 
   const resolvedSlug = await resolveCategorySlug(technicianId, categorySlug);

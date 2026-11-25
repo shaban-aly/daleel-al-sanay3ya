@@ -1,9 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { resolveSafePostAuthPath } from "@/features/client-auth/sync-profile";
+import {
+  resolveSafePostAuthPath,
+  verifyClientExclusiveRole,
+} from "@/features/client-auth/sync-profile";
 
 const PROTECTED_PATHS = ["/account", "/complete-profile"];
 const AUTH_GUEST_PATHS = ["/login", "/forgot-password"];
+
+function applyNoCacheHeaders(response: NextResponse): NextResponse {
+  response.headers.set(
+    "Cache-Control",
+    "no-store, no-cache, must-revalidate, private"
+  );
+  response.headers.set("Pragma", "no-cache");
+  response.headers.set("Expires", "0");
+  return response;
+}
 
 function copyCookies(source: NextResponse, target: NextResponse) {
   source.cookies.getAll().forEach((cookie) => {
@@ -17,7 +30,7 @@ function redirectWithCookies(
 ): NextResponse {
   const redirectResponse = NextResponse.redirect(url);
   copyCookies(sourceResponse, redirectResponse);
-  return redirectResponse;
+  return applyNoCacheHeaders(redirectResponse);
 }
 
 /**
@@ -34,7 +47,7 @@ export async function proxy(request: NextRequest) {
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
-    return supabaseResponse;
+    return applyNoCacheHeaders(supabaseResponse);
   }
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
@@ -80,7 +93,28 @@ export async function proxy(request: NextRequest) {
       loginUrl.searchParams.set("error", "unconfirmed");
       return redirectWithCookies(loginUrl, supabaseResponse);
     }
-    return supabaseResponse;
+    return applyNoCacheHeaders(supabaseResponse);
+  }
+
+  if (user && Boolean(user.email_confirmed_at)) {
+    const roleCheck = await verifyClientExclusiveRole(supabase);
+    if (!roleCheck.allowed) {
+      await supabase.auth.signOut({ scope: "local" });
+      const expectedError = roleCheck.blockedRole
+        ? `wrong_role_${roleCheck.blockedRole}`
+        : "auth_failed";
+      if (
+        pathname === "/login" &&
+        request.nextUrl.searchParams.get("error") === expectedError
+      ) {
+        return applyNoCacheHeaders(supabaseResponse);
+      }
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.search = "";
+      loginUrl.searchParams.set("error", expectedError);
+      return redirectWithCookies(loginUrl, supabaseResponse);
+    }
   }
 
   if (isProtected && !user) {
@@ -93,16 +127,30 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isAuthGuest && user && Boolean(user.email_confirmed_at)) {
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("client_profiles")
       .select("profile_completed, is_banned, is_deleted")
       .eq("user_id", user.id)
       .maybeSingle();
 
+    if (profileError) {
+      if (
+        pathname === "/login" &&
+        request.nextUrl.searchParams.get("error") === "auth_failed"
+      ) {
+        return applyNoCacheHeaders(supabaseResponse);
+      }
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.search = "";
+      loginUrl.searchParams.set("error", "auth_failed");
+      return redirectWithCookies(loginUrl, supabaseResponse);
+    }
+
     if (profile?.is_banned || profile?.is_deleted) {
       await supabase.auth.signOut({ scope: "local" });
       if (pathname === "/login" && request.nextUrl.searchParams.get("error")) {
-        return supabaseResponse;
+        return applyNoCacheHeaders(supabaseResponse);
       }
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
@@ -136,7 +184,7 @@ export async function proxy(request: NextRequest) {
     return redirectWithCookies(targetUrl, supabaseResponse);
   }
 
-  return supabaseResponse;
+  return applyNoCacheHeaders(supabaseResponse);
 }
 
 export const config = {

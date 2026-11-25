@@ -57,7 +57,7 @@ export function AccountReviewsList({
             id="account-reviews-heading"
             className="text-base sm:text-lg font-bold text-foreground"
           >
-            تقييماتي ({reviews.length})
+            تقييماتي (<span dir="ltr" className="tabular-nums">{reviews.length}</span>)
           </h2>
         </div>
       </div>
@@ -120,7 +120,7 @@ export function AccountReviewsList({
                       {review.status === "published" ? "منشور" : "مخفي إدارياً"}
                     </span>
 
-                    {!isBanned && (
+                    {!isBanned && review.status === "published" && (
                       <button
                         type="button"
                         disabled={isDeletingThis || isPending}

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useBodyScrollLock } from "@/lib/hooks/useBodyScrollLock";
 import { useFocusTrap } from "@/lib/hooks/useFocusTrap";
+import { useHydrated } from "@/lib/hooks/useHydrated";
 
 export interface BottomSheetProps {
   open: boolean;
@@ -16,14 +17,10 @@ export interface BottomSheetProps {
 
 export function BottomSheet({ open, onClose, title, children, footer }: BottomSheetProps) {
   const [closing, setClosing] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const sheetRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
   const onCloseRef = useRef(onClose);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     onCloseRef.current = onClose;

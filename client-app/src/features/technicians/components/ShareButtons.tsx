@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Check, Link as LinkIcon, Share2 } from "lucide-react";
 import { useCopyToClipboard } from "@/lib/hooks/useCopyToClipboard";
+import { useHydrated } from "@/lib/hooks/useHydrated";
 
 export interface ShareButtonsProps {
   technicianId: string;
@@ -28,16 +28,13 @@ export function ShareButtons({
 }: ShareButtonsProps) {
   const { copied: linkCopied, copy: copyLink } = useCopyToClipboard(2000);
   const { copied: shareCopied, copy: copyShare } = useCopyToClipboard(2500);
-  const [profileUrl, setProfileUrl] = useState("");
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setProfileUrl(`${window.location.origin}/technicians/${technicianId}`);
-    }
-  }, [technicianId]);
+  const hydrated = useHydrated();
 
   const fallbackUrl = `/technicians/${technicianId}`;
-  const shareTargetUrl = profileUrl || fallbackUrl;
+  const shareTargetUrl =
+    hydrated && typeof window !== "undefined"
+      ? `${window.location.origin}${fallbackUrl}`
+      : fallbackUrl;
 
   const role = technicianTitle || (categoryName ? `فني ${categoryName}` : "صنايعي");
   const location = areaName ? ` في ${areaName}` : "";

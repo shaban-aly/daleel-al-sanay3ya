@@ -131,12 +131,14 @@ export function buildTechnicianJsonLd(
     technician.reviews_count &&
     technician.reviews_count > 0 &&
     technician.avg_rating &&
-    technician.avg_rating > 0
+    Number(technician.avg_rating) > 0
   ) {
     data.aggregateRating = {
       "@type": "AggregateRating",
-      ratingValue: technician.avg_rating,
+      ratingValue: Number(technician.avg_rating),
       reviewCount: technician.reviews_count,
+      bestRating: 5,
+      worstRating: 1,
     };
   }
 

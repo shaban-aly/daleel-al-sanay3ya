@@ -1,5 +1,3 @@
-import type { PublicTechnician } from "@/features/technicians/types";
-
 export interface SearchCategoryItem {
   id: string;
   name: string;

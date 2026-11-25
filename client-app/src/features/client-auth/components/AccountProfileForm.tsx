@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import {
   Phone,
   User,
@@ -10,7 +10,8 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
-import { updateClientProfileAction } from "../actions";
+import { updateClientProfileAction } from "../profile-actions";
+import { CLIENT_AUTH_CHANGED_EVENT } from "../hooks/useClientSignOut";
 import type { ClientAuthActionState, ClientProfile } from "../types";
 
 export interface AccountProfileFormProps {
@@ -24,6 +25,12 @@ export function AccountProfileForm({ profile }: AccountProfileFormProps) {
     updateClientProfileAction,
     initialState
   );
+
+  useEffect(() => {
+    if (state.success) {
+      window.dispatchEvent(new Event(CLIENT_AUTH_CHANGED_EVENT));
+    }
+  }, [state]);
 
   return (
     <section

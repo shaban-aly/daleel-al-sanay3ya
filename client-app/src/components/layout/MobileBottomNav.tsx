@@ -87,7 +87,7 @@ export function MobileBottomNav() {
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute -top-px left-1/2 -translate-x-1/2 h-0.5 w-6 rounded-b-full bg-accent"
+                    className="absolute -top-px inset-x-0 mx-auto h-0.5 w-6 rounded-b-full bg-accent"
                   />
                 )}
                 <div
@@ -119,7 +119,7 @@ export function MobileBottomNav() {
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-px left-1/2 -translate-x-1/2 h-0.5 w-6 rounded-b-full bg-accent"
+                  className="absolute -top-px inset-x-0 mx-auto h-0.5 w-6 rounded-b-full bg-accent"
                 />
               )}
               <div className="relative">

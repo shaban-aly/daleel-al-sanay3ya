@@ -18,10 +18,30 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=auth_failed`);
   }
 
-  const { needsCompletion, isBanned, isDeleted } = await syncClientProfile(
-    supabase,
-    data.user
-  );
+  if (!data.user.email_confirmed_at) {
+    await supabase.auth.signOut({ scope: "local" });
+    return NextResponse.redirect(`${origin}/login?error=unconfirmed`);
+  }
+
+  const {
+    needsCompletion,
+    isBanned,
+    isDeleted,
+    isEmailUnconfirmed,
+    blockedRole,
+  } = await syncClientProfile(supabase, data.user);
+
+  if (blockedRole) {
+    await supabase.auth.signOut({ scope: "local" });
+    return NextResponse.redirect(
+      `${origin}/login?error=wrong_role_${blockedRole}`
+    );
+  }
+
+  if (isEmailUnconfirmed) {
+    await supabase.auth.signOut({ scope: "local" });
+    return NextResponse.redirect(`${origin}/login?error=unconfirmed`);
+  }
 
   if (isBanned || isDeleted) {
     await supabase.auth.signOut({ scope: "local" });

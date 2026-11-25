@@ -11,7 +11,7 @@ export const DEVELOPER_WEBSITE_URL = "https://www.shabanaly.site";
 
 export const DEFAULT_OG_IMAGE = "/web-app-manifest-512x512.png";
 
-export const ITEMS_PER_PAGE = 20;
+export const ITEMS_PER_PAGE = 12;
 
 // رقم الموبايل المحلي لإدارة المنصة
 export const ADMIN_PHONE_NUMBER = "01019979315";

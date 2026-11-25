@@ -28,7 +28,7 @@ function normalizeAndValidateTag(rawTag: unknown): string | null {
 
   if (decoded.startsWith("category:") && decoded.length > "category:".length) {
     const slug = decoded.slice("category:".length);
-    if (/^[a-zA-Z0-9_\-\u0600-\u06FF]+$/.test(slug)) {
+    if (/^[\p{L}\p{N}_-]+$/u.test(slug)) {
       return decoded;
     }
   }

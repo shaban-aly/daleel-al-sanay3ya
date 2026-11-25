@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-export interface WhatsAppIconProps extends React.SVGProps<SVGSVGElement> {}
+export type WhatsAppIconProps = React.SVGProps<SVGSVGElement>;
 
 /**
  * أيقونة الواتساب الرسمية فائقة الخفة والأداء

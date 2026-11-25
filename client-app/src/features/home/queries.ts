@@ -1,5 +1,6 @@
 import { createPublicClient } from "@/lib/supabase/public";
 import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
+import { PUBLIC_TECHNICIAN_FIELDS } from "@/features/technicians/queries";
 import type { CategoryWithCount } from "@/features/categories/types";
 import type { PublicTechnician } from "@/features/technicians/types";
 import type { HomeStats } from "./types";
@@ -20,7 +21,7 @@ const fetchHomeCategories = cachedQuery(
           .order("sort_order", { ascending: true })
           .order("name", { ascending: true })
           .limit(limit),
-        supabase.from("public_technicians").select("category_id"),
+        supabase.from("public_technicians").select("category_id").limit(1000),
       ]);
 
       if (categoriesRes.error) {
@@ -66,7 +67,7 @@ const fetchHomeCategories = cachedQuery(
 export async function getHomeCategories(
   limit = 24
 ): Promise<CategoryWithCount[]> {
-  return fetchHomeCategories(limit);
+  return fetchHomeCategories(Math.min(Math.max(1, limit), 100));
 }
 
 /**
@@ -79,9 +80,7 @@ const fetchHomeFeaturedTechnicians = cachedQuery(
 
       const { data, error } = await supabase
         .from("public_technicians")
-        .select(
-          "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count"
-        )
+        .select(PUBLIC_TECHNICIAN_FIELDS)
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .limit(limit);
@@ -110,7 +109,7 @@ const fetchHomeFeaturedTechnicians = cachedQuery(
 export async function getHomeFeaturedTechnicians(
   limit = 6
 ): Promise<PublicTechnician[]> {
-  return fetchHomeFeaturedTechnicians(limit);
+  return fetchHomeFeaturedTechnicians(Math.min(Math.max(1, limit), 50));
 }
 
 const fallbackStats: HomeStats = {

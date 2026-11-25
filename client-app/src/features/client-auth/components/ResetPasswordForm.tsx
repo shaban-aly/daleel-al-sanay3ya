@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { Lock, AlertCircle } from "lucide-react";
 import { Button, Input } from "@/components/ui";
-import { updatePasswordAction } from "../actions";
+import { updatePasswordAction } from "../recovery-actions";
 import type { ClientAuthActionState } from "../types";
 
 export interface ResetPasswordFormProps {

@@ -1,21 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
+import { useHydrated } from "@/lib/hooks/useHydrated";
+
+const THEME_CHANGE_EVENT = "theme-change";
+
+function subscribeTheme(onStoreChange: () => void): () => void {
+  window.addEventListener(THEME_CHANGE_EVENT, onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    window.removeEventListener(THEME_CHANGE_EVENT, onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+}
+
+function getThemeSnapshot(): boolean {
+  return document.documentElement.classList.contains("dark");
+}
+
+function getThemeServerSnapshot(): boolean {
+  return false;
+}
 
 export function ThemeToggle() {
-  const [isDark, setIsDark] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    const hasDark = document.documentElement.classList.contains("dark");
-    setIsDark(hasDark);
-  }, []);
+  const mounted = useHydrated();
+  const isDark = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getThemeServerSnapshot
+  );
 
   const toggleTheme = () => {
     const nextDark = !isDark;
-    setIsDark(nextDark);
 
     if (nextDark) {
       document.documentElement.classList.add("dark");
@@ -28,6 +45,8 @@ export function ThemeToggle() {
         localStorage.setItem("theme", "light");
       } catch {}
     }
+
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   };
 
   if (!mounted) {

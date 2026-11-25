@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Phone, User, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
-import { completeClientProfileAction } from "../actions";
+import { completeClientProfileAction } from "../profile-actions";
 import type { ClientAuthActionState } from "../types";
 
 export interface CompleteProfileFormProps {

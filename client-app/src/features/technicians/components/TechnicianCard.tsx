@@ -11,7 +11,7 @@ import {
   formatTelUrl,
   getCategoryColorVar,
 } from "@/lib/utils";
-import { getCategoryIcon } from "@/features/categories/utils";
+import { CategoryIcon } from "@/features/categories";
 import { FavoriteButton } from "@/features/favorites";
 import type { TechnicianCardProps } from "../types";
 
@@ -35,7 +35,6 @@ export function TechnicianCard({
   }
 
   const colorVar = getCategoryColorVar(effectiveSortOrder ?? 0);
-  const CategoryIcon = getCategoryIcon(undefined, undefined, technician.category_name);
   const firstLetter = technician.full_name ? technician.full_name.trim().charAt(0) : "ص";
 
   // روابط الاتصال والمراسلة المباشرة
@@ -80,9 +79,9 @@ export function TechnicianCard({
             >
               {/* أيقونة المهنة خافتة كعلامة مائية جمالية */}
               <CategoryIcon
+                name={technician.category_name ?? undefined}
                 className="absolute -bottom-3 -end-3 size-28 opacity-15 pointer-events-none transition-transform duration-500 group-hover:scale-110"
                 style={{ color: `var(${colorVar})` }}
-                aria-hidden="true"
               />
 
               {/* دائرة الأفاتار بحرف الاسم الأول بتصميم جذاب */}
@@ -141,7 +140,11 @@ export function TechnicianCard({
                 color: "var(--foreground)",
               }}
             >
-              <CategoryIcon className="size-3.5 shrink-0" style={{ color: `var(${colorVar})` }} aria-hidden="true" />
+              <CategoryIcon
+                name={technician.category_name ?? undefined}
+                className="size-3.5 shrink-0"
+                style={{ color: `var(${colorVar})` }}
+              />
               <span>{technician.category_name}</span>
             </span>
 

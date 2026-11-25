@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Minus, Plus, RotateCcw, X } from "lucide-react";
 import { useBodyScrollLock } from "@/lib/hooks/useBodyScrollLock";
 import { useFocusTrap } from "@/lib/hooks/useFocusTrap";
+import { useHydrated } from "@/lib/hooks/useHydrated";
 
 export interface ImageViewerProps {
   src: string | null;
@@ -22,19 +23,31 @@ const DOUBLE_TAP_SCALE = 2.5;
  * عارض وتكبير الصور ملء الشاشة مع دعم اللمس والتكبير والسحب
  */
 export function ImageViewer({ src, alt = "صورة الصنايعي", title, open, onClose }: ImageViewerProps) {
+  const mounted = useHydrated();
+  if (!open || !src || !mounted) return null;
+
+  return <ImageViewerContent key={src} src={src} alt={alt} title={title} onClose={onClose} />;
+}
+
+interface ImageViewerContentProps {
+  src: string;
+  alt: string;
+  title?: string;
+  onClose: () => void;
+}
+
+function ImageViewerContent({ src, alt, title, onClose }: ImageViewerContentProps) {
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
 
-  useEffect(() => { setMounted(true); }, []);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
   const handleClose = useCallback(() => { onCloseRef.current(); }, []);
 
-  useBodyScrollLock(open);
-  useFocusTrap(dialogRef, open && mounted, { onClose: handleClose });
+  useBodyScrollLock(true);
+  useFocusTrap(dialogRef, true, { onClose: handleClose });
 
   const lastTapRef = useRef<number>(0);
   const pinchStartDistRef = useRef<number | null>(null);
@@ -47,14 +60,6 @@ export function ImageViewer({ src, alt = "صورة الصنايعي", title, ope
     posRef.current = position;
     scaleRef.current = scale;
   }, [position, scale]);
-
-  useEffect(() => {
-    if (open) {
-      setScale(1);
-      setPosition({ x: 0, y: 0 });
-      setIsTransitioning(false);
-    }
-  }, [open, src]);
 
   const handleZoomIn = useCallback(() => {
     setIsTransitioning(true);
@@ -77,7 +82,6 @@ export function ImageViewer({ src, alt = "صورة الصنايعي", title, ope
   }, []);
 
   useEffect(() => {
-    if (!open) return;
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "+" || e.key === "=") handleZoomIn();
       else if (e.key === "-") handleZoomOut();
@@ -85,7 +89,7 @@ export function ImageViewer({ src, alt = "صورة الصنايعي", title, ope
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, handleZoomIn, handleZoomOut, handleReset]);
+  }, [handleZoomIn, handleZoomOut, handleReset]);
 
   const getDistance = (t1: React.Touch, t2: React.Touch) =>
     Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
@@ -180,8 +184,6 @@ export function ImageViewer({ src, alt = "صورة الصنايعي", title, ope
       });
     }
   };
-
-  if (!open || !src || !mounted) return null;
 
   const btnBase = "flex items-center justify-center rounded-lg border border-border bg-elevated text-foreground transition-all hover:border-accent hover:bg-card active:scale-95 cursor-pointer";
 

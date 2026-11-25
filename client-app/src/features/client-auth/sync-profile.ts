@@ -1,30 +1,62 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
-import type { ClientAuthProvider, ClientProfile } from "./types";
+import {
+  type BlockedAccountRole,
+  type ClientAuthProvider,
+  type ClientProfile,
+  getBlockedRoleErrorMessage,
+} from "./types";
+
+export { type BlockedAccountRole, getBlockedRoleErrorMessage };
 
 export const CLIENT_PROFILE_FIELDS =
   "user_id, full_name, email, phone, auth_provider, profile_completed, is_banned, banned_reason, is_deleted, created_at";
 
 const AUTH_GUEST_PATHS = ["/login", "/forgot-password"];
+const CONTROL_CHAR_REGEX = /[\x00-\x1f\x7f]/;
+const LOCAL_DUMMY_ORIGIN = "https://local.invalid";
 
-function isAuthGuestPath(path: string): boolean {
+function isAuthGuestPath(pathname: string): boolean {
   return AUTH_GUEST_PATHS.some(
     (guestPath) =>
-      path === guestPath ||
-      path.startsWith(`${guestPath}/`) ||
-      path.startsWith(`${guestPath}?`)
+      pathname === guestPath || pathname.startsWith(`${guestPath}/`)
   );
+}
+
+function parseSafeRelativeUrl(next?: string | null): URL | null {
+  if (!next || typeof next !== "string") return null;
+  const trimmed = next.trim();
+  if (
+    !trimmed ||
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\") ||
+    CONTROL_CHAR_REGEX.test(trimmed)
+  ) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(trimmed, LOCAL_DUMMY_ORIGIN);
+    if (
+      parsed.origin !== LOCAL_DUMMY_ORIGIN ||
+      parsed.pathname.startsWith("//") ||
+      CONTROL_CHAR_REGEX.test(parsed.pathname)
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 /**
  * التحقق من أمان مسار إعادة التوجيه الداخلي لمنع Open Redirect
  */
 export function getSafeNextPath(next?: string | null): string {
-  if (!next || typeof next !== "string") return "/";
-  const trimmed = next.trim();
-  if (/^\/[^/\\]/.test(trimmed)) {
-    return trimmed;
-  }
-  return "/";
+  const parsed = parseSafeRelativeUrl(next);
+  if (!parsed) return "/";
+  return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 }
 
 /**
@@ -34,19 +66,12 @@ export function resolveSafePostAuthPath(
   next?: string | null,
   fallback = "/account"
 ): string {
-  if (!next || typeof next !== "string") return fallback;
-  const trimmed = next.trim();
-  if (!trimmed || !/^\/([^/\\]|$)/.test(trimmed)) {
+  const parsed = parseSafeRelativeUrl(next);
+  if (!parsed) return fallback;
+  if (isAuthGuestPath(parsed.pathname)) {
     return fallback;
   }
-  const safe = getSafeNextPath(trimmed);
-  if (trimmed !== "/" && safe === "/") {
-    return fallback;
-  }
-  if (isAuthGuestPath(safe)) {
-    return fallback;
-  }
-  return safe;
+  return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 }
 
 function resolveDefaultFullName(user: User): string {
@@ -67,17 +92,66 @@ function resolveAuthProvider(user: User): ClientAuthProvider {
   return "email";
 }
 
+export interface RoleVerificationResult {
+  allowed: boolean;
+  blockedRole: BlockedAccountRole | null;
+  verificationFailed: boolean;
+}
+
+/**
+ * التحقق المغلق (Fail-Closed) من حصرية دور العميل ومنع الأدوار الإدارية والصنايعية (1 Account = 1 Role).
+ * يعتمد على get_my_account_role مع مسار احتياطي عبر is_admin، ويرفض السماح إذا تعذرت الدالتان.
+ */
+export async function verifyClientExclusiveRole(
+  supabase: SupabaseClient
+): Promise<RoleVerificationResult> {
+  try {
+    const { data: role, error } = await supabase.rpc("get_my_account_role");
+    if (role === "admin" || role === "technician") {
+      return { allowed: false, blockedRole: role, verificationFailed: false };
+    }
+    if (!error) {
+      return { allowed: true, blockedRole: null, verificationFailed: false };
+    }
+  } catch {
+    // متابعة للتحقق البديل في حال عدم توفر دالة get_my_account_role
+  }
+
+  try {
+    const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
+    if (!adminError && isAdmin === true) {
+      return { allowed: false, blockedRole: "admin", verificationFailed: false };
+    }
+  } catch {
+    // تعذر التحقق البديل
+  }
+
+  return { allowed: false, blockedRole: null, verificationFailed: true };
+}
+
+/**
+ * التحقق من انتماء المستخدم لدور إداري أو صنايعي محظور من بوابة العملاء (1 Account = 1 Role).
+ */
+export async function resolveBlockedAccountRole(
+  supabase: SupabaseClient
+): Promise<BlockedAccountRole | null> {
+  const result = await verifyClientExclusiveRole(supabase);
+  return result.blockedRole;
+}
+
 export interface SyncClientProfileResult {
   profile: ClientProfile | null;
   needsCompletion: boolean;
   isBanned: boolean;
   isDeleted: boolean;
   isEmailUnconfirmed: boolean;
+  blockedRole?: BlockedAccountRole | null;
+  roleVerificationFailed?: boolean;
 }
 
 /**
  * مزامنة سجل العميل في client_profiles بشكل كسول (Lazy Sync) عند تسجيل الدخول أو تأكيد الجلسة
- * يقرأ الحقل الموجود أو ينشئه إذا لم يوجد، مع احترام قيود تأكيد البريد والحظر والحذف.
+ * يقرأ الحقل الموجود أو ينشئه إذا لم يوجد، مع احترام قيود تأكيد البريد والحظر والحذف وفصل الأدوار.
  */
 export async function syncClientProfile(
   supabase: SupabaseClient,
@@ -90,6 +164,20 @@ export async function syncClientProfile(
       isBanned: false,
       isDeleted: false,
       isEmailUnconfirmed: true,
+      blockedRole: null,
+    };
+  }
+
+  const roleCheck = await verifyClientExclusiveRole(supabase);
+  if (!roleCheck.allowed) {
+    return {
+      profile: null,
+      needsCompletion: false,
+      isBanned: false,
+      isDeleted: false,
+      isEmailUnconfirmed: false,
+      blockedRole: roleCheck.blockedRole,
+      roleVerificationFailed: roleCheck.verificationFailed,
     };
   }
 

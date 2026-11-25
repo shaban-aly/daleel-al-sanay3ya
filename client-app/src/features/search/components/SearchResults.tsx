@@ -6,7 +6,7 @@ import type { PublicTechnician } from "@/features/technicians/types";
 import { TechnicianCard } from "@/features/technicians/components";
 import { Pagination } from "@/components/ui";
 import { getCategoryIcon } from "@/features/categories/utils";
-import { getTechnicianPortalUrl } from "@/lib/constants";
+import { getTechnicianPortalUrl, ITEMS_PER_PAGE } from "@/lib/constants";
 import type { SearchCategoryItem } from "../types";
 import { buildSearchUrl } from "../utils";
 
@@ -19,8 +19,6 @@ interface SearchResultsProps {
   sort?: string;
   currentPage?: number;
 }
-
-const PAGE_SIZE = 12;
 
 export function SearchResults({
   technicians,
@@ -35,11 +33,11 @@ export function SearchResults({
   const portalUrl = getTechnicianPortalUrl();
   const popularCategories = categories.slice(0, 8);
 
-  const totalPages = Math.ceil(technicians.length / PAGE_SIZE);
+  const totalPages = Math.ceil(technicians.length / ITEMS_PER_PAGE);
   const safePage = Math.max(1, Math.min(currentPage, totalPages || 1));
   const paginatedTechnicians = technicians.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
+    (safePage - 1) * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE
   );
 
   if (technicians.length === 0) {
@@ -169,7 +167,7 @@ export function SearchResults({
         currentPage={safePage}
         totalPages={totalPages}
         totalItems={technicians.length}
-        pageSize={PAGE_SIZE}
+        pageSize={ITEMS_PER_PAGE}
         getPageHref={(targetPage) =>
           buildSearchUrl(
             { q: query, category, area, sort },

@@ -7,10 +7,12 @@ import { ArrowRight, Briefcase, Users, MapPin, Search, X, RotateCcw, SlidersHori
 import { TechnicianCard } from "@/features/technicians";
 import { Pagination } from "@/components/ui";
 import { getCategoryColorVar } from "@/lib/utils";
-import { getCategoryIcon, sortCategoryTechnicians } from "../utils";
+import { ITEMS_PER_PAGE } from "@/lib/constants";
+import { sortCategoryTechnicians } from "../utils";
 import type { Category } from "../types";
 import type { PublicTechnician } from "@/features/technicians/types";
 import { CategoryFiltersModal } from "./CategoryFiltersModal";
+import { CategoryIcon } from "./CategoryIcon";
 
 export interface CategoryTechniciansViewProps {
   category: Category;
@@ -21,8 +23,6 @@ export interface CategoryTechniciansViewProps {
   selectedSort?: string;
   currentPage?: number;
 }
-
-const PAGE_SIZE = 12;
 
 export function CategoryTechniciansView({
   category,
@@ -36,25 +36,26 @@ export function CategoryTechniciansView({
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const Icon = getCategoryIcon(category.icon, category.slug, category.name);
   const colorVar = getCategoryColorVar(category.sort_order);
 
   const activeArea = selectedArea && selectedArea !== "all" ? selectedArea : null;
   const activeQuery = searchQuery && searchQuery.trim().length > 0 ? searchQuery.trim() : null;
-  const activeSort =
-    selectedSort === "recent" ? "recent" : selectedSort === "rating" ? "rating" : "verified";
-  const isFiltered = Boolean(activeArea || activeQuery || activeSort !== "verified");
-  const activeFilterCount = (activeArea ? 1 : 0) + (activeSort !== "verified" ? 1 : 0);
+  const activeSort = selectedSort === "rating" ? "rating" : "recent";
+  const isFiltered = Boolean(activeArea || activeQuery || activeSort !== "recent");
+  const activeFilterCount = (activeArea ? 1 : 0) + (activeSort !== "recent" ? 1 : 0);
 
   const displayTechnicians = useMemo(
     () => sortCategoryTechnicians(technicians, activeSort),
     [technicians, activeSort]
   );
 
-  const totalPages = Math.ceil(displayTechnicians.length / PAGE_SIZE);
+  const totalPages = Math.ceil(displayTechnicians.length / ITEMS_PER_PAGE);
   const safePage = Math.max(1, Math.min(currentPage, totalPages || 1));
   const paginatedTechnicians = useMemo(() => {
-    return displayTechnicians.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+    return displayTechnicians.slice(
+      (safePage - 1) * ITEMS_PER_PAGE,
+      safePage * ITEMS_PER_PAGE
+    );
   }, [displayTechnicians, safePage]);
 
   const buildFilterUrl = (areaId: string | null, sort?: string, query?: string | null, page?: number) => {
@@ -68,7 +69,7 @@ export function CategoryTechniciansView({
         : activeQuery;
     if (targetQuery) params.set("q", targetQuery);
     const finalSort = sort !== undefined ? sort : activeSort;
-    if (finalSort && finalSort !== "verified") params.set("sort", finalSort);
+    if (finalSort && finalSort !== "recent") params.set("sort", finalSort);
     if (page && page > 1) params.set("page", String(page));
     const qs = params.toString();
     return qs ? `/categories/${category.slug}?${qs}` : `/categories/${category.slug}`;
@@ -95,7 +96,13 @@ export function CategoryTechniciansView({
             className="flex size-12 sm:size-14 shrink-0 items-center justify-center rounded-2xl shadow-2xs"
             style={{ backgroundColor: `color-mix(in srgb, var(${colorVar}) 15%, transparent)`, color: `var(${colorVar})` }}
           >
-            <Icon className="size-6 sm:size-7" strokeWidth={2} aria-hidden="true" />
+            <CategoryIcon
+              icon={category.icon}
+              slug={category.slug}
+              name={category.name}
+              className="size-6 sm:size-7"
+              strokeWidth={2}
+            />
           </div>
           <div className="text-start">
             <h1 className="text-lg sm:text-2xl font-bold text-foreground">
@@ -126,7 +133,7 @@ export function CategoryTechniciansView({
             className="relative flex-1"
           >
             {activeArea && <input type="hidden" name="area" value={activeArea} />}
-            {activeSort !== "verified" && <input type="hidden" name="sort" value={activeSort} />}
+            {activeSort !== "recent" && <input type="hidden" name="sort" value={activeSort} />}
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
             <input
               type="search"
@@ -218,9 +225,8 @@ export function CategoryTechniciansView({
           <div className="flex items-center gap-1 rounded-xl border border-border bg-card/60 p-1">
             <span className="ps-2 pe-1 text-xs font-bold text-muted-foreground">ترتيب:</span>
             {[
-              { value: "verified", label: "الموثّقون أولاً" },
-              { value: "rating", label: "الأعلى تقييماً" },
               { value: "recent", label: "الأحدث أولاً" },
+              { value: "rating", label: "الأعلى تقييماً" },
             ].map((opt) => (
               <Link key={opt.value} href={buildFilterUrl(activeArea, opt.value)} scroll={false} className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${activeSort === opt.value ? "bg-accent text-on-accent shadow-2xs" : "text-muted-foreground hover:text-foreground"}`}>
                 {opt.label}
@@ -245,7 +251,7 @@ export function CategoryTechniciansView({
             currentPage={safePage}
             totalPages={totalPages}
             totalItems={displayTechnicians.length}
-            pageSize={PAGE_SIZE}
+            pageSize={ITEMS_PER_PAGE}
             getPageHref={(p) => buildFilterUrl(activeArea, activeSort, activeQuery, p)}
             scroll={true}
           />
