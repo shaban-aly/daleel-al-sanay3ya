@@ -178,7 +178,10 @@ export const DialogBody = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn("overflow-y-auto overscroll-contain flex-1 py-1 px-0.5", className)}
+    className={cn(
+      "overflow-y-auto overflow-x-hidden min-w-0 overscroll-contain flex-1 py-1 px-0.5",
+      className
+    )}
     {...props}
   />
 );

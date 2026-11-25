@@ -19,7 +19,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     const textareaId = id || generatedId;
 
     return (
-      <div className="w-full space-y-1.5 text-start">
+      <div className="w-full min-w-0 space-y-1.5 text-start">
         {label && (
           <label
             htmlFor={textareaId}
