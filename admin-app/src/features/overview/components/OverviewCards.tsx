@@ -9,6 +9,8 @@ import {
   Clock,
   ArrowUpRight,
   TrendingUp,
+  Star,
+  UserCheck,
 } from "lucide-react";
 import type { OverviewMetrics } from "../types";
 
@@ -125,7 +127,52 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
         })}
       </div>
 
-      {/* 2) شريط التوزيع البصري للاشتراكات (Chart Tokens: --chart-1 و --chart-2) */}
+      {/* 2) بطاقتا إحصائيات العملاء والتقييمات */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
+        <Link
+          href="/users"
+          className="group bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-4 flex items-center justify-between gap-3 hover:bg-elevated/40 hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-xl bg-accent/15 text-accent border border-accent/25 flex items-center justify-center shrink-0">
+              <UserCheck className="size-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs sm:text-sm font-semibold text-muted-foreground">العملاء المسجلون</p>
+              <p className="text-xl sm:text-2xl font-extrabold text-foreground">
+                <span dir="ltr" className="tabular-nums">{metrics.totalClients}</span>
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
+            <span>إدارة العملاء</span>
+            <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+          </span>
+        </Link>
+
+        <Link
+          href="/reviews"
+          className="group bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-4 flex items-center justify-between gap-3 hover:bg-elevated/40 hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-xl bg-warning/15 text-warning border border-warning/25 flex items-center justify-center shrink-0">
+              <Star className="size-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs sm:text-sm font-semibold text-muted-foreground">التقييمات المنشورة</p>
+              <p className="text-xl sm:text-2xl font-extrabold text-foreground">
+                <span dir="ltr" className="tabular-nums">{metrics.publishedReviews}</span>
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
+            <span>إدارة التقييمات</span>
+            <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+          </span>
+        </Link>
+      </div>
+
+      {/* 3) شريط التوزيع البصري للاشتراكات (Chart Tokens: --chart-1 و --chart-2) */}
       <div className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-3.5 sm:p-5 space-y-3 sm:space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2">
           <div className="flex items-center gap-2">

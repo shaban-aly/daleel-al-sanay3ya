@@ -11,10 +11,13 @@ export async function proxy(request: NextRequest) {
 
   // إذا لم يتم تهيئة متغيرات البيئة، تخطي لتجنب تعطل التطبيق أثناء الإعداد
   if (!supabaseUrl || !supabaseAnonKey) {
-    return supabaseResponse;
+    return applyNoCacheHeaders(supabaseResponse);
   }
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookieOptions: {
+      name: "sb-admin-auth",
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -47,9 +50,9 @@ export async function proxy(request: NextRequest) {
       url.pathname = "/login";
       const redirectResponse = NextResponse.redirect(url);
       copyCookies(supabaseResponse, redirectResponse);
-      return redirectResponse;
+      return applyNoCacheHeaders(redirectResponse);
     }
-    return supabaseResponse;
+    return applyNoCacheHeaders(supabaseResponse);
   }
 
   // التحقق من صلاحية الأدمن عبر دالة الـ RPC الموحدة is_admin
@@ -58,13 +61,13 @@ export async function proxy(request: NextRequest) {
 
   if (!hasAdminAccess) {
     // ليس أدمن: تسجيل الخروج فوراً وإعادة التوجيه إلى صفحة تسجيل الدخول مع رسالة خطأ
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("error", "unauthorized");
     const redirectResponse = NextResponse.redirect(url);
     copyCookies(supabaseResponse, redirectResponse);
-    return redirectResponse;
+    return applyNoCacheHeaders(redirectResponse);
   }
 
   // ج) إذا كان المستخدم مسجل دخول بالفعل وهو أدمن وحاول زيارة /login، يتم توجيهه إلى /
@@ -73,10 +76,23 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/";
     const redirectResponse = NextResponse.redirect(url);
     copyCookies(supabaseResponse, redirectResponse);
-    return redirectResponse;
+    return applyNoCacheHeaders(redirectResponse);
   }
 
-  return supabaseResponse;
+  return applyNoCacheHeaders(supabaseResponse);
+}
+
+/**
+ * تطبيق ترويسات منع التخزين المؤقت على ردود لوحة الإدارة الحساسة
+ */
+function applyNoCacheHeaders(response: NextResponse): NextResponse {
+  response.headers.set(
+    "Cache-Control",
+    "no-store, no-cache, must-revalidate, private"
+  );
+  response.headers.set("Pragma", "no-cache");
+  response.headers.set("Expires", "0");
+  return response;
 }
 
 /**

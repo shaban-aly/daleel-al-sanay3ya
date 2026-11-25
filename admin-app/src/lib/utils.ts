@@ -108,3 +108,61 @@ export function formatEgyptianWhatsAppUrl(
   }
   return baseUrl;
 }
+
+export const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * التحقق من صحة صيغة UUID القياسية
+ */
+export function isValidUuid(value: string): boolean {
+  return UUID_REGEX.test(value.trim());
+}
+
+/**
+ * تقسيم مصفوفة إلى دفعات بحجم محدد لحماية استعلامات .in() من تجاوز حد طول الرابط
+ */
+export function chunkArray<T>(items: readonly T[], size: number = 100): T[][] {
+  if (items.length === 0 || size <= 0) return [];
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
+/**
+ * تطهير رقم الهاتف المحمول المصري بصيغة محلية موحدة (01xxxxxxxxx)
+ */
+export function sanitizePhoneNumber(input: string): string {
+  let cleaned = normalizeDigits(input.trim()).replace(/[^\d+]/g, "");
+  if (cleaned.startsWith("+20")) {
+    cleaned = "0" + cleaned.slice(3);
+  } else if (cleaned.startsWith("0020")) {
+    cleaned = "0" + cleaned.slice(4);
+  } else if (cleaned.startsWith("20") && cleaned.length === 12) {
+    cleaned = "0" + cleaned.slice(2);
+  } else if (
+    !cleaned.startsWith("0") &&
+    cleaned.length === 10 &&
+    /^(10|11|12|15)/.test(cleaned)
+  ) {
+    cleaned = "0" + cleaned;
+  }
+  return cleaned;
+}
+
+/**
+ * تطهير رقم الواتساب الموحد بصيغة دولية صالحة لروابط wa.me (201xxxxxxxxx)
+ */
+export function sanitizeWhatsappNumber(input: string): string {
+  let cleaned = normalizeDigits(input.trim()).replace(/[^\d]/g, "");
+  if (cleaned.startsWith("0020")) {
+    cleaned = cleaned.slice(2);
+  } else if (cleaned.startsWith("01") && cleaned.length === 11) {
+    cleaned = "20" + cleaned.slice(1);
+  } else if (cleaned.startsWith("1") && cleaned.length === 10) {
+    cleaned = "20" + cleaned;
+  }
+  return cleaned;
+}

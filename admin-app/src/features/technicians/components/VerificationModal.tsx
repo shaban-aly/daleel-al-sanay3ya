@@ -7,13 +7,10 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  ExternalLink,
-  Loader2,
   Phone,
   MessageSquare,
-  FileText,
-  UserCheck,
 } from "lucide-react";
+import { IdCardPreviewPanel } from "./IdCardPreviewPanel";
 import { RejectionForm } from "./RejectionForm";
 import type { TechnicianListItem } from "../queries";
 import { getSignedIdCardUrlAction } from "../actions";
@@ -35,45 +32,60 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
   onReject,
   isProcessing,
 }) => {
-  const [imageUrl, setImageUrl] = React.useState<string | null>(null);
-  const [isLoadingImage, setIsLoadingImage] = React.useState(false);
-  const [imageError, setImageError] = React.useState<string | null>(null);
+  const [fetchResult, setFetchResult] = React.useState<{
+    key: string;
+    url: string | null;
+    error: string | null;
+  } | null>(null);
   const [isRejectFormOpen, setIsRejectFormOpen] = React.useState(false);
+
+  const idCardKey =
+    isOpen && technician?.id_card_path
+      ? `${technician.id}:${technician.id_card_path}`
+      : null;
+  const resetKey = isOpen && technician ? technician.id : null;
+  const [prevResetKey, setPrevResetKey] = React.useState<string | null>(null);
+  if (resetKey !== prevResetKey) {
+    setPrevResetKey(resetKey);
+    setIsRejectFormOpen(false);
+  }
+
+  const isCurrentImage = Boolean(idCardKey && fetchResult?.key === idCardKey);
+  const imageUrl = isCurrentImage ? (fetchResult?.url ?? null) : null;
+  const imageError = isCurrentImage ? (fetchResult?.error ?? null) : null;
+  const isLoadingImage = Boolean(idCardKey && !isCurrentImage);
 
   // جلب رابط صورة البطاقة الموقع عند فتح النافذة
   React.useEffect(() => {
-    if (!isOpen || !technician?.id_card_path) {
-      setImageUrl(null);
-      setImageError(null);
-      setIsRejectFormOpen(false);
-      return;
-    }
+    if (!idCardKey || !technician?.id_card_path) return;
 
     let isMounted = true;
-    setIsLoadingImage(true);
-    setImageError(null);
-
     getSignedIdCardUrlAction(technician.id_card_path)
       .then((res) => {
         if (!isMounted) return;
         if (res.success && res.data) {
-          setImageUrl(res.data);
+          setFetchResult({ key: idCardKey, url: res.data, error: null });
         } else {
-          setImageError(res.error || "تعذر تحميل صورة البطاقة");
+          setFetchResult({
+            key: idCardKey,
+            url: null,
+            error: res.error || "تعذر تحميل صورة البطاقة",
+          });
         }
       })
       .catch(() => {
         if (!isMounted) return;
-        setImageError("حدث خطأ في تحميل صورة البطاقة");
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingImage(false);
+        setFetchResult({
+          key: idCardKey,
+          url: null,
+          error: "حدث خطأ في تحميل صورة البطاقة",
+        });
       });
 
     return () => {
       isMounted = false;
     };
-  }, [isOpen, technician?.id_card_path]);
+  }, [idCardKey, technician?.id_card_path]);
 
   if (!technician) return null;
 
@@ -216,63 +228,13 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
         )}
 
         {/* صندوق صورة البطاقة أو رسالة التوثيق الإداري */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-              <FileText className="size-4 text-accent shrink-0" aria-hidden="true" />
-              <span>مستند التحقق من الهوية:</span>
-            </span>
-            {imageUrl && (
-              <a
-                href={imageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-accent hover:underline flex items-center gap-1"
-              >
-                <span>فتح بالحجم الكامل</span>
-                <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
-              </a>
-            )}
-          </div>
-
-          <div className="relative w-full min-h-[180px] max-h-[380px] bg-card border border-border rounded-xl overflow-hidden flex items-center justify-center p-4">
-            {!hasIdCard ? (
-              <div className="flex flex-col items-center justify-center text-center p-6 space-y-2">
-                <div className="size-12 rounded-full bg-accent/15 text-accent flex items-center justify-center">
-                  <UserCheck className="size-6" aria-hidden="true" />
-                </div>
-                <h4 className="text-sm font-bold text-foreground">
-                  تم التوثيق إدارياً
-                </h4>
-                <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
-                  تم التوثيق إدارياً — لا توجد بطاقة مرفوعة لهذا الحساب
-                </p>
-              </div>
-            ) : isLoadingImage ? (
-              <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                <Loader2 className="size-8 animate-spin motion-reduce:animate-none text-accent" aria-hidden="true" />
-                <span className="text-xs">جاري تجهيز وتحميل صورة البطاقة بأمان...</span>
-              </div>
-            ) : imageError ? (
-              <div className="flex flex-col items-center gap-2 text-danger p-4 text-center">
-                <AlertCircle className="size-8" aria-hidden="true" />
-                <span className="text-xs font-medium">{imageError}</span>
-              </div>
-            ) : imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={imageUrl}
-                alt={`بطاقة الرقم القومي لـ ${technician.full_name}`}
-                loading="lazy"
-                className="max-h-[360px] w-auto max-w-full object-contain rounded-lg shadow-xs"
-              />
-            ) : (
-              <div className="text-xs text-muted-foreground">
-                لا توجد صورة بطاقة مسجلة
-              </div>
-            )}
-          </div>
-        </div>
+        <IdCardPreviewPanel
+          fullName={technician.full_name}
+          hasIdCard={hasIdCard}
+          isLoadingImage={isLoadingImage}
+          imageUrl={imageUrl}
+          imageError={imageError}
+        />
 
         {/* نموذج إدخال سبب الرفض المنفصل */}
         {isRejectFormOpen && (

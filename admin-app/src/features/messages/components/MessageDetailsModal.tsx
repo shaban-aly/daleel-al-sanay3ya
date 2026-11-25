@@ -38,14 +38,20 @@ export const MessageDetailsModal: React.FC<MessageDetailsModalProps> = ({
   const [noteError, setNoteError] = React.useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
 
-  React.useEffect(() => {
+  const [prevSyncKey, setPrevSyncKey] = React.useState<string | null>(null);
+  const syncKey =
+    isOpen && message
+      ? `${message.id}:${message.status}:${message.admin_note ?? ""}`
+      : null;
+  if (syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
     if (isOpen && message) {
       setStatus(message.status);
       setAdminNote(message.admin_note ?? "");
       setNoteError(null);
       setConfirmDelete(false);
     }
-  }, [isOpen, message]);
+  }
 
   if (!message) return null;
 

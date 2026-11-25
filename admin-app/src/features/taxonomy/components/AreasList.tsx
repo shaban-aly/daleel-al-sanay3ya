@@ -4,7 +4,7 @@ import * as React from "react";
 import { MapPin, Power, Edit2 } from "lucide-react";
 import { Button, Badge } from "@/components/ui";
 import { Area, TaxonomyFeedback } from "../types";
-import { toggleAreaActive } from "../actions";
+import { toggleAreaActive } from "../area-actions";
 
 export interface AreasListProps {
   areas: Area[];

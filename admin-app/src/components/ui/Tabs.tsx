@@ -11,8 +11,7 @@ import * as React from "react";
 import * as RadixTabs from "@radix-ui/react-tabs";
 import { cn } from "@/lib/utils";
 
-export interface TabsProps
-  extends React.ComponentPropsWithoutRef<typeof RadixTabs.Root> {}
+export type TabsProps = React.ComponentPropsWithoutRef<typeof RadixTabs.Root>;
 
 export const Tabs = React.forwardRef<
   React.ComponentRef<typeof RadixTabs.Root>,

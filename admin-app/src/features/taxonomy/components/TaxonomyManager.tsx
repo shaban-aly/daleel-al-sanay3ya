@@ -45,9 +45,11 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
   const [searchQuery, setSearchQuery] = React.useState(urlQ);
   const [feedback, setFeedback] = React.useState<TaxonomyFeedback | null>(null);
 
-  React.useEffect(() => {
+  const [prevUrlQ, setPrevUrlQ] = React.useState(urlQ);
+  if (urlQ !== prevUrlQ) {
+    setPrevUrlQ(urlQ);
     setSearchQuery(urlQ);
-  }, [urlQ]);
+  }
 
   React.useEffect(() => {
     const timer = setTimeout(() => {

@@ -2,11 +2,8 @@
 
 import * as React from "react";
 import {
-  Receipt,
   Eye,
-  MessageSquare,
   AlertCircle,
-  FileText,
   Calendar,
 } from "lucide-react";
 import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";

@@ -4,7 +4,7 @@ import * as React from "react";
 import { UserPlus, AlertCircle, Sparkles } from "lucide-react";
 import { Modal, Button, Input } from "@/components/ui";
 import { uploadAdminAvatar, validateImageFile } from "@/lib/storage";
-import { createTechnicianByAdminAction } from "../actions";
+import { createTechnicianByAdminAction } from "../management-actions";
 import { AvatarUploadField } from "./AvatarUploadField";
 import { SubscriptionDaysPicker } from "./SubscriptionDaysPicker";
 import { TechnicianContactFields } from "./TechnicianContactFields";
@@ -37,14 +37,22 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
   const [customDays, setCustomDays] = React.useState("");
   const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
+  const avatarPreviewRef = React.useRef<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
+  const revokePreview = React.useCallback(() => {
+    if (avatarPreviewRef.current) {
+      URL.revokeObjectURL(avatarPreviewRef.current);
+      avatarPreviewRef.current = null;
+    }
+  }, []);
+
   const resetAvatar = React.useCallback(() => {
-    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    revokePreview();
     setAvatarFile(null);
     setAvatarPreview(null);
-  }, [avatarPreview]);
+  }, [revokePreview]);
 
   // ضمان إعادة تهيئة النموذج فقط عند فتح النافذة المنبثقة وليس عند اختيار صورة
   const prevOpenRef = React.useRef(isOpen);
@@ -59,19 +67,19 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
       setBio("");
       setSubscriptionDays(30);
       setCustomDays("");
-      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+      revokePreview();
       setAvatarFile(null);
       setAvatarPreview(null);
       setError(null);
     }
     prevOpenRef.current = isOpen;
-  }, [isOpen, categories, areas]);
+  }, [isOpen, categories, areas, revokePreview]);
 
   React.useEffect(() => {
     return () => {
-      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+      revokePreview();
     };
-  }, [avatarPreview]);
+  }, [revokePreview]);
 
   const handlePhoneChange = (val: string) => {
     setPhone(val);
@@ -87,9 +95,11 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
     const validation = validateImageFile(file);
     if (!validation.ok) return setError(validation.error);
     setError(null);
-    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    revokePreview();
+    const nextUrl = URL.createObjectURL(file);
+    avatarPreviewRef.current = nextUrl;
     setAvatarFile(file);
-    setAvatarPreview(URL.createObjectURL(file));
+    setAvatarPreview(nextUrl);
   };
 
   const handleClose = () => {

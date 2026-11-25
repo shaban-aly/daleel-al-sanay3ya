@@ -60,9 +60,11 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   } = useTechnicianActions(initialTechnicians);
 
   // مزامنة حالة البحث مع الرابط (URL State)
-  React.useEffect(() => {
+  const [prevUrlQ, setPrevUrlQ] = React.useState(urlQ);
+  if (urlQ !== prevUrlQ) {
+    setPrevUrlQ(urlQ);
     setSearchQuery(urlQ);
-  }, [urlQ]);
+  }
 
   React.useEffect(() => {
     const timer = setTimeout(() => {

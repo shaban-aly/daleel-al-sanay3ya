@@ -1,4 +1,4 @@
-import { createServerClient } from "@/lib/supabase/server";
+import { verifyAdminAccess } from "@/features/auth/queries";
 import { buildAvatarUrl } from "@/lib/storage";
 import type {
   SubscriptionRequestItem,
@@ -45,9 +45,12 @@ interface RawSubscriptionRow {
 export async function fetchSubscriptionRequests(
   status?: string
 ): Promise<SubscriptionRequestItem[]> {
-  const supabase = await createServerClient();
+  const access = await verifyAdminAccess();
+  if (!access.ok) {
+    return [];
+  }
 
-  let query = supabase
+  let query = access.supabase
     .from("subscription_requests")
     .select(
       `
@@ -77,7 +80,8 @@ export async function fetchSubscriptionRequests(
       )
     `
     )
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(1000);
 
   if (status && status !== "all") {
     query = query.eq("status", status);

@@ -1,4 +1,4 @@
-import { uploadAdminAvatarAction } from "@/features/technicians/actions";
+import { uploadAdminAvatarAction } from "@/features/technicians/management-actions";
 
 export interface StorageClientLike {
   storage: {

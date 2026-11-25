@@ -73,14 +73,18 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
     return null;
   }, [activeModal, activeId, requests]);
 
-  React.useEffect(() => {
+  const [prevInitialRequests, setPrevInitialRequests] = React.useState(initialRequests);
+  if (initialRequests !== prevInitialRequests) {
+    setPrevInitialRequests(initialRequests);
     setRequests(initialRequests);
-  }, [initialRequests]);
+  }
 
   // مزامنة حالة البحث مع الرابط (URL State)
-  React.useEffect(() => {
+  const [prevUrlQ, setPrevUrlQ] = React.useState(urlQ);
+  if (urlQ !== prevUrlQ) {
+    setPrevUrlQ(urlQ);
     setSearchQuery(urlQ);
-  }, [urlQ]);
+  }
 
   React.useEffect(() => {
     const timer = setTimeout(() => {

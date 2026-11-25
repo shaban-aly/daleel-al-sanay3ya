@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Input, Button, Modal } from "@/components/ui";
 import { Area, TaxonomyFeedback } from "../types";
-import { createArea, updateArea } from "../actions";
+import { createArea, updateArea } from "../area-actions";
 
 export interface AreaFormModalProps {
   isOpen: boolean;
@@ -26,7 +26,19 @@ export const AreaFormModal: React.FC<AreaFormModalProps> = ({
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [isPending, startTransition] = React.useTransition();
 
-  React.useEffect(() => {
+  const [prevTrigger, setPrevTrigger] = React.useState<{
+    isOpen: boolean;
+    id: string | null;
+    defaultSortOrder: number;
+  }>({ isOpen: false, id: null, defaultSortOrder });
+
+  const currentAreaId = area?.id ?? null;
+  if (
+    isOpen !== prevTrigger.isOpen ||
+    currentAreaId !== prevTrigger.id ||
+    defaultSortOrder !== prevTrigger.defaultSortOrder
+  ) {
+    setPrevTrigger({ isOpen, id: currentAreaId, defaultSortOrder });
     if (isOpen) {
       if (area) {
         setName(area.name);
@@ -39,7 +51,7 @@ export const AreaFormModal: React.FC<AreaFormModalProps> = ({
       }
       setErrors({});
     }
-  }, [isOpen, area, defaultSortOrder]);
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

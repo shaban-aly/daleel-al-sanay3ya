@@ -40,13 +40,17 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
     null
   );
 
-  React.useEffect(() => {
+  const [prevInitialMessages, setPrevInitialMessages] = React.useState(initialMessages);
+  if (initialMessages !== prevInitialMessages) {
+    setPrevInitialMessages(initialMessages);
     setMessages(initialMessages);
-  }, [initialMessages]);
+  }
 
-  React.useEffect(() => {
+  const [prevUrlQ, setPrevUrlQ] = React.useState(urlQ);
+  if (urlQ !== prevUrlQ) {
+    setPrevUrlQ(urlQ);
     setSearchQuery(urlQ);
-  }, [urlQ]);
+  }
 
   React.useEffect(() => {
     const timer = setTimeout(() => {

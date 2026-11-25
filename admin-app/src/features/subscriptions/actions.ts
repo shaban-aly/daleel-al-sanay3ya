@@ -1,10 +1,24 @@
 "use server";
 
-import { createServerClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { verifyAdminAccess } from "@/features/auth/queries";
 import { getSignedUrl } from "@/lib/storage";
 import { revalidateClientTags } from "@/lib/revalidate-client";
 import type { SubscriptionActionResult } from "./types";
+
+function getSubscriptionCategorySlug(req: unknown): string | null {
+  if (!req || typeof req !== "object") return null;
+  const technicians = (req as { technicians?: unknown }).technicians;
+  const tech = Array.isArray(technicians) ? technicians[0] : technicians;
+  if (!tech || typeof tech !== "object") return null;
+
+  const categories = (tech as { categories?: unknown }).categories;
+  const cat = Array.isArray(categories) ? categories[0] : categories;
+  if (!cat || typeof cat !== "object") return null;
+
+  const slug = (cat as { slug?: unknown }).slug;
+  return typeof slug === "string" ? slug : null;
+}
 
 /**
  * اعتماد وقبول طلب إيصال السداد وتمديد اشتراك الصنايعي ذرياً عبر RPC
@@ -26,14 +40,18 @@ export async function approveSubscriptionRequestAction(
       };
     }
 
-    const supabase = await createServerClient();
-    const { data: req } = await supabase
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    const { data: req } = await access.supabase
       .from("subscription_requests")
-      .select("technician_id")
+      .select("technician_id, technicians(categories(slug))")
       .eq("id", requestId)
       .maybeSingle();
 
-    const { data, error } = await supabase.rpc(
+    const { data, error } = await access.supabase.rpc(
       "approve_subscription_request",
       {
         p_request_id: requestId,
@@ -57,6 +75,10 @@ export async function approveSubscriptionRequestAction(
     const tags = ["home:featured", "taxonomy:categories"];
     if (req?.technician_id) {
       tags.push(`technician:${req.technician_id}`);
+    }
+    const categorySlug = getSubscriptionCategorySlug(req);
+    if (categorySlug) {
+      tags.push(`category:${categorySlug}`);
     }
     await revalidateClientTags(tags);
 
@@ -93,8 +115,12 @@ export async function rejectSubscriptionRequestAction(
       };
     }
 
-    const supabase = await createServerClient();
-    const { error } = await supabase.rpc("reject_subscription_request", {
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    const { error } = await access.supabase.rpc("reject_subscription_request", {
       p_request_id: requestId,
       p_admin_note: trimmedNote,
     });
@@ -132,8 +158,12 @@ export async function getSignedReceiptUrlAction(
       return { success: false, error: "مسار ملف الإيصال غير متوفر" };
     }
 
-    const supabase = await createServerClient();
-    const url = await getSignedUrl("receipts", receiptPath, 300, supabase);
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    const url = await getSignedUrl("receipts", receiptPath, 300, access.supabase);
     if (!url) {
       return {
         success: false,

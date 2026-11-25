@@ -8,6 +8,8 @@ import {
   MapPin,
   MessageSquare,
   ArrowUpRight,
+  Star,
+  UserCheck,
 } from "lucide-react";
 import { fetchOverviewMetrics } from "@/features/overview/queries";
 import { OverviewCards } from "@/features/overview/components";
@@ -57,6 +59,18 @@ export default async function AdminOverviewPage() {
       href: "/messages",
       icon: MessageSquare,
       badge: metrics.newMessages,
+    },
+    {
+      title: "إدارة التقييمات",
+      description: "مراجعة تقييمات العملاء وإظهارها أو إخفاؤها أو حذفها",
+      href: "/reviews",
+      icon: Star,
+    },
+    {
+      title: "إدارة العملاء",
+      description: "متابعة حسابات العملاء وإدارة الحظر وتطهير الحسابات",
+      href: "/users",
+      icon: UserCheck,
     },
   ];
 

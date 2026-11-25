@@ -36,7 +36,7 @@ export async function signIn(
   const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
 
   if (adminError || !isAdmin) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     return { error: "هذا الحساب ليس لديه صلاحيات الإدارة" };
   }
 
@@ -48,6 +48,6 @@ export async function signIn(
  */
 export async function signOut(): Promise<void> {
   const supabase = await createServerClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }

@@ -35,7 +35,19 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [isPending, startTransition] = React.useTransition();
 
-  React.useEffect(() => {
+  const [prevTrigger, setPrevTrigger] = React.useState<{
+    isOpen: boolean;
+    id: string | null;
+    defaultSortOrder: number;
+  }>({ isOpen: false, id: null, defaultSortOrder });
+
+  const currentCatId = category?.id ?? null;
+  if (
+    isOpen !== prevTrigger.isOpen ||
+    currentCatId !== prevTrigger.id ||
+    defaultSortOrder !== prevTrigger.defaultSortOrder
+  ) {
+    setPrevTrigger({ isOpen, id: currentCatId, defaultSortOrder });
     if (isOpen) {
       if (category) {
         setName(category.name);
@@ -56,7 +68,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
       }
       setErrors({});
     }
-  }, [isOpen, category, defaultSortOrder]);
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

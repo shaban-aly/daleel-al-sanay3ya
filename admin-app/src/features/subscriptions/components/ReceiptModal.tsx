@@ -34,48 +34,63 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   onReject,
   isProcessing,
 }) => {
-  const [imageUrl, setImageUrl] = React.useState<string | null>(null);
-  const [isLoadingImage, setIsLoadingImage] = React.useState(false);
-  const [imageError, setImageError] = React.useState<string | null>(null);
+  const [fetchResult, setFetchResult] = React.useState<{
+    key: string;
+    url: string | null;
+    error: string | null;
+  } | null>(null);
 
   const [adminNote, setAdminNote] = React.useState("");
   const [rejectError, setRejectError] = React.useState<string | null>(null);
 
+  const receiptKey =
+    isOpen && request?.receipt_path
+      ? `${request.id}:${request.receipt_path}`
+      : null;
+  const resetKey = isOpen && request ? request.id : null;
+  const [prevResetKey, setPrevResetKey] = React.useState<string | null>(null);
+  if (resetKey !== prevResetKey) {
+    setPrevResetKey(resetKey);
+    setAdminNote("");
+    setRejectError(null);
+  }
+
+  const isCurrentImage = Boolean(receiptKey && fetchResult?.key === receiptKey);
+  const imageUrl = isCurrentImage ? (fetchResult?.url ?? null) : null;
+  const imageError = isCurrentImage ? (fetchResult?.error ?? null) : null;
+  const isLoadingImage = Boolean(receiptKey && !isCurrentImage);
+
   // جلب رابط صورة الإيصال المؤقت والموقع عند فتح النافذة
   React.useEffect(() => {
-    if (!isOpen || !request?.receipt_path) {
-      setImageUrl(null);
-      setImageError(null);
-      setAdminNote("");
-      setRejectError(null);
-      return;
-    }
+    if (!receiptKey || !request?.receipt_path) return;
 
     let isMounted = true;
-    setIsLoadingImage(true);
-    setImageError(null);
-
     getSignedReceiptUrlAction(request.receipt_path)
       .then((res) => {
         if (!isMounted) return;
         if (res.success && res.data) {
-          setImageUrl(res.data);
+          setFetchResult({ key: receiptKey, url: res.data, error: null });
         } else {
-          setImageError(res.error || "تعذر تحميل صورة الإيصال");
+          setFetchResult({
+            key: receiptKey,
+            url: null,
+            error: res.error || "تعذر تحميل صورة الإيصال",
+          });
         }
       })
       .catch(() => {
         if (!isMounted) return;
-        setImageError("حدث خطأ أثناء تحميل صورة الإيصال");
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingImage(false);
+        setFetchResult({
+          key: receiptKey,
+          url: null,
+          error: "حدث خطأ أثناء تحميل صورة الإيصال",
+        });
       });
 
     return () => {
       isMounted = false;
     };
-  }, [isOpen, request?.receipt_path]);
+  }, [receiptKey, request?.receipt_path]);
 
   if (!request) return null;
 

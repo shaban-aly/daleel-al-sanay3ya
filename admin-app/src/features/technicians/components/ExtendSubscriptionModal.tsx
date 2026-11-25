@@ -47,11 +47,14 @@ export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = (
   const [selectedDays, setSelectedDays] = React.useState<number>(30);
 
   // إعادة ضبط الأيام الافتراضية عند فتح المودال
-  React.useEffect(() => {
+  const [prevResetKey, setPrevResetKey] = React.useState<string | null>(null);
+  const resetKey = isOpen && technician ? technician.id : null;
+  if (resetKey !== prevResetKey) {
+    setPrevResetKey(resetKey);
     if (isOpen) {
       setSelectedDays(30);
     }
-  }, [isOpen]);
+  }
 
   if (!technician) return null;
 

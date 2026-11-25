@@ -4,4 +4,6 @@ export interface OverviewMetrics {
   activeTechnicians: number;
   expiredSubscriptions: number;
   newMessages: number;
+  totalClients: number;
+  publishedReviews: number;
 }

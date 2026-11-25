@@ -1,4 +1,4 @@
-import { createServerClient } from "@/lib/supabase/server";
+import { verifyAdminAccess } from "@/features/auth/queries";
 import { getSignedUrl, buildAvatarUrl } from "@/lib/storage";
 
 export type VerificationStatus = "pending" | "approved" | "rejected";
@@ -89,9 +89,12 @@ interface RawTechnicianRow {
 export async function fetchTechnicians(
   status?: string
 ): Promise<TechnicianListItem[]> {
-  const supabase = await createServerClient();
+  const access = await verifyAdminAccess();
+  if (!access.ok) {
+    return [];
+  }
 
-  let query = supabase
+  let query = access.supabase
     .from("technicians")
     .select(
       `
@@ -122,7 +125,8 @@ export async function fetchTechnicians(
       )
     `
     )
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(1000);
 
   if (status && status !== "all") {
     query = query.eq("verification_status", status);
@@ -188,6 +192,7 @@ export async function getTechnicianIdCardUrl(
   idCardPath: string | null
 ): Promise<string | null> {
   if (!idCardPath) return null;
-  const supabase = await createServerClient();
-  return getSignedUrl("id-cards", idCardPath, 300, supabase);
+  const access = await verifyAdminAccess();
+  if (!access.ok) return null;
+  return getSignedUrl("id-cards", idCardPath, 300, access.supabase);
 }

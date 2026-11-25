@@ -6,8 +6,8 @@ import {
   approveTechnicianAction,
   rejectTechnicianAction,
   toggleTechnicianActiveAction,
-  manualExtendSubscriptionAction,
 } from "../actions";
+import { manualExtendSubscriptionAction } from "../management-actions";
 
 export interface FeedbackState {
   type: "success" | "error";
@@ -22,9 +22,11 @@ export function useTechnicianActions(
   const [isProcessing, setIsProcessing] = React.useState(false);
   const [feedback, setFeedback] = React.useState<FeedbackState | null>(null);
 
-  React.useEffect(() => {
+  const [prevInitial, setPrevInitial] = React.useState(initialTechnicians);
+  if (initialTechnicians !== prevInitial) {
+    setPrevInitial(initialTechnicians);
     setTechnicians(initialTechnicians);
-  }, [initialTechnicians]);
+  }
 
   React.useEffect(() => {
     if (!feedback) return;

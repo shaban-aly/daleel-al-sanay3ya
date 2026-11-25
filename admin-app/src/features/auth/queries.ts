@@ -57,3 +57,34 @@ export async function checkAdminSession(): Promise<boolean> {
   const { data: isAdmin } = await supabase.rpc("is_admin");
   return Boolean(isAdmin);
 }
+
+/**
+ * التحقق الموحد من جلسة وصلاحية المسؤول داخل Server Actions
+ */
+export async function verifyAdminAccess() {
+  const supabase = await createServerClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { ok: false as const, error: "يجب تسجيل الدخول أولاً" };
+  }
+
+  const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
+  if (adminError || !isAdmin) {
+    return {
+      ok: false as const,
+      error: "غير مصرح لك بتنفيذ هذا الإجراء",
+    };
+  }
+
+  return { ok: true as const, supabase, user };
+}
+
+export type AdminSupabaseClient = Extract<
+  Awaited<ReturnType<typeof verifyAdminAccess>>,
+  { ok: true }
+>["supabase"];
