@@ -39,26 +39,27 @@
 | المسار | الدور الحصري | الاتصال بـ Supabase |
 |---|---|---|
 | `src/app/**/page.tsx`, `layout.tsx` | مسارات وهيكل خفيف فقط (Thin Pages/Layouts) | **ممنوع نهائياً** |
-| `src/app/**/route.ts` | نقاط استقبال مثل `/auth/callback` و `/api/revalidate` | مسموح عبر `server.ts` |
-| `src/features/<feature>/queries.ts` | قراءة البيانات والتحقق من الصلاحيات (Server-side) | مسموح عبر `server.ts` أو `public.ts` |
-| `src/features/<feature>/actions.ts` | الكتابة، الـ RPCs، والتحقق (`"use server"`) | مسموح عبر `server.ts` |
+| `src/app/**/route.ts` | نقاط استقبال مثل `/auth/callback` و `/auth/confirm` و `/api/revalidate` | مسموح عبر `server.ts` أو `public.ts` |
+| `src/features/<feature>/queries.ts` | قراءة البيانات والتحقق من الصلاحيات (Server-side) | مسموح عبر `server.ts` أو `public.ts` (مع حظر `server.ts` في قراءات الدليل العام لـ `client-app`) |
+| `src/features/<feature>/actions.ts` | الكتابة، الـ RPCs، والتحقق (`"use server"`) | مسموح عبر `server.ts` أو `public.ts` |
 | `src/features/<feature>/components/` | واجهات الميزة (تستقبل `props` وتنادي `actions.ts`) | **ممنوع نهائياً** |
 | `src/components/ui/` و `layout/` | مكونات شكلية صمّاء وقابلة لإعادة الاستخدام | **ممنوع نهائياً** |
-| `src/lib/supabase/client.ts`, `server.ts` | تهيئة عملاء Supabase للجلسات والمصادقة | البنية التحتية |
-| `src/lib/supabase/public.ts` | تهيئة عميل Supabase العام وعديم الحالة (`createPublicClient`) لـ `client-app` | البنية التحتية (عام فقط) |
+| `src/lib/supabase/client.ts`, `server.ts` | تهيئة عملاء Supabase للجلسات والمصادقة (بكوكي معزول لكل تطبيق) | البنية التحتية |
+| `src/lib/supabase/public.ts` | تهيئة عميل Supabase العام وعديم الحالة (`createPublicClient`) لقراءات الدليل العام في `client-app` | البنية التحتية (عام فقط) |
 | `src/lib/cache/` | محرك وسوم الكاش (`CACHE_TAGS`) ومغلف `cachedQuery` لإدارة كاش ISR | لا ينطبق |
 | `src/lib/storage.ts` | رفع الصور، ضغطها، `Signed URLs`، و `buildAvatarUrl()` | مسموح (Storage فقط) |
 | `src/lib/constants.ts` | بيانات الإدارة المركزية (`getAdminContact()`، بيانات الدفع، حقوق المطور) | لا ينطبق |
 | `src/lib/utils.ts` | دوال مساعدة (توحيد أرقام الهواتف، التواريخ، ألوان المهن) | لا ينطبق |
 
-### قواعد الاستعلامات والكاش في الدليل العام (`client-app`)
-- **عميل عام عديم الحالة (Stateless):** إلزامية استخدام `createPublicClient` أو `publicClient` المستورد من `@/lib/supabase/public` في كافة استعلامات `client-app`، مع الحظر التام لاستدعاء `cookies()` أو `headers()` داخل مسارات أو استعلامات الدليل العام لضمان كاش ISR وتوليد ساكن فائق السرعة.
-- **التغليف الموحد بـ `cachedQuery`:** إلزامية تغليف كافة دوال القراءة في `queries.ts` بمغلف `cachedQuery` مع تمرير الوسوم المناسبة من `CACHE_TAGS` وتعيين `revalidate: 86400` كصمام أمان زمني.
+### قواعد الاستعلامات والكاش ومصادقة العملاء في الدليل العام (`client-app`)
+- **عميل عام عديم الحالة (Stateless) لمسارات الدليل العام:** إلزامية استخدام `createPublicClient` أو `publicClient` المستورد من `@/lib/supabase/public` في كافة استعلامات الدليل العام (`home`, `categories`, `technicians`, `search`, `favorites`, `sitemap`, والقراءة العامة للتقييمات المنشورة)، مع الحظر التام لاستدعاء `cookies()` أو `headers()` أو `server.ts` داخل `layout.tsx` أو مسارات الدليل العام لضمان كاش ISR وتوليد ساكن فائق السرعة.
+- **عزل مصادقة العملاء الاختيارية في `client-app`:** يُسمح باستخدام `@/lib/supabase/client.ts` (في Client Islands) و `@/lib/supabase/server.ts` بكوكي معزول (`sb-client-auth`) **حصراً** داخل مسارات `/auth/*` و `/complete-profile` و `/account` وفي `actions.ts` الخاصة بـ `client-auth` و `reviews`، ولا يُفرض تسجيل الدخول على التصفح أو البحث أو الاتصال أو المفضلة أو نموذج التواصل.
+- **التغليف الموحد بـ `cachedQuery`:** إلزامية تغليف كافة دوال القراءة العامة في `queries.ts` (ما عدا `getSitemapEntries` لتفادي حد `2MB`) بمغلف `cachedQuery` مع تمرير الوسوم المناسبة من `CACHE_TAGS` وتعيين `revalidate: 86400` كصمام أمان زمني.
 - **الحظر الصارم لـ `SELECT *`:** يُمنع منعاً باتاً كتابة `select('*')` في كافة الاستعلامات والميزات عبر التطبيقات الثلاثة؛ يجب كتابة أسماء الأعمدة الصريحة حصراً (مثل `select('id, full_name, slug, ...')`) لتقليل حجم الذاكرة وحزم الشبكة المنقولة.
 
 ### الميزات المعتمدة لكل تطبيق
-- **`admin-app/src/features/`** (بورت `3001`): `auth` · `overview` · `taxonomy` · `technicians` · `subscriptions`
-- **`client-app/src/features/`** (بورت `3000`): `home` · `categories` · `technicians` (تطبيق الدليل العام للعملاء فقط — **بدون أي Auth أو تسجيل دخول أو حسابات نهائياً**؛ يقرأ حصراً من View `public_technicians`).
+- **`admin-app/src/features/`** (بورت `3001`): `auth` · `overview` · `taxonomy` · `technicians` · `subscriptions` · `messages` · `reviews` · `users`
+- **`client-app/src/features/`** (بورت `3000`): `home` · `categories` · `technicians` · `search` · `favorites` · `about` · `legal` · `client-auth` · `reviews` (تطبيق الدليل العام للعملاء — تصفح واتصال بدون تسجيل دخول، ومصادقة اختيارية بالبريد أو Google لإكمال الملف وإضافة/تعديل تقييمات الصنايعية؛ يقرأ الفنيين حصراً من View `public_technicians` والتقييمات العامة من View `public_technician_reviews`).
 - **`technician-app/src/features/`** (بورت `3002`): `auth` · `onboarding` · `dashboard` (بوابة وتطبيق الصنايعية المستقل؛ المصادقة بجوجل والبريد، إكمال البيانات ورفع البطاقة، ولوحة التحكم وتجديد الاشتراك).
 
 ### قواعد تنظيم المكونات وحجم الملفات (Modularity & Line Cap)
@@ -73,7 +74,7 @@
 ## 5. الخطوط الحمراء (Non-Negotiable Rules)
 
 ### أ) قواعد Next.js 16+ ونظافة الكود
-- **معيار `src/proxy.ts`:** استخدام `src/proxy.ts` وتصدير دالة `proxy` (ممنوع إنشاء `middleware.ts` متعارض) في `admin-app` و `technician-app` لتحديث الجلسات وحماية المسارات الخاصة (`supabase.auth.getUser()` وليس `getSession()`)، مع استثناء الملفات الثابتة والصور في `matcher` ومنع Redirect Loops على `/login`. أما `client-app` فهو عام بالكامل للزوار والعملاء بدون تسجيل دخول أو جلسات مستخدمين، ولا يحتاج لحماية مسارات، بل يعتمد على كاش سريع وصفحات عامة خفيفة.
+- **معيار `src/proxy.ts` وعزل الكوكيز:** استخدام `src/proxy.ts` وتصدير دالة `proxy` (ممنوع إنشاء `middleware.ts` متعارض) في `admin-app` و `technician-app` لتحديث الجلسات وحماية المسارات الخاصة (`supabase.auth.getUser()` وليس `getSession()`)، مع استثناء الملفات الثابتة والصور في `matcher` ومنع Redirect Loops على `/login`، واستخدام `signOut({ scope: "local" })` في `admin-app` مع كوكي معزول لكل تطبيق (`sb-client-auth`, `sb-admin-auth`, `sb-tech-auth`). أما `client-app` فتبقى مسارات الدليل العام فيه بدون `proxy.ts` أو فحص جلسات لضمان سرعة الكاش، وتُعزل حماية `/account` و `/complete-profile` داخل صفحاتها و Server Actions الخاصة بها.
 - **حظر تعديل الـ Cookies في Server Components:** ممنوع استدعاء `signOut()` أو أي عملية تعدّل Cookies داخل `layout.tsx` أو `page.tsx`؛ مكانها حصراً في `actions.ts` أو `route.ts`.
 - **إدارة حالة الفلاتر والمودالات عبر الرابط (URL State):**
   - التبويبات (`tab`) والفلاتر (`status`, `category`, `area`, `q`, `page`) وحالة المودالات (`modal`, `id`) تُخزَّن في URL `searchParams` كمصدر وحيد للحقيقة بدلاً من `useState` المحلي.
@@ -85,8 +86,9 @@
 - **الالتزام بالنطاق:** ممنوع إضافة أي ميزة من `Out of Scope` في `docs/SPEC.md`.
 
 ### ب) الأمان والبيانات
-- **صلاحية الأدمن الموحدة:** التحقق من الأدمن يتم حصراً عبر `supabase.rpc('is_admin')` وليس بالاستعلام المباشر على جدول `admin_users`.
-- **عزل الدليل العام:** صفحات العميل العامة (`/`, `/technicians/[id]`) تقرأ حصرياً من View `public_technicians` (ممنوع قراءة جدول `technicians` مباشرة)، مع `LIMIT 20` وترتيب ثابت `ORDER BY created_at DESC`.
+- **صلاحية الأدمن الموحدة:** التحقق من الأدمن يتم حصراً عبر `supabase.rpc('is_admin')` وليس بالاستعلام المباشر على جدول `admin_users`. ويُدار حظر وتطهير حسابات العملاء في `admin-app` عبر `client_profiles` و `technician_reviews` بصلاحيات `is_admin()` دون استخدام `SUPABASE_SERVICE_ROLE_KEY`.
+- **عزل الدليل العام والتقييمات:** صفحات العميل العامة (`/`, `/categories`, `/technicians/[id]`, `/search`) تقرأ بيانات الصنايعية حصرياً من View `public_technicians` (ممنوع قراءة جدول `technicians` مباشرة)، وتقرأ التقييمات المنشورة حصرياً من View `public_technician_reviews` (ممنوع كشف `client_profiles.email` أو `phone` للعامة)، بحدود استعلام مقيدة وترتيب حتمي ثابت (`ORDER BY created_at DESC, id DESC`).
+- **حماية ملفات العملاء والتقييمات:** لا يُنشأ سجل `client_profiles` عبر Trigger على `auth.users` (لتفادي خلط الصنايعية والأدمن بالعملاء)، بل من داخل `client-app` فقط. وتُمنع التقييمات الذاتية (`t.user_id = auth.uid()`), ويُحظر تعديل `is_banned`/`is_deleted` أو `status` من غير الأدمن عبر `BEFORE UPDATE` Triggers.
 - **حماية الملفات الحساسة:** مخزنا `id-cards` و `receipts` خاصان؛ يُعرضان فقط عبر `Signed URLs` مؤقتة من `src/lib/storage.ts`.
 - **رفع الصور المضغوطة:** تُضغط صور الكاميرا على المتصفح لأقل من 400KB ثم تُمرر الصورة المضغوطة فقط عبر Server Action (`uploadAdminAvatarAction`) ليتولى السيرفر رفعها بأمان وبصلاحية الأدمن الكاملة إلى Supabase Storage (ممنوع نهائياً إرسال ملفات الصور الخام غير المضغوطة عبر Server Actions).
 - **تخزين `avatar_url`:** يُخزَّن كـ path نسبي (`{user_id}/avatar.jpg`) ويُبنى رابطه عبر `buildAvatarUrl()` في `src/lib/storage.ts`، مع ضبط `images.remotePatterns` في `next.config.ts` لدومين Supabase.
@@ -98,10 +100,10 @@
 - **تطهير الهواتف:** تحويل الأرقام العربية وحذف الصفر البادئ تلقائياً لبناء روابط واتساب صحيحة (`https://wa.me/201xxxxxxxxx`).
 
 ### ج) قواعد الكاش وإعادة التحقق (Caching & Revalidation Rules)
-- **العزل الحبيبي الصارم (Granular Isolation):** بروفايلات الفنيين مربوطة بـ `technician:<id>` وقوائم المهن بـ `category:<slug>`. لا يجوز إبطال وسوم عامة عند تغيير يخص فني واحد؛ بل تُبطل الوسوم الدقيقة والمتأثرة فقط لمنع إفراغ الكاش عشوائياً.
+- **العزل الحبيبي الصارم (Granular Isolation):** بروفايلات الفنيين مربوطة بـ `technician:<id>` وقوائم المهن بـ `category:<slug>`. لا يجوز إبطال وسوم عامة (`taxonomy:categories` أو `taxonomy:areas`) عند تغيير يخص فنياً واحداً أو عند إضافة/تعديل/إخفاء تقييم؛ بل تُبطل فقط `technician:<id>` (بصلاحية `{ expire: 0 }` فورية) و `category:<slug>` و `home:featured` (بصلاحية `"max"` SWR عند تعديل التقييمات).
 - **أمان بوابة الـ Webhook (`/api/revalidate`):** حظر تام لأي كلمة سر افتراضية (Hardcoded Fallback Secret). تطبيق مبدأ Fail-Closed (إذا لم يتوفر `REVALIDATION_SECRET` في البيئة يُرفض الطلب فوراً برمز 500)، واستخدام المقارنة ذات الوقت الثابت `crypto.timingSafeEqual` بعد مطابقة أطوال الـ Buffers لمنع هجمات التوقيت (Timing Attacks)، ووضع سقف صارم لمصفوفة الوسوم (30 وسماً كحد أقصى في الطلب الواحد)، مع فك تشفير الوسوم بـ `decodeURIComponent` لدعم الـ Slugs العربية والتأكد من مطابقة النمط للـ Whitelist.
 - **عمليات الإبطال غير المانعة في الإدارة (`revalidateClientTags`):** استدعاءات إبطال الكاش من `admin-app` يجب أن تكون غير مانعة (Non-blocking) ومحصنة بالكامل بمهلة زمنية قصيرة (Timeout 3s) وكتلة `try/catch` صامتة، بحيث لا تعطل أو تؤخر استجابة الـ Server Actions لمدير النظام نهائياً حتى في حال انقطاع الشبكة أو تعطل خادم الدليل العام مؤقتاً.
-- **شمولية الإبطال الإداري:** أي إجراء إداري يُغير حالة ظهور الفني (اعتماد الحساب `approve_technician`، الرفض، الحظر/إلغاء التنشيط، أو تمديد الاشتراك) يجب أن يبطل حزمة الوسوم المتأثرة بدقة (`home:featured`, `taxonomy:categories`, `technician:<id>`, `category:<slug>`).
+- **شمولية الإبطال الإداري:** أي إجراء إداري يُغير حالة ظهور الفني (اعتماد الحساب `approve_technician`، الرفض، الحظر/إلغاء التنشيط، تمديد الاشتراك) أو إخفاء/حذف تقييم أو حظر/تطهير مستخدم يجب أن يبطل حزمة الوسوم المتأثرة بدقة (`technician:<id>` و `category:<slug>` و `home:featured`، مع `taxonomy:categories` فقط عند تغير التصنيفات أو عدد الفنيين).
 
 ### د) التصميم والثيم والـ RTL والروابط الخارجية (`docs/DESIGN.md`)
 - **مكونات `shadcn/ui` و `Radix UI`:** تُبنى طبقة المكونات المشتركة داخل `src/components/ui/` بالاعتماد على بريمتيفز `@radix-ui/*` الخالية من الأنماط (نمط `shadcn/ui`)، مع تنسيقها حصراً بـ Semantic Tokens وتطبيق الخصائص المنطقية للـ RTL (مثل القوائم المنسدلة عبر Portal في `Select.tsx` لمنع اقتصاصها داخل النوافذ المنبثقة)، ويُعمم نفس الإعداد على `client-app` و `technician-app`.
@@ -132,10 +134,10 @@
 - [ ] نجاح `npx tsc --noEmit` و `npm run build` داخل التطبيق المستهدف بدون أخطاء.
 - [ ] عدم وجود أي استيراد لـ `@/lib/supabase/*` أو `.from()` أو `.rpc()` داخل `src/app/` (عدا `route.ts`) أو `components/`.
 - [ ] عدم وجود أي `SELECT *` في أي ملف استعلام على الإطلاق، وكتابة أسماء الأعمدة الصريحة حصراً.
-- [ ] كافة استعلامات `client-app` تستخدم `@/lib/supabase/public` (`createPublicClient` أو `publicClient`) ومغلفة بـ `cachedQuery` مع وسوم `CACHE_TAGS`، دون أي استدعاء لـ `cookies()` أو `headers()`.
+- [ ] كافة استعلامات الدليل العام في `client-app` تستخدم `@/lib/supabase/public` (`createPublicClient` أو `publicClient`) ومغلفة بـ `cachedQuery` مع وسوم `CACHE_TAGS`، دون أي استدعاء لـ `cookies()` أو `headers()` أو `server.ts` في `layout.tsx` أو مسارات التصفح العامة.
 - [ ] عدم وجود أي كلمات سر افتراضية (Hardcoded Fallbacks) في مسارات إعادة التحقق أو الأمان، وتطبيق مبدأ Fail-Closed ومقارنة `crypto.timingSafeEqual`.
 - [ ] عدم وجود `signOut()` أو تعديل Cookies داخل أي Server Component.
 - [ ] عدم وجود أي ألوان Tailwind خام أو كلاسات `dark:` يدوية في الملفات المعدّلة.
 - [ ] جميع مكونات الواجهة موجودة داخل `src/features/<feature>/components/`، ولا يتجاوز أي ملف مكون 300 سطر، مع فصل الجداول والـ Modals والفورمز منطقياً.
-- [ ] التحقق من الأدمن عبر `rpc('is_admin')` فقط، وقراءة الدليل العام في `client-app` عبر `public_technicians` فقط.
+- [ ] التحقق من الأدمن عبر `rpc('is_admin')` فقط، وقراءة الدليل العام في `client-app` عبر `public_technicians` و `public_technician_reviews` فقط.
 - [ ] عدم وجود ملفات `.env.local` في `git status` وعدم وجود أي مجلد `.git` داخلي في أي من التطبيقات الثلاثة.
