@@ -128,7 +128,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <a
                 href={`tel:${tech.phone}`}
-                className="font-mono flex items-center gap-1 hover:text-accent"
+                className="font-mono tabular-nums flex items-center gap-1 hover:text-accent"
                 dir="ltr"
               >
                 <Phone className="size-3 text-accent shrink-0" aria-hidden="true" />

@@ -252,7 +252,8 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
                   <Icon className="size-3.5" aria-hidden="true" />
                   <span>{tab.label}</span>
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                    dir="ltr"
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
                       isActive
                         ? "bg-on-accent/20 text-on-accent"
                         : "bg-elevated text-foreground"

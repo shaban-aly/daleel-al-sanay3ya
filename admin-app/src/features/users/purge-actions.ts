@@ -50,7 +50,7 @@ export async function softPurgeClientUserAction(userId: string): Promise<
 
     const { data: existing, error: fetchError } = await access.supabase
       .from("client_profiles")
-      .select("user_id, is_deleted")
+      .select("user_id, is_deleted, banned_reason, banned_at")
       .eq("user_id", cleanId)
       .maybeSingle();
 
@@ -68,6 +68,10 @@ export async function softPurgeClientUserAction(userId: string): Promise<
     );
 
     const now = new Date().toISOString();
+    const preservedReason = existing.banned_reason?.trim()
+      ? existing.banned_reason
+      : SOFT_PURGE_REASON;
+    const preservedBannedAt = existing.banned_at ?? now;
 
     // 2. استدعاء RPC الذرية لتطهير الملف وحذف التقييمات معاً
     const { error: rpcError } = await access.supabase.rpc(
@@ -94,8 +98,8 @@ export async function softPurgeClientUserAction(userId: string): Promise<
           is_deleted: true,
           deleted_at: now,
           is_banned: true,
-          banned_reason: SOFT_PURGE_REASON,
-          banned_at: now,
+          banned_reason: preservedReason,
+          banned_at: preservedBannedAt,
           phone: null,
           full_name: SOFT_PURGE_NAME,
           profile_completed: false,
@@ -143,17 +147,25 @@ export async function softPurgeClientUserAction(userId: string): Promise<
       revalidatePath("/");
     }
 
+    const { data: purgedProfile } = await access.supabase
+      .from("client_profiles")
+      .select(
+        "is_deleted, deleted_at, is_banned, banned_reason, banned_at, full_name, profile_completed"
+      )
+      .eq("user_id", cleanId)
+      .maybeSingle();
+
     return {
       success: true,
       data: {
-        is_deleted: true,
-        deleted_at: now,
-        is_banned: true,
-        banned_reason: SOFT_PURGE_REASON,
-        banned_at: now,
+        is_deleted: purgedProfile?.is_deleted ?? true,
+        deleted_at: purgedProfile?.deleted_at ?? now,
+        is_banned: purgedProfile?.is_banned ?? true,
+        banned_reason: purgedProfile?.banned_reason || preservedReason,
+        banned_at: purgedProfile?.banned_at ?? preservedBannedAt,
         phone: null,
-        full_name: SOFT_PURGE_NAME,
-        profile_completed: false,
+        full_name: purgedProfile?.full_name ?? SOFT_PURGE_NAME,
+        profile_completed: purgedProfile?.profile_completed ?? false,
         reviews_count: 0,
       },
     };

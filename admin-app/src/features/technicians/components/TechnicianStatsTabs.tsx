@@ -64,7 +64,8 @@ export const TechnicianStatsTabs: React.FC<TechnicianStatsTabsProps> = ({
               {tab.icon}
               <span>{tab.label}</span>
               <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                dir="ltr"
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
                   isActive
                     ? "bg-on-accent/20 text-on-accent"
                     : "bg-card text-muted-foreground border border-border"

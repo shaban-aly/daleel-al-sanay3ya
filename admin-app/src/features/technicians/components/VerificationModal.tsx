@@ -118,7 +118,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
       }
       description={`مراجعة مستندات الصنايعي: ${technician.full_name}`}
       footer={
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 w-full">
           <Button
             type="button"
             variant="secondary"
@@ -130,7 +130,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           </Button>
 
           {!isRejectFormOpen && (
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2 w-full sm:w-auto flex-wrap">
               <Button
                 type="button"
                 variant="danger"
@@ -191,7 +191,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
             <span className="text-muted-foreground block mb-0.5">رقم الهاتف:</span>
             <a
               href={`tel:${technician.phone}`}
-              className="font-mono text-foreground font-medium flex items-center gap-1 hover:text-accent"
+              className="font-mono tabular-nums text-foreground font-medium flex items-center gap-1 hover:text-accent"
               dir="ltr"
             >
               <Phone className="size-3.5 text-accent shrink-0" aria-hidden="true" />
@@ -205,7 +205,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono text-action font-medium flex items-center gap-1 hover:underline"
+              className="font-mono tabular-nums text-action font-medium flex items-center gap-1 hover:underline"
               dir="ltr"
             >
               <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />

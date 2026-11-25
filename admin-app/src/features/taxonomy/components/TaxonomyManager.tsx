@@ -121,7 +121,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
   };
 
   const getBadgeClass = (isActive: boolean) =>
-    `inline-flex items-center justify-center px-2 py-0.5 text-xs rounded-full ${
+    `inline-flex items-center justify-center px-2 py-0.5 text-xs rounded-full tabular-nums ${
       isActive
         ? "bg-on-accent/20 text-on-accent"
         : "bg-elevated text-muted-foreground border border-border"
@@ -141,7 +141,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
             <TabsTrigger value="categories" className="flex items-center gap-2.5">
               <Layers className="size-4 shrink-0" aria-hidden="true" />
               <span>المهن</span>
-              <span className={getBadgeClass(activeTab === "categories")}>
+              <span dir="ltr" className={getBadgeClass(activeTab === "categories")}>
                 {initialCategories.length}
               </span>
             </TabsTrigger>
@@ -149,7 +149,7 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
             <TabsTrigger value="areas" className="flex items-center gap-2.5">
               <MapPin className="size-4 shrink-0" aria-hidden="true" />
               <span>المناطق</span>
-              <span className={getBadgeClass(activeTab === "areas")}>
+              <span dir="ltr" className={getBadgeClass(activeTab === "areas")}>
                 {initialAreas.length}
               </span>
             </TabsTrigger>

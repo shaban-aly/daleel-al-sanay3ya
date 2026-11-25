@@ -62,7 +62,7 @@ export const AvatarUploadField: React.FC<AvatarUploadFieldProps> = ({
               type="button"
               onClick={handleRemove}
               disabled={disabled}
-              className="absolute inset-0 bg-black/60 flex items-center justify-center text-on-accent opacity-0 hover:opacity-100 transition-opacity cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="absolute inset-0 bg-popover/90 flex items-center justify-center text-foreground opacity-0 hover:opacity-100 transition-opacity cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               title="حذف الصورة"
               aria-label="حذف الصورة الشخصية المختارة"
             >

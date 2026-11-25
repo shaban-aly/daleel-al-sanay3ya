@@ -24,7 +24,7 @@ export const LoginForm: React.FC = () => {
       {/* الترويسة والشعار */}
       <div className="text-center mb-6 space-y-2">
         <div className="size-12 rounded-2xl bg-accent text-on-accent mx-auto flex items-center justify-center font-bold shadow-xs mb-3">
-          <ShieldCheck className="size-7" />
+          <ShieldCheck className="size-7" aria-hidden="true" />
         </div>
         <h1 className="text-xl font-bold text-foreground">
           تسجيل دخول الإدارة
@@ -40,7 +40,7 @@ export const LoginForm: React.FC = () => {
           role="alert"
           className="mb-5 p-3.5 rounded-xl bg-danger/10 border border-danger text-danger text-sm font-semibold flex items-start gap-2.5"
         >
-          <AlertCircle className="size-5 shrink-0 mt-0.5" />
+          <AlertCircle className="size-5 shrink-0 mt-0.5" aria-hidden="true" />
           <span className="leading-relaxed">{displayError}</span>
         </div>
       )}

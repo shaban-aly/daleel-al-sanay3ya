@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { UserPlus, AlertCircle, Sparkles } from "lucide-react";
-import { Modal, Button, Input } from "@/components/ui";
+import { Modal, Button, Input, Textarea } from "@/components/ui";
 import { uploadAdminAvatar, validateImageFile } from "@/lib/storage";
 import { createTechnicianByAdminAction } from "../management-actions";
 import { AvatarUploadField } from "./AvatarUploadField";
@@ -26,6 +26,7 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
   areas,
   onSuccess,
 }) => {
+  const formId = React.useId();
   const [fullName, setFullName] = React.useState("");
   const [categoryId, setCategoryId] = React.useState("");
   const [areaId, setAreaId] = React.useState("");
@@ -177,8 +178,32 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
         </div>
       }
       description="إنشاء ملف صنايعي مفعل وموثق مباشرة بدون الحاجة لتسجيل حساب مسبق"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 w-full">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isSubmitting}
+            className="w-full sm:w-auto"
+          >
+            إلغاء
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            isLoading={isSubmitting}
+            loadingText="جاري الإضافة والتفعيل…"
+            className="w-full sm:w-auto"
+            icon={<Sparkles className="size-4 shrink-0" aria-hidden="true" />}
+          >
+            إضافة وتفعيل الصنايعي
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 py-1 text-sm text-foreground">
+      <form id={formId} onSubmit={handleSubmit} autoComplete="off" className="space-y-4 py-1 text-sm text-foreground">
         {error && (
           <div
             role="alert"
@@ -234,20 +259,16 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
         />
 
         {/* 5) نبذة مختصرة */}
-        <div className="space-y-1.5 text-start">
-          <label htmlFor="tech-bio" className="block text-sm font-semibold text-foreground select-none">
-            نبذة مختصرة (اختياري)
-          </label>
-          <textarea
-            id="tech-bio"
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            placeholder="خبرات الصنايعي أو الخدمات التي يقدمها…"
-            rows={2}
-            disabled={isSubmitting}
-            className="w-full text-xs p-3 rounded-xl bg-elevated border border-border-strong text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent placeholder:text-muted-foreground resize-none"
-          />
-        </div>
+        <Textarea
+          id="tech-bio"
+          label="نبذة مختصرة (اختياري)"
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          placeholder="خبرات الصنايعي أو الخدمات التي يقدمها…"
+          rows={2}
+          disabled={isSubmitting}
+          className="min-h-20 text-xs resize-none"
+        />
 
         {/* 6) مدة الاشتراك الأولية */}
         <SubscriptionDaysPicker
@@ -264,29 +285,6 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
           }}
           disabled={isSubmitting}
         />
-
-        {/* أزرار الإجراءات */}
-        <div className="pt-4 border-t border-border flex items-center justify-end gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleClose}
-            disabled={isSubmitting}
-            className="w-full sm:w-auto"
-          >
-            إلغاء
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isSubmitting}
-            loadingText="جاري الإضافة والتفعيل…"
-            className="w-full sm:w-auto"
-            icon={<Sparkles className="size-4 shrink-0" aria-hidden="true" />}
-          >
-            إضافة وتفعيل الصنايعي
-          </Button>
-        </div>
       </form>
     </Modal>
   );

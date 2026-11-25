@@ -42,6 +42,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
   const [adminNote, setAdminNote] = React.useState("");
   const [rejectError, setRejectError] = React.useState<string | null>(null);
+  const [pendingAction, setPendingAction] = React.useState<"approve" | "reject" | null>(null);
 
   const receiptKey =
     isOpen && request?.receipt_path
@@ -53,6 +54,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     setPrevResetKey(resetKey);
     setAdminNote("");
     setRejectError(null);
+    setPendingAction(null);
   }
 
   const isCurrentImage = Boolean(receiptKey && fetchResult?.key === receiptKey);
@@ -98,7 +100,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
   const handleApprove = async () => {
     setRejectError(null);
-    await onApprove(request, 30, adminNote.trim() || undefined);
+    setPendingAction("approve");
+    try {
+      await onApprove(request, 30, adminNote.trim() || undefined);
+    } finally {
+      setPendingAction(null);
+    }
   };
 
   const handleReject = async () => {
@@ -107,7 +114,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       return;
     }
     setRejectError(null);
-    await onReject(request, adminNote.trim());
+    setPendingAction("reject");
+    try {
+      await onReject(request, adminNote.trim());
+    } finally {
+      setPendingAction(null);
+    }
   };
 
   return (
@@ -123,7 +135,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       }
       description={`مراجعة إيصال السداد للصنايعي: ${request.technician_name}`}
       footer={
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 w-full">
           <Button
             type="button"
             variant="secondary"
@@ -135,14 +147,15 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           </Button>
 
           {isPending && (
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
               <Button
                 type="button"
                 variant="danger"
                 onClick={handleReject}
-                isLoading={isProcessing}
+                disabled={isProcessing}
+                isLoading={pendingAction === "reject"}
                 loadingText="جاري الرفض..."
-                icon={<XCircle className="size-4" />}
+                icon={<XCircle className="size-4" aria-hidden="true" />}
                 className="w-full sm:w-auto"
               >
                 رفض الطلب
@@ -152,9 +165,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 type="button"
                 variant="action"
                 onClick={handleApprove}
-                isLoading={isProcessing}
+                disabled={isProcessing}
+                isLoading={pendingAction === "approve"}
                 loadingText="جاري القبول..."
-                icon={<CheckCircle2 className="size-4" />}
+                icon={<CheckCircle2 className="size-4" aria-hidden="true" />}
                 className="w-full sm:w-auto"
               >
                 قبول وتمديد 30 يوم
@@ -188,9 +202,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           </div>
 
           <div className="flex items-center gap-4 text-muted-foreground flex-wrap pt-1 border-t border-border">
-            <span>الهاتف: <span dir="ltr" className="font-semibold text-foreground">{request.technician_phone}</span></span>
+            <span>الهاتف: <span dir="ltr" className="font-semibold text-foreground tabular-nums">{request.technician_phone}</span></span>
             {request.subscription_ends_at && (
-              <span>نهاية الاشتراك الحالي: <span dir="ltr" className="font-semibold text-foreground">{request.subscription_ends_at.slice(0, 10)}</span></span>
+              <span>نهاية الاشتراك الحالي: <span dir="ltr" className="font-semibold text-foreground tabular-nums">{request.subscription_ends_at.slice(0, 10)}</span></span>
             )}
           </div>
 
@@ -206,14 +220,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         <div className="relative border-2 border-dashed border-border-strong rounded-xl bg-elevated/40 min-h-56 flex flex-col items-center justify-center p-3 overflow-hidden">
           {isLoadingImage && (
             <div className="flex flex-col items-center gap-2 text-muted-foreground py-8">
-              <Loader2 className="size-8 animate-spin text-accent" />
+              <Loader2 className="size-8 animate-spin text-accent" aria-hidden="true" />
               <p className="text-xs">جاري تحميل صورة الإيصال بأمان...</p>
             </div>
           )}
 
           {imageError && !isLoadingImage && (
             <div className="flex flex-col items-center gap-2 text-danger py-6 text-center">
-              <AlertCircle className="size-8" />
+              <AlertCircle className="size-8" aria-hidden="true" />
               <p className="text-xs font-bold">{imageError}</p>
             </div>
           )}
@@ -233,7 +247,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline pt-1"
               >
                 <span>فتح الصورة بالحجم الكامل في نافذة جديدة</span>
-                <ExternalLink className="size-3.5" />
+                <ExternalLink className="size-3.5" aria-hidden="true" />
               </a>
             </div>
           )}

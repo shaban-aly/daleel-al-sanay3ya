@@ -25,6 +25,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
   defaultSortOrder = 0,
   onFeedback,
 }) => {
+  const formId = React.useId();
   const [name, setName] = React.useState("");
   const [slug, setSlug] = React.useState("");
   const [icon, setIcon] = React.useState("wrench");
@@ -118,14 +119,41 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
     });
   };
 
+  const handleClose = () => {
+    if (!isPending) onClose();
+  };
+
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       title={category ? "تعديل المهنة" : "إضافة مهنة جديدة"}
       description="المهن المتاحة ستظهر للصنايعية أثناء التسجيل وللعملاء في شريط الفلاتر"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 w-full">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isPending}
+            className="w-full sm:w-auto"
+          >
+            إلغاء
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            isLoading={isPending}
+            loadingText="جاري الحفظ…"
+            className="w-full sm:w-auto"
+          >
+            {category ? "حفظ التعديلات" : "إضافة المهنة"}
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 pt-2">
+      <form id={formId} onSubmit={handleSubmit} autoComplete="off" className="space-y-4 pt-2">
         <Input
           label="اسم المهنة"
           placeholder="مثال: سباكة وصحي، كهربائي منازل…"
@@ -155,7 +183,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
           <div
             role="group"
             aria-labelledby="category-icon-label"
-            className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 max-h-40 overflow-y-auto overscroll-contain p-1 border border-border rounded-xl bg-elevated"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 border border-border rounded-xl bg-elevated"
           >
             {COMMON_TRADE_ICONS.map((item) => {
               const Icon = item.icon;
@@ -244,25 +272,6 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
           onChange={(e) => setSortOrder(Number(e.target.value))}
           helperText="الرقم الأقل يظهر أولاً في الفلاتر والقوائم"
         />
-
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onClose}
-            disabled={isPending}
-          >
-            إلغاء
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isPending}
-            loadingText="جاري الحفظ…"
-          >
-            {category ? "حفظ التعديلات" : "إضافة المهنة"}
-          </Button>
-        </div>
       </form>
     </Modal>
   );

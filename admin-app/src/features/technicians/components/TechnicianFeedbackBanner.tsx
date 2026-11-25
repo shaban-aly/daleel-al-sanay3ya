@@ -26,9 +26,9 @@ export const TechnicianFeedbackBanner: React.FC<TechnicianFeedbackBannerProps> =
     >
       <div className="flex items-center gap-2">
         {feedback.type === "success" ? (
-          <Check className="size-4 text-action shrink-0" />
+          <Check className="size-4 text-action shrink-0" aria-hidden="true" />
         ) : (
-          <AlertCircle className="size-4 text-danger shrink-0" />
+          <AlertCircle className="size-4 text-danger shrink-0" aria-hidden="true" />
         )}
         <span>{feedback.message}</span>
       </div>

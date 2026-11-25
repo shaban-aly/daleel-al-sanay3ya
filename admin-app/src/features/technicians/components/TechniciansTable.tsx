@@ -79,7 +79,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
   if (technicians.length === 0) {
     return (
       <div className="bg-card border border-border rounded-xl p-8 text-center space-y-3">
-        <AlertCircle className="size-10 text-muted-foreground mx-auto" />
+        <AlertCircle className="size-10 text-muted-foreground mx-auto" aria-hidden="true" />
         <h3 className="text-base font-bold text-foreground">
           لا يوجد صنايعية في هذه القائمة
         </h3>
@@ -148,7 +148,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                           <a
                             href={`tel:${tech.phone}`}
-                            className="font-mono flex items-center gap-1 hover:text-accent"
+                            className="font-mono tabular-nums flex items-center gap-1 hover:text-accent"
                             dir="ltr"
                           >
                             <Phone className="size-3 shrink-0" aria-hidden="true" />

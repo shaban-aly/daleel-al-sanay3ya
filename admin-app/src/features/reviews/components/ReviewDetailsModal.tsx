@@ -40,6 +40,18 @@ export const ReviewDetailsModal: React.FC<ReviewDetailsModalProps> = ({
   const [adminNote, setAdminNote] = React.useState(review?.admin_note ?? "");
   const [formError, setFormError] = React.useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [pendingAction, setPendingAction] = React.useState<"note" | "toggle" | null>(null);
+
+  const currentReviewId = review?.id ?? null;
+  const [prevReviewId, setPrevReviewId] = React.useState<string | null>(currentReviewId);
+  if (currentReviewId !== prevReviewId) {
+    setPrevReviewId(currentReviewId);
+    setHiddenReason(review?.hidden_reason ?? "");
+    setAdminNote(review?.admin_note ?? "");
+    setFormError(null);
+    setConfirmDelete(false);
+    setPendingAction(null);
+  }
 
   if (!review) return null;
 
@@ -69,17 +81,27 @@ export const ReviewDetailsModal: React.FC<ReviewDetailsModalProps> = ({
 
   const handleToggle = async () => {
     if (!validateLengths()) return;
-    await onToggleVisibility({
-      reviewId: review.id,
-      nextStatus,
-      hiddenReason,
-      adminNote,
-    });
+    setPendingAction("toggle");
+    try {
+      await onToggleVisibility({
+        reviewId: review.id,
+        nextStatus,
+        hiddenReason,
+        adminNote,
+      });
+    } finally {
+      setPendingAction(null);
+    }
   };
 
   const handleSaveNote = async () => {
     if (!validateLengths()) return;
-    await onSaveNote(review.id, adminNote);
+    setPendingAction("note");
+    try {
+      await onSaveNote(review.id, adminNote);
+    } finally {
+      setPendingAction(null);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -127,15 +149,16 @@ export const ReviewDetailsModal: React.FC<ReviewDetailsModalProps> = ({
               </Button>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
               <Button
                 type="button"
                 variant="secondary"
                 onClick={handleSaveNote}
-                isLoading={isProcessing}
+                disabled={isProcessing}
+                isLoading={pendingAction === "note"}
                 loadingText="جاري الحفظ..."
-                icon={<Save className="size-4" />}
-                className="min-h-11 text-sm"
+                icon={<Save className="size-4" aria-hidden="true" />}
+                className="min-h-11 text-sm w-full sm:w-auto"
               >
                 حفظ الملاحظة
               </Button>
@@ -143,10 +166,11 @@ export const ReviewDetailsModal: React.FC<ReviewDetailsModalProps> = ({
                 type="button"
                 variant={review.status === "published" ? "danger" : "action"}
                 onClick={handleToggle}
-                isLoading={isProcessing}
+                disabled={isProcessing}
+                isLoading={pendingAction === "toggle"}
                 loadingText="جاري التنفيذ..."
-                icon={review.status === "published" ? <EyeOff className="size-4" /> : <CheckCircle2 className="size-4" />}
-                className="min-h-11 text-sm"
+                icon={review.status === "published" ? <EyeOff className="size-4" aria-hidden="true" /> : <CheckCircle2 className="size-4" aria-hidden="true" />}
+                className="min-h-11 text-sm w-full sm:w-auto"
               >
                 {review.status === "published" ? "إخفاء التقييم" : "إعادة نشر التقييم"}
               </Button>

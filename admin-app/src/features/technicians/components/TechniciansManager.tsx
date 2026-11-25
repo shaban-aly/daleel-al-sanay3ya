@@ -32,6 +32,7 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   const {
     getParam,
     setParam,
+    setParams,
     openModal,
     closeModal,
     activeModal,
@@ -69,12 +70,11 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   React.useEffect(() => {
     const timer = setTimeout(() => {
       if (searchQuery !== urlQ) {
-        setParam("q", searchQuery.trim() || null);
-        setParam("page", null);
+        setParams({ q: searchQuery.trim() || null, page: null });
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery, urlQ, setParam]);
+  }, [searchQuery, urlQ, setParams]);
 
   // استنتاج الصنايعي المحدد للمودالات عبر المعرف في الرابط
   const verificationModalTech = React.useMemo<TechnicianListItem | null>(() => {
@@ -131,8 +131,7 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   };
 
   const handleTabChange = (tab: TabType) => {
-    setParam("tab", tab === "all" ? null : tab);
-    setParam("page", null);
+    setParams({ tab: tab === "all" ? null : tab, page: null });
   };
 
   // تقسيم الصفحات (Pagination)

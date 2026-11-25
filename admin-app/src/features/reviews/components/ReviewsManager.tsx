@@ -209,7 +209,7 @@ export const ReviewsManager: React.FC<ReviewsManagerProps> = ({
 
   const modalKey = `${selectedReview?.id ?? "empty"}-${
     activeModal === "view" ? "open" : "closed"
-  }-${selectedReview?.updated_at ?? ""}`;
+  }`;
 
   return (
     <div className="space-y-5">

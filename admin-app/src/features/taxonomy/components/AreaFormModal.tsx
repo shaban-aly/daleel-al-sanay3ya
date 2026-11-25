@@ -20,6 +20,7 @@ export const AreaFormModal: React.FC<AreaFormModalProps> = ({
   defaultSortOrder = 0,
   onFeedback,
 }) => {
+  const formId = React.useId();
   const [name, setName] = React.useState("");
   const [slug, setSlug] = React.useState("");
   const [sortOrder, setSortOrder] = React.useState(0);
@@ -93,14 +94,41 @@ export const AreaFormModal: React.FC<AreaFormModalProps> = ({
     });
   };
 
+  const handleClose = () => {
+    if (!isPending) onClose();
+  };
+
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       title={area ? "تعديل المنطقة" : "إضافة منطقة جديدة"}
       description="المناطق الجغرافية التي يخدمها الصنايعية في المنصة"
+      footer={
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 w-full">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleClose}
+            disabled={isPending}
+            className="w-full sm:w-auto"
+          >
+            إلغاء
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            isLoading={isPending}
+            loadingText="جاري الحفظ…"
+            className="w-full sm:w-auto"
+          >
+            {area ? "حفظ التعديلات" : "إضافة المنطقة"}
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 pt-2">
+      <form id={formId} onSubmit={handleSubmit} autoComplete="off" className="space-y-4 pt-2">
         <Input
           label="اسم المنطقة"
           placeholder="مثال: مدينة نصر، المعادي، الشيخ زايد…"
@@ -131,25 +159,6 @@ export const AreaFormModal: React.FC<AreaFormModalProps> = ({
           onChange={(e) => setSortOrder(Number(e.target.value))}
           helperText="الرقم الأقل يظهر أولاً في الفلاتر والقوائم"
         />
-
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onClose}
-            disabled={isPending}
-          >
-            إلغاء
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isPending}
-            loadingText="جاري الحفظ…"
-          >
-            {area ? "حفظ التعديلات" : "إضافة المنطقة"}
-          </Button>
-        </div>
       </form>
     </Modal>
   );
