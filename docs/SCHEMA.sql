@@ -1,8 +1,8 @@
 -- ============================================================
--- SCHEMA.sql — دليل الصنايعية (النسخة الأولى MVP)
+-- SCHEMA.sql — دليل الصنايعية (الإصدار الثاني v2)
 -- ينطبق على التطبيقات الثلاثة في الـ Monorepo:
---   1) admin-app      (بورت 3001 - لوحة تحكم الإدارة وتدقيق الوثائق والاشتراكات)
---   2) client-app     (بورت 3000 - الدليل العام للعملاء الزوار بدون Auth نهائياً)
+--   1) admin-app      (بورت 3001 - لوحة تحكم الإدارة وتدقيق الوثائق والاشتراكات والتقييمات والعملاء)
+--   2) client-app     (بورت 3000 - الدليل العام للعملاء مع مصادقة اختيارية للتقييمات وإدارة الحساب)
 --   3) technician-app (بورت 3002 - بوابة الصنايعية: تسجيل، إكمال بيانات، وتجديد اشتراك)
 -- ============================================================
 
@@ -191,20 +191,11 @@ CREATE TRIGGER trg_protect_technician_fields
   EXECUTE FUNCTION public.protect_technician_fields();
 
 -- سياسات الحماية لجدول الصنايعية (الزائر لا يقرأ هذا الجدول مباشرة)
+-- ملاحظة: سياسة INSERT ("Technician creates own profile") تُنشأ في القسم 11 بعد تعريف دوال العزل الثلاثي للأدوار
 CREATE POLICY "Technician reads own profile or Admin reads all"
   ON public.technicians FOR SELECT
   TO authenticated
   USING (user_id = auth.uid() OR public.is_admin());
-
-CREATE POLICY "Technician creates own profile"
-  ON public.technicians FOR INSERT
-  TO authenticated
-  WITH CHECK (
-    user_id = auth.uid()
-    AND verification_status = 'pending'
-    AND subscription_ends_at IS NULL
-    AND is_active = true
-  );
 
 CREATE POLICY "Technician updates own profile or Admin updates all"
   ON public.technicians FOR UPDATE
@@ -301,7 +292,7 @@ CREATE POLICY "Admins update subscription requests"
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
--- 8) دوال الأدمن الجاهزة (RPC Functions) لإدارة الاشتراكات بأمان
+-- 8) دوال الأدمن والصنايعية الجاهزة (RPC Functions)
 
 -- أ) تمديد اشتراك يدوي (لمن دفع عبر واتساب أو التفعيل الأول)
 CREATE OR REPLACE FUNCTION public.extend_technician_subscription(
@@ -524,127 +515,27 @@ BEGIN
 END;
 $$;
 
--- 9) إعدادات مخازن الصور (Storage Buckets & Policies)
--- مسار الملفات داخل كل مخزن يجب أن يبدأ بمعرف المستخدم: {user_id}/filename.jpg
+-- و) دالة خفيفة للتحقق من ملكية حساب الصنايعي الحالي لملف فني محدد
+CREATE OR REPLACE FUNCTION public.is_own_technician(p_technician_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT auth.uid() IS NOT NULL
+    AND p_technician_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM public.technicians t
+      WHERE t.id = p_technician_id AND t.user_id = auth.uid()
+    );
+$$;
 
-INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-VALUES
-  ('avatars',  'avatars',  true,  2097152, ARRAY['image/jpeg', 'image/png', 'image/webp']),
-  ('id-cards', 'id-cards', false, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp']),
-  ('receipts', 'receipts', false, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp'])
-ON CONFLICT (id) DO NOTHING;
-
--- سياسات avatars (عام للقراءة، والرفع لصاحب الحساب فقط)
-CREATE POLICY "Public read avatars"
-  ON storage.objects FOR SELECT
-  USING (bucket_id = 'avatars');
-
-CREATE POLICY "User uploads own avatar"
-  ON storage.objects FOR INSERT
-  TO authenticated
-  WITH CHECK (
-    bucket_id = 'avatars'
-    AND (storage.foldername(name))[1] = auth.uid()::text
-  );
-
-CREATE POLICY "User updates own avatar"
-  ON storage.objects FOR UPDATE
-  TO authenticated
-  USING (
-    bucket_id = 'avatars'
-    AND (storage.foldername(name))[1] = auth.uid()::text
-  );
-
-CREATE POLICY "User deletes own avatar"
-  ON storage.objects FOR DELETE
-  TO authenticated
-  USING (
-    bucket_id = 'avatars'
-    AND (storage.foldername(name))[1] = auth.uid()::text
-  );
-
-CREATE POLICY "Admins upload avatars"
-  ON storage.objects FOR INSERT
-  TO authenticated
-  WITH CHECK (
-    bucket_id = 'avatars'
-    AND public.is_admin()
-  );
-
-CREATE POLICY "Admins update avatars"
-  ON storage.objects FOR UPDATE
-  TO authenticated
-  USING (
-    bucket_id = 'avatars'
-    AND public.is_admin()
-  );
-
-CREATE POLICY "Admins delete avatars"
-  ON storage.objects FOR DELETE
-  TO authenticated
-  USING (
-    bucket_id = 'avatars'
-    AND public.is_admin()
-  );
-
--- سياسات id-cards (خاص تماماً: يراه الأدمن أو صاحبه عبر Signed URL، ويُقفل التعديل بعد القبول)
-CREATE POLICY "Owner or Admin reads id-cards"
-  ON storage.objects FOR SELECT
-  TO authenticated
-  USING (
-    bucket_id = 'id-cards'
-    AND (
-      (storage.foldername(name))[1] = auth.uid()::text
-      OR public.is_admin()
-    )
-  );
-
-CREATE POLICY "Unapproved user uploads id-card"
-  ON storage.objects FOR INSERT
-  TO authenticated
-  WITH CHECK (
-    bucket_id = 'id-cards'
-    AND (storage.foldername(name))[1] = auth.uid()::text
-    AND NOT EXISTS (
-      SELECT 1 FROM public.technicians
-      WHERE user_id = auth.uid() AND verification_status = 'approved'
-    )
-  );
-
-CREATE POLICY "Unapproved user updates id-card"
-  ON storage.objects FOR UPDATE
-  TO authenticated
-  USING (
-    bucket_id = 'id-cards'
-    AND (storage.foldername(name))[1] = auth.uid()::text
-    AND NOT EXISTS (
-      SELECT 1 FROM public.technicians
-      WHERE user_id = auth.uid() AND verification_status = 'approved'
-    )
-  );
-
--- سياسات receipts (خاص تماماً: يراه الأدمن أو صاحبه، ولا يُحذف بعد الرفع)
-CREATE POLICY "Owner or Admin reads receipts"
-  ON storage.objects FOR SELECT
-  TO authenticated
-  USING (
-    bucket_id = 'receipts'
-    AND (
-      (storage.foldername(name))[1] = auth.uid()::text
-      OR public.is_admin()
-    )
-  );
-
-CREATE POLICY "User uploads own receipt"
-  ON storage.objects FOR INSERT
-  TO authenticated
-  WITH CHECK (
-    bucket_id = 'receipts'
-    AND (storage.foldername(name))[1] = auth.uid()::text
-  );
+REVOKE ALL ON FUNCTION public.is_own_technician(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_own_technician(uuid) TO authenticated;
 
 -- ============================================================
--- 10) جدول رسائل التواصل من الزوار (contact_messages) - Migration 004
+-- 9) جدول رسائل التواصل من الزوار (contact_messages) - Migration 004
 -- ============================================================
 CREATE TABLE public.contact_messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -708,7 +599,7 @@ CREATE POLICY "Admins delete contact messages"
   USING (public.is_admin());
 
 -- ============================================================
--- 11) جدول ملفات العملاء المسجلين (client_profiles) - Migration 005
+-- 10) جدول ملفات العملاء المسجلين (client_profiles) - Migration 005 & 008
 -- ============================================================
 CREATE TABLE public.client_profiles (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -751,12 +642,14 @@ BEGIN
   END IF;
 
   IF NEW.user_id IS DISTINCT FROM OLD.user_id
+     OR NEW.email IS DISTINCT FROM OLD.email
+     OR NEW.auth_provider IS DISTINCT FROM OLD.auth_provider
      OR NEW.is_banned IS DISTINCT FROM OLD.is_banned
      OR NEW.banned_reason IS DISTINCT FROM OLD.banned_reason
      OR NEW.banned_at IS DISTINCT FROM OLD.banned_at
      OR NEW.is_deleted IS DISTINCT FROM OLD.is_deleted
      OR NEW.deleted_at IS DISTINCT FROM OLD.deleted_at THEN
-    RAISE EXCEPTION 'Not authorized to modify moderation or ownership fields';
+    RAISE EXCEPTION 'Not authorized to modify moderation, identity, or ownership fields';
   END IF;
 
   RETURN NEW;
@@ -778,37 +671,6 @@ CREATE POLICY "Client reads own profile or Admin reads all"
   TO authenticated
   USING (user_id = (select auth.uid()) OR public.is_admin());
 
-CREATE OR REPLACE FUNCTION public.is_email_verified()
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = auth, public
-AS $$
-  SELECT EXISTS (
-    SELECT 1
-    FROM auth.users u
-    WHERE u.id = auth.uid()
-      AND u.email_confirmed_at IS NOT NULL
-  );
-$$;
-
-REVOKE ALL ON FUNCTION public.is_email_verified() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.is_email_verified() TO authenticated;
-
-CREATE POLICY "Client creates own profile"
-  ON public.client_profiles FOR INSERT
-  TO authenticated
-  WITH CHECK (
-    user_id = (select auth.uid())
-    AND (select public.is_email_verified())
-    AND is_banned = false
-    AND banned_reason IS NULL
-    AND banned_at IS NULL
-    AND is_deleted = false
-    AND deleted_at IS NULL
-  );
-
 CREATE POLICY "Client updates own profile or Admin updates all"
   ON public.client_profiles FOR UPDATE
   TO authenticated
@@ -827,7 +689,103 @@ CREATE POLICY "Admins delete client profile"
   USING (public.is_admin());
 
 -- ============================================================
--- 12) جدول تقييمات الصنايعية (technician_reviews) و View التقييمات العام
+-- 11) دوال العزل الثلاثي للأدوار وتوثيق البريد وسياسات الإنشاء - Migrations 006 & 007
+-- (يُشترط تعريفها بعد إنشاء admin_users و technicians و client_profiles)
+-- ============================================================
+CREATE OR REPLACE FUNCTION public.get_my_account_role()
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT CASE
+    WHEN auth.uid() IS NULL THEN NULL
+    WHEN EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = auth.uid()) THEN 'admin'
+    WHEN EXISTS (SELECT 1 FROM public.technicians t WHERE t.user_id = auth.uid()) THEN 'technician'
+    WHEN EXISTS (SELECT 1 FROM public.client_profiles cp WHERE cp.user_id = auth.uid()) THEN 'client'
+    ELSE NULL
+  END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_my_account_role() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_my_account_role() TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.has_client_exclusive_role()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT auth.uid() IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = auth.uid())
+    AND NOT EXISTS (SELECT 1 FROM public.technicians t WHERE t.user_id = auth.uid());
+$$;
+
+REVOKE ALL ON FUNCTION public.has_client_exclusive_role() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.has_client_exclusive_role() TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.has_technician_exclusive_role()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT auth.uid() IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = auth.uid())
+    AND NOT EXISTS (SELECT 1 FROM public.client_profiles cp WHERE cp.user_id = auth.uid());
+$$;
+
+REVOKE ALL ON FUNCTION public.has_technician_exclusive_role() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.has_technician_exclusive_role() TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.is_email_verified()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = auth, public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM auth.users u
+    WHERE u.id = auth.uid()
+      AND u.email_confirmed_at IS NOT NULL
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_email_verified() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_email_verified() TO authenticated;
+
+CREATE POLICY "Technician creates own profile"
+  ON public.technicians FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    user_id = (select auth.uid())
+    AND (select public.has_technician_exclusive_role())
+    AND verification_status = 'pending'
+    AND subscription_ends_at IS NULL
+    AND is_active = true
+  );
+
+CREATE POLICY "Client creates own profile"
+  ON public.client_profiles FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    user_id = (select auth.uid())
+    AND (select public.is_email_verified())
+    AND (select public.has_client_exclusive_role())
+    AND is_banned = false
+    AND banned_reason IS NULL
+    AND banned_at IS NULL
+    AND is_deleted = false
+    AND deleted_at IS NULL
+  );
+
+-- ============================================================
+-- 12) جدول تقييمات الصنايعية (technician_reviews) و View التقييمات العام و RPC التطهير
 -- ============================================================
 CREATE TABLE public.technician_reviews (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -906,6 +864,7 @@ CREATE POLICY "Completed non-banned client inserts own review"
   WITH CHECK (
     user_id = (select auth.uid())
     AND (select public.is_email_verified())
+    AND (select public.has_client_exclusive_role())
     AND status = 'published'
     AND hidden_reason IS NULL
     AND admin_note IS NULL
@@ -933,6 +892,7 @@ CREATE POLICY "Client updates own published review or Admin updates all"
     (
       user_id = (select auth.uid())
       AND status = 'published'
+      AND (select public.has_client_exclusive_role())
       AND EXISTS (
         SELECT 1 FROM public.client_profiles cp
         WHERE cp.user_id = (select auth.uid())
@@ -943,7 +903,11 @@ CREATE POLICY "Client updates own published review or Admin updates all"
     OR public.is_admin()
   )
   WITH CHECK (
-    (user_id = (select auth.uid()) AND status = 'published')
+    (
+      user_id = (select auth.uid())
+      AND status = 'published'
+      AND (select public.has_client_exclusive_role())
+    )
     OR public.is_admin()
   );
 
@@ -953,6 +917,8 @@ CREATE POLICY "Client deletes own review or Admin deletes all"
   USING (
     (
       user_id = (select auth.uid())
+      AND status = 'published'
+      AND (select public.has_client_exclusive_role())
       AND EXISTS (
         SELECT 1 FROM public.client_profiles cp
         WHERE cp.user_id = (select auth.uid())
@@ -994,6 +960,8 @@ BEGIN
   SET avg_rating = v_avg,
       reviews_count = v_count
   WHERE id = p_technician_id;
+
+  PERFORM set_config('app.allow_rating_sync', 'off', true);
 END;
 $$;
 
@@ -1072,3 +1040,168 @@ WHERE r.status = 'published'
   AND cp.is_deleted = false;
 
 GRANT SELECT ON public.public_technician_reviews TO anon, authenticated;
+
+-- دالة RPC ذرية لتطهير حساب العميل وحذف تقييماته إدارياً
+CREATE OR REPLACE FUNCTION public.admin_soft_purge_client(p_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Not authorized';
+  END IF;
+
+  IF p_user_id IS NULL
+     OR EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = p_user_id)
+     OR EXISTS (SELECT 1 FROM public.technicians WHERE user_id = p_user_id) THEN
+    RAISE EXCEPTION 'Invalid target account';
+  END IF;
+
+  UPDATE public.client_profiles
+  SET is_deleted = true,
+      deleted_at = now(),
+      is_banned = true,
+      banned_reason = COALESCE(NULLIF(banned_reason, ''), 'تم حذف الحساب وتطهير بياناته إدارياً'),
+      banned_at = COALESCE(banned_at, now()),
+      phone = NULL,
+      full_name = 'مستخدم محذوف',
+      profile_completed = false
+  WHERE user_id = p_user_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Client profile not found';
+  END IF;
+
+  DELETE FROM public.technician_reviews
+  WHERE user_id = p_user_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_soft_purge_client(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.admin_soft_purge_client(uuid) TO authenticated;
+
+-- ============================================================
+-- 13) إعدادات مخازن الصور (Storage Buckets & Policies)
+-- مسار الملفات داخل كل مخزن يجب أن يبدأ بمعرف المستخدم: {user_id}/filename.jpg
+-- ============================================================
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES
+  ('avatars',  'avatars',  true,  2097152, ARRAY['image/jpeg', 'image/png', 'image/webp']),
+  ('id-cards', 'id-cards', false, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp']),
+  ('receipts', 'receipts', false, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+ON CONFLICT (id) DO NOTHING;
+
+-- سياسات avatars (عام للقراءة، والرفع/التعديل/الحذف للصنايعي الحصري أو الأدمن فقط)
+CREATE POLICY "Public read avatars"
+  ON storage.objects FOR SELECT
+  USING (bucket_id = 'avatars');
+
+CREATE POLICY "User uploads own avatar"
+  ON storage.objects FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'avatars'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (public.has_technician_exclusive_role() OR public.is_admin())
+  );
+
+CREATE POLICY "User updates own avatar"
+  ON storage.objects FOR UPDATE
+  TO authenticated
+  USING (
+    bucket_id = 'avatars'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (public.has_technician_exclusive_role() OR public.is_admin())
+  );
+
+CREATE POLICY "User deletes own avatar"
+  ON storage.objects FOR DELETE
+  TO authenticated
+  USING (
+    bucket_id = 'avatars'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (public.has_technician_exclusive_role() OR public.is_admin())
+  );
+
+CREATE POLICY "Admins upload avatars"
+  ON storage.objects FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'avatars'
+    AND public.is_admin()
+  );
+
+CREATE POLICY "Admins update avatars"
+  ON storage.objects FOR UPDATE
+  TO authenticated
+  USING (
+    bucket_id = 'avatars'
+    AND public.is_admin()
+  );
+
+CREATE POLICY "Admins delete avatars"
+  ON storage.objects FOR DELETE
+  TO authenticated
+  USING (
+    bucket_id = 'avatars'
+    AND public.is_admin()
+  );
+
+-- سياسات id-cards (خاص تماماً: يراه الأدمن أو صاحبه عبر Signed URL، ويُقفل التعديل بعد القبول)
+CREATE POLICY "Owner or Admin reads id-cards"
+  ON storage.objects FOR SELECT
+  TO authenticated
+  USING (
+    bucket_id = 'id-cards'
+    AND (
+      (storage.foldername(name))[1] = auth.uid()::text
+      OR public.is_admin()
+    )
+  );
+
+CREATE POLICY "Unapproved user uploads id-card"
+  ON storage.objects FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'id-cards'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND NOT EXISTS (
+      SELECT 1 FROM public.technicians
+      WHERE user_id = auth.uid() AND verification_status = 'approved'
+    )
+  );
+
+CREATE POLICY "Unapproved user updates id-card"
+  ON storage.objects FOR UPDATE
+  TO authenticated
+  USING (
+    bucket_id = 'id-cards'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND NOT EXISTS (
+      SELECT 1 FROM public.technicians
+      WHERE user_id = auth.uid() AND verification_status = 'approved'
+    )
+  );
+
+-- سياسات receipts (خاص تماماً: يراه الأدمن أو صاحبه، والرفع للصنايعي الحصري أو الأدمن فقط، ولا يُحذف بعد الرفع)
+CREATE POLICY "Owner or Admin reads receipts"
+  ON storage.objects FOR SELECT
+  TO authenticated
+  USING (
+    bucket_id = 'receipts'
+    AND (
+      (storage.foldername(name))[1] = auth.uid()::text
+      OR public.is_admin()
+    )
+  );
+
+CREATE POLICY "User uploads own receipt"
+  ON storage.objects FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'receipts'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (public.has_technician_exclusive_role() OR public.is_admin())
+  );
