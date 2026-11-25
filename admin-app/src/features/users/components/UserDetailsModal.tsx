@@ -166,7 +166,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
         </div>
       }
     >
-      <div className="space-y-4 max-h-[68vh] overflow-y-auto px-1">
+      <div className="space-y-4 min-w-0">
         {modalError && (
           <div
             role="alert"
@@ -178,13 +178,14 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
         )}
         <div className="bg-elevated border border-border-strong rounded-xl p-4 space-y-3">
           <div className="flex items-start justify-between gap-2 flex-wrap">
-            <div>
-              <h3 className="text-base font-bold text-foreground">
+            <div className="min-w-0 max-w-full">
+              <h3 className="text-base font-bold text-foreground truncate">
                 {user.full_name}
               </h3>
               <p
                 dir="ltr"
-                className="text-xs font-mono text-muted-foreground tabular-nums mt-0.5 text-end w-fit"
+                title={user.email}
+                className="text-xs font-mono text-muted-foreground tabular-nums mt-0.5 text-end w-fit max-w-full truncate"
               >
                 {user.email}
               </p>
@@ -262,7 +263,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
             تم حذف هذا الحساب وتطهير بياناته الشخصية وحذف جميع تقييماته نهائياً.
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2 min-w-0">
             <Textarea
               label="سبب الحظر (إلزامي عند حظر العميل)"
               value={banReason}

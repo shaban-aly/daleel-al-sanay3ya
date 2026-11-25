@@ -164,11 +164,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         </div>
       }
     >
-      <div className="space-y-4 max-h-[70vh] overflow-y-auto px-1">
+      <div className="space-y-4 min-w-0">
         {/* بيانات مختصرة للصنايعي */}
         <div className="bg-elevated border border-border-strong rounded-xl p-3.5 text-xs space-y-2">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <div>
+            <div className="min-w-0">
               <span className="font-bold text-foreground text-sm">
                 {request.technician_name}
               </span>
@@ -241,7 +241,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
         {/* حقل ملاحظة الأدمن إذا كان الطلب قيد المراجعة */}
         {isPending ? (
-          <div className="pt-1">
+          <div className="pt-1 min-w-0">
             <Textarea
               id="admin-receipt-note"
               label="ملاحظة الإدارة (إلزامية في حالة الرفض، واختيارية للقبول):"

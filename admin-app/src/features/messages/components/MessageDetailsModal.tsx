@@ -152,10 +152,10 @@ export const MessageDetailsModal: React.FC<MessageDetailsModalProps> = ({
         </div>
       }
     >
-      <div className="space-y-4 max-h-[68vh] overflow-y-auto px-1">
+      <div className="space-y-4 min-w-0">
         <div className="bg-elevated border border-border-strong rounded-xl p-4 space-y-3">
           <div className="flex items-start justify-between gap-2 flex-wrap">
-            <div>
+            <div className="min-w-0">
               <h3 className="text-base font-bold text-foreground">{message.sender_name}</h3>
               <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-card text-foreground border border-border mt-1">
                 {message.subject}
@@ -217,7 +217,7 @@ export const MessageDetailsModal: React.FC<MessageDetailsModalProps> = ({
           </div>
         </div>
 
-        <div className="space-y-3 pt-1">
+        <div className="space-y-3 pt-1 min-w-0">
           <Select
             value={status}
             onValueChange={(val) => setStatus(val as ContactMessageStatus)}
