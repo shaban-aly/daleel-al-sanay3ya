@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ShieldCheck, Phone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
+import { FooterInstallButton } from "./FooterInstallButton";
 import {
   APP_NAME,
   APP_DESCRIPTION,
@@ -52,6 +53,8 @@ export function Footer() {
               </span>
               <span>مراجعة وتحديث يدوي وموثّق للبيانات</span>
             </div>
+
+            <FooterInstallButton />
           </div>
 
           {/* العمود الثاني: روابط سريعة */}

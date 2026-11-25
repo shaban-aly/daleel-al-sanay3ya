@@ -7,7 +7,8 @@ import {
   AboutSuezPride,
   AboutCta,
 } from "@/features/about";
-import { APP_NAME, APP_DESCRIPTION } from "@/lib/constants";
+import { APP_NAME, APP_DESCRIPTION, getSiteUrl } from "@/lib/constants";
+import { serializeJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "عن دليل الصنايعية — منصة بأيدي شباب السويس",
@@ -17,12 +18,13 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPage() {
+  const siteUrl = getSiteUrl();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "AboutPage",
     name: `عن ${APP_NAME} في السويس`,
     description: APP_DESCRIPTION,
-    url: "/about",
+    url: `${siteUrl}/about`,
     mainEntity: {
       "@type": "Organization",
       name: APP_NAME,
@@ -41,7 +43,7 @@ export default function AboutPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <div className="min-h-screen">
         <AboutHero />

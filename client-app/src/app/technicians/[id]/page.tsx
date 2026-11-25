@@ -7,6 +7,13 @@ import {
   TechnicianSidebar,
 } from "@/features/technicians";
 import { getCategories } from "@/features/categories/queries";
+import { DEFAULT_OG_IMAGE } from "@/lib/constants";
+import { buildAvatarUrl } from "@/lib/storage";
+import {
+  buildBreadcrumbJsonLd,
+  buildTechnicianJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
 
 interface TechnicianPageProps {
   params: Promise<{ id: string }>;
@@ -25,11 +32,27 @@ export async function generateMetadata({
   }
 
   const roleTitle = technician.category_technician_title || technician.category_name;
+  const title = `${technician.full_name} — ${roleTitle} في ${technician.area_name}`;
+  const description =
+    technician.bio ||
+    `تواصل مباشرة مع ${technician.full_name}، ${roleTitle} المعتمد والموثق في منطقة ${technician.area_name} بالسويس.`;
+  const ogImage = buildAvatarUrl(technician.avatar_url) || DEFAULT_OG_IMAGE;
+
   return {
-    title: `${technician.full_name} — ${roleTitle} في ${technician.area_name}`,
-    description:
-      technician.bio ||
-      `تواصل مباشرة مع ${technician.full_name}، ${roleTitle} المعتمد والموثق في منطقة ${technician.area_name} بالسويس.`,
+    title,
+    description,
+    alternates: { canonical: `/technicians/${id}` },
+    openGraph: {
+      title,
+      description,
+      url: `/technicians/${id}`,
+      images: [
+        {
+          url: ogImage,
+          alt: technician.full_name,
+        },
+      ],
+    },
   };
 }
 
@@ -52,27 +75,51 @@ export default async function TechnicianDetailPage({
   const categorySortOrder = categoryItem ? categoryItem.sort_order : 0;
   const categorySlug = categoryItem ? categoryItem.slug : undefined;
 
+  const breadcrumbItems = [
+    { name: "الرئيسية", path: "/" },
+    categorySlug
+      ? {
+          name: technician.category_name,
+          path: `/categories/${encodeURIComponent(categorySlug)}`,
+        }
+      : { name: "التصنيفات", path: "/categories" },
+    { name: technician.full_name, path: `/technicians/${id}` },
+  ];
+
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(breadcrumbItems);
+  const technicianJsonLd = buildTechnicianJsonLd(technician, categorySlug);
+
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 py-4 sm:py-8">
-      <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
-        {/* العمود الرئيسي يميناً في RTL */}
-        <div className="flex-1 min-w-0 w-full">
-          <TechnicianProfileView
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(technicianJsonLd) }}
+      />
+      <div className="w-full max-w-6xl mx-auto px-4 py-4 sm:py-8">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:gap-8">
+          {/* العمود الرئيسي يميناً في RTL */}
+          <div className="flex-1 min-w-0 w-full">
+            <TechnicianProfileView
+              technician={technician}
+              relatedTechnicians={relatedTechnicians}
+              categorySlug={categorySlug}
+              categorySortOrder={categorySortOrder}
+            />
+          </div>
+
+          {/* السايدبار الملتصق يساراً في RTL على الديسكتوب */}
+          <TechnicianSidebar
             technician={technician}
             relatedTechnicians={relatedTechnicians}
             categorySlug={categorySlug}
             categorySortOrder={categorySortOrder}
           />
         </div>
-
-        {/* السايدبار الملتصق يساراً في RTL على الديسكتوب */}
-        <TechnicianSidebar
-          technician={technician}
-          relatedTechnicians={relatedTechnicians}
-          categorySlug={categorySlug}
-          categorySortOrder={categorySortOrder}
-        />
       </div>
-    </div>
+    </>
   );
 }

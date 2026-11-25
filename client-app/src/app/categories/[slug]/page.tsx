@@ -6,6 +6,11 @@ import {
   getCategoryAvailableAreas,
   CategoryTechniciansView,
 } from "@/features/categories";
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -27,10 +32,18 @@ export async function generateMetadata({
   const pageTitle = category.plural_title
     ? `${category.plural_title} في السويس`
     : `صنايعية ${category.name} في السويس`;
+  const description = `دليل ${category.plural_title || `صنايعية ${category.name}`} الموثوقين في محافظة السويس. اتصال هاتفي ومراسلة واتساب مباشر بدون وسيط.`;
+  const canonicalPath = `/categories/${encodeURIComponent(category.slug)}`;
 
   return {
     title: pageTitle,
-    description: `دليل ${category.plural_title || `صنايعية ${category.name}`} الموثوقين في محافظة السويس. اتصال هاتفي ومراسلة واتساب مباشر بدون وسيط.`,
+    description,
+    alternates: { canonical: canonicalPath },
+    openGraph: {
+      title: pageTitle,
+      description,
+      url: canonicalPath,
+    },
   };
 }
 
@@ -56,15 +69,43 @@ export default async function CategoryDetailPage({
     getCategoryAvailableAreas(category.id),
   ]);
 
+  const categoryPath = `/categories/${encodeURIComponent(category.slug)}`;
+  const pageTitle = category.plural_title
+    ? `${category.plural_title} في السويس`
+    : `صنايعية ${category.name} في السويس`;
+  const pageDescription = `دليل ${category.plural_title || `صنايعية ${category.name}`} الموثوقين في محافظة السويس. اتصال هاتفي ومراسلة واتساب مباشر بدون وسيط.`;
+
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "الرئيسية", path: "/" },
+    { name: "التصنيفات", path: "/categories" },
+    { name: category.name, path: categoryPath },
+  ]);
+
+  const collectionJsonLd = buildCollectionJsonLd({
+    name: pageTitle,
+    description: pageDescription,
+    path: categoryPath,
+  });
+
   return (
-    <CategoryTechniciansView
-      category={category}
-      technicians={technicians}
-      availableAreas={availableAreas}
-      selectedArea={resolvedSearchParams.area}
-      searchQuery={resolvedSearchParams.q}
-      selectedSort={resolvedSearchParams.sort}
-      currentPage={Number(resolvedSearchParams.page) || 1}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(collectionJsonLd) }}
+      />
+      <CategoryTechniciansView
+        category={category}
+        technicians={technicians}
+        availableAreas={availableAreas}
+        selectedArea={resolvedSearchParams.area}
+        searchQuery={resolvedSearchParams.q}
+        selectedSort={resolvedSearchParams.sort}
+        currentPage={Number(resolvedSearchParams.page) || 1}
+      />
+    </>
   );
 }

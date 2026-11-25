@@ -9,6 +9,8 @@ export const APP_DESCRIPTION = "الدليل المباشر للوصول الس�
 export const DEVELOPER_NAME = "Shaban Aly";
 export const DEVELOPER_WEBSITE_URL = "https://www.shabanaly.site";
 
+export const DEFAULT_OG_IMAGE = "/web-app-manifest-512x512.png";
+
 export const ITEMS_PER_PAGE = 20;
 
 // رقم الموبايل المحلي لإدارة المنصة
@@ -43,4 +45,11 @@ export function getAdminContact(): AdminContactInfo {
  */
 export function getTechnicianPortalUrl(): string {
   return process.env.NEXT_PUBLIC_TECHNICIAN_APP_URL || "http://localhost:3002";
+}
+
+/**
+ * الرابط الأساسي للموقع العام (client-app) بدون شرطة مائلة نهائية
+ */
+export function getSiteUrl(): string {
+  return process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") || "http://localhost:3000";
 }

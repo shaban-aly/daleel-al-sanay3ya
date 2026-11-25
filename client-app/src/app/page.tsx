@@ -9,11 +9,26 @@ import {
   HomeTechniciansSection,
   HomeContactSection,
 } from "@/features/home";
-import { APP_DESCRIPTION } from "@/lib/constants";
+import { APP_DESCRIPTION, APP_NAME, DEFAULT_OG_IMAGE } from "@/lib/constants";
+import { buildWebSiteJsonLd, serializeJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title:"دليل الصنايعية - السويس",
+  title: "دليل الصنايعية - السويس",
   description: APP_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "دليل الصنايعية - السويس",
+    description: APP_DESCRIPTION,
+    url: "/",
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 512,
+        height: 512,
+        alt: APP_NAME,
+      },
+    ],
+  },
 };
 
 export default async function HomePage() {
@@ -23,8 +38,14 @@ export default async function HomePage() {
     getHomeFeaturedTechnicians(6),
   ]);
 
+  const webSiteJsonLd = buildWebSiteJsonLd();
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(webSiteJsonLd) }}
+      />
       {/* 1. قسم الهيرو الممتد مع صورة الخلفية المتجاوبة والبحث والإحصائيات */}
       <HomeHero stats={stats} />
 

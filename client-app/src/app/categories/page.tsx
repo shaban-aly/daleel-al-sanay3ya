@@ -1,11 +1,21 @@
 import type { Metadata } from "next";
 import { getCategoriesWithCounts, AllCategoriesGrid } from "@/features/categories";
 import { getHomeStats } from "@/features/home";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
+
+const CATEGORIES_TITLE = "التصنيفات والمهن الحرفية بالسويس";
+const CATEGORIES_DESCRIPTION =
+  "تصفح جميع أقسام وتخصصات الحرفيين والصنايعية المعتمدين والموثوقين في محافظة السويس.";
 
 export const metadata: Metadata = {
-  title: "التصنيفات والمهن الحرفية بالسويس",
-  description:
-    "تصفح جميع أقسام وتخصصات الحرفيين والصنايعية المعتمدين والموثوقين في محافظة السويس.",
+  title: CATEGORIES_TITLE,
+  description: CATEGORIES_DESCRIPTION,
+  alternates: { canonical: "/categories" },
+  openGraph: {
+    title: CATEGORIES_TITLE,
+    description: CATEGORIES_DESCRIPTION,
+    url: "/categories",
+  },
 };
 
 export default async function CategoriesPage() {
@@ -14,5 +24,18 @@ export default async function CategoriesPage() {
     getHomeStats(),
   ]);
 
-  return <AllCategoriesGrid categories={categories} stats={stats} />;
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "الرئيسية", path: "/" },
+    { name: "التصنيفات", path: "/categories" },
+  ]);
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
+      <AllCategoriesGrid categories={categories} stats={stats} />
+    </>
+  );
 }
