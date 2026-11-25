@@ -1,8 +1,8 @@
 # دليل الصنايعية (Daleel Al-Sanay3ya) — Technical Design Document
 
 *   **Author:** Shaban Aly
-*   **Status:** In Review
-*   **Date:** 2026-11-22
+*   **Status:** Draft (v2 Growth, SEO/PWA, Client Auth & Reviews)
+*   **Date:** 2026-11-25
 
 --------------------------------------------------------------------------------
 
@@ -11,8 +11,8 @@
 منصة دليل محلي رقمي تربط العميل بالصنايعي مباشرة عبر الاتصال الهاتفي (`tel:`) أو محادثات واتساب الفورية (`wa.me/`)، بنظام اشتراك شهري مسبق الدفع للصنايعي وتوثيق صارم للهوية الشخصية عبر فحص صورة البطاقة الشخصية (الوجه الأمامي فقط).
 
 تم تصميم النظام بهندسة Monorepo بمستودع Git موحد يضم 3 تطبيقات مستقلة وبنية قاعدة البيانات:
-1. `admin-app` (Port 3001): تطبيق Next.js مستقل للوحة الإدارة (تحكم بالمهن والمناطق، مراجعة وتوثيق البطاقات، وتأكيد الإيصالات والاشتراكات، وإضافة صنايعي إدارياً).
-2. `client-app` (Port 3000): تطبيق Next.js (Mobile-First) موجه للعملاء فقط — تصفح وبحث وتواصل مباشر **بدون أي تسجيل دخول أو Auth أو حسابات مستخدمين نهائياً**، يقرأ حصراً من View `public_technicians`.
+1. `admin-app` (Port 3001): تطبيق Next.js مستقل للوحة الإدارة (تحكم بالمهن والمناطق، مراجعة وتوثيق البطاقات، وتأكيد الإيصالات والاشتراكات، وإضافة صنايعي إدارياً، وصندوق رسائل التواصل، وإدارة المستخدمين المسجلين والإشراف على التقييمات).
+2. `client-app` (Port 3000): تطبيق Next.js (Mobile-First) موجه للعملاء — تصفح وبحث وتواصل مباشر بدون إجبار على التسجيل، مزود بفهرسة `SEO` وتثبيت `PWA`، مع مصادقة اختيارية للعملاء (البريد الإلكتروني أو Google) لإكمال ملفهم الشخصي وإضافة/تعديل تقييمات الصنايعية، بينما تظل قراءة الدليل العام معتمدة على View `public_technicians`.
 3. `technician-app` (Port 3002): تطبيق Next.js (Mobile-First) مستقل لبوابة الصنايعية — تسجيل الدخول (Google/Email)، إكمال البيانات وتصوير البطاقة، ولوحة متابعة وتجديد الاشتراك وتعديل البيانات.
 4. `supabase/`: البنية التحتية لقاعدة البيانات، سياسات الأمان (RLS)، الدوال البرمجية (RPCs)، ومخازن الملفات (Storage Buckets).
 
@@ -21,7 +21,7 @@
 *   **SECURITY DEFINER:** خاصية أمنية في دوال و views قاعدة البيانات تجعلها تُنفّذ بصلاحيات المالك (Schema Owner) بدلاً من المستخدم الحالي، مما يتيح للعميل العام قراءة بيانات الدليل المفلترة دون الحاجة لمنحه صلاحيات وصول مباشرة للجداول الحساسة.
 *   **RPC (Remote Procedure Calls):** دوال مخزنة (Stored Functions) داخل قاعدة البيانات تُستدعى ذرياً لتنفيذ عمليات معقدة (مثل تمديد الاشتراكات واعتماد الإيصالات) بصلاحيات `SECURITY DEFINER`.
 *   **Signed URLs:** روابط مشفرة مؤقتة ومحددة بوقت صلاحية من Supabase Storage لعرض الصور الحساسة من المخازن الخاصة (`id-cards` و `receipts`) للأدمن وصاحب الحساب فقط.
-*   **Security Invariant (Admin App):** يطبق `admin-app` حماية صارمة على مستوى `src/middleware.ts` ومكون الـ Root Layout للتأكد من وجود معرف المستخدم في جدول `admin_users` عبر دالة `is_admin()`؛ وإذا فشل التحقق يتم إنهاء الجلسة فوراً وإعادة التوجيه لصفحة تسجيل الدخول.
+*   **Security Invariant (Admin App):** يطبق `admin-app` حماية صارمة على مستوى `src/proxy.ts` ومكون الـ Root Layout للتأكد من وجود معرف المستخدم في جدول `admin_users` عبر دالة `is_admin()`؛ وإذا فشل التحقق يتم إنهاء الجلسة محلياً (`signOut({ scope: 'local' })`) وإعادة التوجيه لصفحة تسجيل الدخول.
 
 --------------------------------------------------------------------------------
 
@@ -40,25 +40,28 @@
 *   **تسجيل مبسط وتفعيل مجاني أولي (Streamlined Onboarding & Initial Trial):** توفير تسجيل دخول بضغطة زر عبر Google Sign-In أو البريد الإلكتروني، يليه نموذج إكمال بيانات من صفحة واحدة يدعم التقاط صورة وجه البطاقة مباشرة عبر كاميرا الموبايل مع ضغطها في المتصفح. وعند اعتماد البطاقة من الأدمن، يحصل الصنايعي على **فترة تجريبية مجانية أولى لمدة 30 يوماً تلقائياً** لتبسيط البدء دون عوائق دفع فورية.
 *   **لوحة تحكم إدارية متكاملة (`admin-app`):** تمكين الإدارة من إدارة تصنيفات المهن والمناطق، ومراجعة صور البطاقات وإيصالات الدفع عبر روابط مؤقتة مشفرة (Signed URLs)، مع تمديد الاشتراكات تلقائياً عبر دوال قاعدة البيانات المعتمدة (RPCs) ومنع التمديد المزدوج برمجياً.
 *   **معمارية برمجية قياسية (Feature-Based Architecture):** فصل صارم بين مكونات الواجهة الصماء (`src/components/ui/`) ومنطق الأعمال والبيانات (`queries.ts`, `actions.ts`, `storage.ts`) داخل مجلدات الميزات (`src/features/<feature>/`)، مع منع استدعاء عميل Supabase من داخل مكونات العرض.
+*   **تحسين محركات البحث (`SEO`) وتثبيت التطبيق (`PWA`) في `client-app`:** توفير `sitemap.ts`, `robots.txt`, `metadataBase`, روابط `canonical`, وبيانات `Schema.org JSON-LD`؛ وتفعيل `manifest.ts` و `sw.js` مقيد النطاق مع موجه تثبيت خفيف لـ Android و iOS دون تخزين صفحات الصنايعية الديناميكية أو طلبات `POST` في كاش المتصفح.
+*   **دخول العملاء الاختياري، إكمال البيانات، وتقييم الصنايعية (المرحلة النهائية v2):** إتاحة تسجيل دخول العميل بالبريد الإلكتروني وكلمة المرور أو عبر Google، متبوعاً بخطوة إكمال بيانات سريعة (مراجعة/تعديل الاسم + إدخال رقم الهاتف اختيارياً)، ثم تمكينه من تقييم الصنايعية (`1..5` نجوم + تعليق) مع الحفاظ على التصفح والاتصال والمفضلة ونموذج التواصل متاحة للزوار بدون تسجيل.
+*   **إدارة المستخدمين والتقييمات في `admin-app` وتحديث الدستور:** إضافة صفحة مستقلة لإدارة حسابات العملاء (عرض المسجلين، الحظر/فك الحظر، وحذف الحساب) وصفحة/قسم لإدارة التقييمات، وتحديث [AGENTS.md](file:///e:/My-Projects-New/daleel-al-sanay3ya/AGENTS.md) و [SPEC.md](file:///e:/My-Projects-New/daleel-al-sanay3ya/docs/SPEC.md) لإقرار خروج المنظومة من قيود الـ MVP.
 
 --------------------------------------------------------------------------------
 
 ## Non-Goals
 
-*(خارج نطاق النسخة الأولى MVP)*
-*   **حسابات للعملاء:** لا يوجد تسجيل أو تسجيل دخول للعملاء العاديين (Guest-only).
-*   **المحادثات الداخلية (In-App Chat):** التواصل يتم حصرياً عبر قنوات الهاتف والواتساب الرسمية الخارجية.
-*   **التقييمات والتعليقات:** لا يوجد نظام مراجعات، نجوم، أو تعليقات للصنايعية لتفادي النزاعات والحسابات الوهمية في المرحلة الأولى.
-*   **بوابات الدفع الإلكتروني التلقائية:** لا يوجد ربط مع Paymob أو Stripe؛ التحويل يدوي بالكامل وتفعيل الاشتراك يتم إدارياً.
-*   **تعدد المناطق:** لا يُسمح للصنايعي باختيار أكثر من منطقة عمل واحدة في النسخة الأولى.
-*   **رفع ظهر البطاقة:** يقتصر التوثيق على صورة وجه البطاقة الشخصية فقط.
+*(خارج نطاق المرحلة الحالية v2)*
+*   **إجبار الزوار على التسجيل للتصفح:** يظل تصفح المهن والبحث والاتصال والواتساب والمفضلة ونموذج «تواصل معنا» متاحاً بدون حساب.
+*   **المحادثات الداخلية (In-App Chat):** التواصل مع الصنايعية يتم حصرياً عبر قنوات الهاتف والواتساب الخارجية.
+*   **رفع صور داخل التقييمات أو ردود متسلسلة:** يقتصر التقييم على النجوم (`1–5`) والتعليق النصي.
+*   **تخزين بيانات الصنايعية للعمل دون إنترنت (Full Offline Sync):** لا يخزن الـ Service Worker بيانات الصنايعية لتفادي عرض حسابات موقوفة أو منتهية الاشتراك.
+*   **بوابات الدفع الإلكتروني التلقائية:** التحويل يدوي بالكامل وتفعيل الاشتراك يتم إدارياً.
+*   **تعدد المناطق ورفع ظهر البطاقة:** يقتصر الصنايعي على منطقة عمل واحدة ووجه البطاقة الشخصية فقط.
 
 --------------------------------------------------------------------------------
 
 ## Open Questions & Architectural Decisions Log
 
-لا توجد نقاط معمارية عالقة حالياً؛ تم حسم جميع القرارات وتوثيقها كقواعد غير قابلة للتفاوض:
-*   **Decision 1 (التوجيه بعد الدخول):** استخدام Middleware خفيف لتحديث الجلسات وحماية المسارات الخاصة (`/dashboard` و `/onboarding`)، مع فحص وجود سجل الصنايعي وتوجيهه داخل Server Components ومسار OAuth Callback (`/auth/callback/route.ts`).
+القرارات المعمارية المعتمدة من المرحلة الأولى (MVP):
+*   **Decision 1 (التوجيه بعد الدخول في بوابة الصنايعية):** استخدام `src/proxy.ts` لتحديث الجلسات وحماية المسارات الخاصة (`/dashboard` و `/onboarding`)، مع فحص وجود سجل الصنايعي وتوجيهه داخل Server Components ومسار OAuth Callback (`/auth/callback/route.ts`).
 *   **Decision 2 (منع تكرار طلبات الاشتراك المعلقة):** حماية مزدوجة عبر `UNIQUE INDEX` جزئي في قاعدة البيانات (`idx_one_pending_per_technician`) وتعطيل نموذج الرفع في الواجهة مع رسالة توضيحية للصنايعي.
 *   **Decision 3 (رقم واتساب الإدارة):** اعتماده عبر متغير البيئة العام `NEXT_PUBLIC_ADMIN_WHATSAPP` بصيغة دولية بدون علامة `+` (مثل `2010xxxxxxxx`).
 *   **Decision 4 (تخزين صور البروفايل):** تخزين المسار النسبي (`{user_id}/avatar.jpg`) وبناء الرابط العام في طبقة مساعدة مركزية `src/lib/storage.ts` عبر `buildAvatarUrl()`.
@@ -68,6 +71,11 @@
     3. تمرير الملفات المضغوطة عبر Server Actions في `actions.ts` التي تستدعي `src/lib/storage.ts`.
     4. ضبط `experimental: { serverActions: { bodySizeLimit: '6mb' } }` في `next.config.ts` في كلا المشروعين لتجنب أخطاء HTTP 413.
 *   **Decision 6 (تطهير والتحقق من أرقام الهواتف):** اعتماد دالة مركزية عند الإدخال تحول الأرقام المشرقية (`٠-٩`) إلى لاتينية (`0-9`)، وتزيل المسافات والصفر البادئ أو كود الدولة، وتتحقق بـ Regex من الرقم المصري (`^1[0125][0-9]{8}$`)، مع تخزين الرقم بصيغة `01xxxxxxxxx` وبناء روابط واتساب دائماً بصيغة `https://wa.me/201xxxxxxxxx`.
+
+الأسئلة المفتوحة للمرحلة النهائية v2 *(تُحسم في مرحلة الخطة التقنية)*:
+*   **Open Question 1 (عزل مصادقة العميل في `client-app`):** كيفية استضافة جلسة العميل (Email/Google) وإكمال ملفه وتقييماته دون إدخال `cookies()` على مسارات الدليل العام المخبأة بالـ ISR.
+*   **Open Question 2 (سياسة نشر التقييمات):** هل يظهر تقييم العميل فوراً (`published`) مع صلاحية الإخفاء/الحذف من الأدمن، أم ينتظر موافقة الأدمن أولاً؟
+*   **Open Question 3 (آلية حظر/حذف العميل في `admin-app`):** نطاق تأثير الحظر (`is_banned` في `client_profiles` لمنع التقييمات وتعديل الملف، أو تعطيل حساب `auth.users` عبر Admin API) وكيفية التعامل مع تقييماته السابقة عند الحظر أو الحذف.
 
 --------------------------------------------------------------------------------
 
@@ -108,14 +116,42 @@
     *Cons:* تأخير الشبكة مع كل ضغطة حرف وضعف تجربة البحث اللحظي عند تباين الحروف العربية (`أ/إ/آ` و `ة/ه`).  
 *   **Option B (Selected):** نموذج هجين يجمع بين: (1) نافذة بحث سريعة (`SearchModal`) تُغذّى عبر `/api/search-data` المغلف بـ `cachedQuery` مع تطبيع الحروف العربية محلياً في `search-engine.ts`، و (2) صفحة بحث شامل (`/search`) تُنفّذ استعلامات خادم مفلترة (`searchPublicTechnicians`) بـ `limit = 100` وترقيم عميل `<Pagination PAGE_SIZE={12}>`.
 
+### 5. Client Auth Isolation in `client-app`: Client Islands + Isolated Cookies vs. Global Proxy vs. Bearer API
+*   **Option A (Rejected):** تفعيل `src/proxy.ts` شاملة أو قراءة الجلسة في `layout.tsx` وصفحات الدليل.  
+    *Pros:* توفر حالة المستخدم في كل مكونات الخادم مباشرة.  
+    *Cons:* استدعاء `cookies()` في التخطيط العام يبطل التوليد الساكن وكاش ISR على جميع مسارات الزوار.  
+*   **Option B (Rejected):** مصادقة المتصفح فقط عبر `localStorage` مع مسارات API تستقبل `Bearer Token`.  
+    *Pros:* انعدام تام للكوكيز على الخادم.  
+    *Cons:* يعقد تدفق PKCE OAuth لـ Google Sign-In ويلغي الاستفادة من Server Actions الآمنة.  
+*   **Option C (Selected):** عزل الكوكيز باسم خاص (`sb-client-auth`) مع استبقاء `layout.tsx` ومسارات الدليل العام خالية تماماً من `cookies()`، واستخدام Client Islands لحالة الحساب وإرسال التقييمات عبر Server Actions ومسارات مخصصة (`/auth/*`, `/complete-profile`, `/account`).
+
+### 6. Rating Aggregation & Cache Handling: Surgical Tag Revalidation vs. Profile-Only Compute vs. Pre-Moderation
+*   **Option A (Rejected):** حساب التقييمات داخل `/technicians/[id]` فقط بدون تخزينها في `public_technicians`.  
+    *Pros:* عدم تعديل جدول `technicians` أو إبطال كاش قوائم الدليل.  
+    *Cons:* لا تظهر النجوم في كروت الصفحة الرئيسية والبحث والتصنيفات ولا يمكن الفرز بالأعلى تقييماً.  
+*   **Option B (Rejected):** تعليق التقييمات بحالة `pending` حتى موافقة الأدمن.  
+    *Pros:* رقابة مسبقة قبل أي نشر.  
+    *Cons:* تأخير التغذية الراجعة وعبء إداري مستمر على كل تقييم.  
+*   **Option C (Selected):** النشر الفوري (`published`) مع مزامنة `avg_rating` و `reviews_count` في `technicians` و `public_technicians` عبر Trigger محمي، وتطبيق **إبطال الكاش الجراحي**: فصل وسوم الإحصائيات والبحث السريع (`taxonomy:categories`, `taxonomy:areas`) عن وسوم الكروت، ثم إبطال `technician:<id>` بـ `{ expire: 0 }` (فوري) وتحديث `category:<slug>` و `home:featured` بـ `"max"` (SWR خلفي) دون المساس بباقي المهن الـ 21.
+
+### 7. Admin Client Control: `client_profiles` Soft-Ban & Soft-Purge vs. `auth.admin.deleteUser` (`SERVICE_ROLE_KEY`)
+*   **Option A (Rejected):** استدعاء `auth.admin.deleteUser` بمفتاح `SUPABASE_SERVICE_ROLE_KEY` في `admin-app`.  
+    *Pros:* حذف فعلي من `auth.users`.  
+    *Cons:* يضطر لإدخال `SUPABASE_SERVICE_ROLE_KEY` في `admin-app`، ويعرض بيانات الصنايعية (`ON DELETE CASCADE`) والإدارة للخطر عند تشابه حساب `auth.users`.  
+*   **Option B (Selected):** الحظر وتطهير البيانات (`is_banned = true` / `is_deleted = true`, مسح الهاتف، تعمية الاسم، وحذف التقييمات) على مستوى `client_profiles` و `technician_reviews` عبر سياسات `is_admin()` العادية، مع منع دخول المحذوف أو تقييم المحظور تماماً.
+
 --------------------------------------------------------------------------------
 
 ## Risks & Mitigations
 
 | المخاطرة وحالة الفشل | مستوى الخطورة | استراتيجية المعالجة والتفادي (Mitigation) |
 |---|---|---|
-| **تجاوز حجم صور الكاميرا لحد 5MB:** كاميرات الهواتف الحديثة تنتج صوراً بين 6MB إلى 15MB، مما يسبب رفض الرفع بـ HTTP 413. | عالي | ضغط الصورة في المتصفح عبر HTML Canvas (أقصى بُعد 1600px، جودة 75%) قبل الإرسال لتصبح أقل من 1.5MB، ورفع حد الـ Server Actions إلى 6MB في `next.config.ts`. |
+| **تجاوز حجم صور الكاميرا لحد 5MB:** كاميرات الهواتف الحديثة تنتج صوراً بين 6MB إلى 15MB، مما يسبب رفض الرفع بـ HTTP 413. | عالي | ضغط الصورة في المتصفح عبر HTML Canvas (أقصى بُعد 1600px، جودة 75%) قبل الإرسال لتصبح أقل من `400KB`، ورفع حد الـ Server Actions إلى 6MB في `next.config.ts`. |
 | **استعلامات الدليل غير المحدودة (DoS/Memory Bloat):** جلب كامل جدول الصنايعية يستهلك ذاكرة الموبايل ويجهد قاعدة البيانات. | عالي | تقييد الاستعلامات بأسقف محددة (`limit = 6` للرئيسية، `limit = 100` للتصنيفات والبحث والمفضلة) مع ترقيم واجهة `<Pagination PAGE_SIZE={12}>` وترتيب حتمي تنازلي (`ORDER BY created_at DESC, id DESC`). |
+| **تصادم الكوكيز على `localhost` و `signOut` الشامل:** تسجيل خروج غير الأدمن في `admin-app` يبطل جلسة العميل/الصنايعي. | عالي | تخصيص اسم كوكي مستقل لكل تطبيق (`sb-client-auth`, `sb-admin-auth`, `sb-tech-auth`) وتمرير `{ scope: 'local' }` لـ `signOut()`. |
+| **التقييم الذاتي وتجاوز الحظر عبر REST:** قيام صنايعي بتقييم نفسه أو قيام محظور بفك حظره بـ `PATCH` مباشر. | عالي | قيد RLS يمنع `t.user_id = auth.uid()` على `technician_reviews`، و `BEFORE UPDATE` Triggers تمنع غير الأدمن من تغيير `is_banned`, `is_deleted`, أو `status`. |
+| **تسميم `sw.js` لكاش Next.js App Router أو تعطيل `POST`:** تخزين صفحات فنيين منتهي اشتراكهم أو اعتراض Server Actions. | عالي | ترويسة `Cache-Control: no-cache` على `/sw.js`، وتمرير مباشر (Network-Only) لكل طلبات `POST`, `/api/*`, `/auth/*`, `*.supabase.co`, و RSC. |
+| **تجاوز `sitemap.ts` حد `2MB` في `unstable_cache`:** فشل توليد خريطة الموقع عند توسع الدليل. | متوسط | استدعاء `createPublicClient()` مباشرة داخل `sitemap.ts` مع `export const revalidate = 86400` وحد `.limit(5000)` بدون `cachedQuery`. |
 | **بقاء بيانات منتهيي الاشتراك بالكاش (24h Expiry Lag) وسقف الكاش 2MB:** انتهاء الاشتراك بالوقت (`subscription_ends_at > now()`) لا يطلق حدث كتابة لإبطال الكاش تلقائياً، كما أن مدخلات `unstable_cache` محدودة بـ 2MB. | متوسط | ضبط مهلة أمان `revalidate: 86400` مع إبطال فوري لأي إجراء إداري عبر `/api/revalidate`، وتقييد الأعمدة المختارة في `getSearchModalData` (إسقاط مصغر) لضمان بقاء الحمولة دون حد 2MB. |
 | **تراكم الملفات المعلقة (Storage Orphans):** نجاح رفع الصورة إلى التخزين وفشل إضافة السجل في قاعدة البيانات لسبب طارئ. | متوسط | معالجة العمليات داخل try/catch في Server Actions لحذف الملف في حال فشل إدراج السجل في قاعدة البيانات، مع دعم التدقيق الدوري. |
 | **التمديد المزدوج للاشتراك (Double Extension Concurrency):** قيام الأدمن بتمديد يدوي لصنايعي بينما يوجد له طلب إيصال معلق. | متوسط | فحص برمجي صارم داخل Server Action في `admin-app` قبل تشغيل RPC يرفض التمديد اليدوي مع إظهار شارة تحذيرية في الواجهة لتوجيه الأدمن لاعتماد الإيصال المعلق مباشرة. |
@@ -193,6 +229,27 @@
     2. تنعكس التعديلات فوراً على قوائم الفلاتر في الدليل العام ونماذج التسجيل في `client-app`.
     3. المهن أو المناطق المعطلة (`is_active = false`) تُحجب تلقائياً من قوائم الاختيار، ويحجب الـ View `public_technicians` تلقائياً أي صنايعي ينتمي لمهنة أو منطقة معطلة.
 
+### CUJ 6: اكتشاف الدليل وتثبيت التطبيق (v2 SEO & PWA)
+*   **Given**: زائر يبحث في محركات البحث أو يتصفح `client-app` من متصفح الهاتف خارج وضع `standalone`.
+*   **When**: يزحف محرك البحث إلى `/sitemap.xml` و `/robots.txt`، أو يتفاعل الزائر مع موجه تثبيت PWA في الهاتف.
+*   **Then**:
+    1. توفر صفحات `/`, `/categories/[slug]`, و `/technicians/[id]` روابط `canonical` و `OpenGraph` و `JSON-LD` صالحة للفهرسة.
+    2. يعرض موجه التثبيت خيار التثبيت لـ Android (`beforeinstallprompt`) أو خطوات iOS Safari، ويعمل `sw.js` دون اعتراض طلبات `POST` أو تخزين صفحات الفنيين في كاش المتصفح.
+
+### CUJ 7: تسجيل دخول العميل وإكمال بياناته وتقييم الصنايعي (v2 Client Auth, Profile & Reviews)
+*   **Given**: عميل في `client-app` يريد تقييم صنايعي في `/technicians/[id]` أو إدارة حسابه.
+*   **When**: يسجل الدخول عبر البريد الإلكتروني وكلمة المرور أو عبر Google، ثم يُعرض له نموذج إكمال البيانات لمراجعة/تعديل اسمه وإدخال رقم هاتفه اختيارياً، وبعد الحفظ يختار التقييم (`1–5` نجوم) والتعليق.
+*   **Then**:
+    1. تُحفظ بيانات العميل في `client_profiles` مع الاحتفاظ بحالة إكمال الملف حتى لا يتكرر الإزعاج لاحقاً، مع إتاحة تعديل الاسم والهاتف من صفحة ملفه الشخصي.
+    2. إذا لم يكن الحساب محظوراً، يُحفظ التقييم في `technician_reviews` (سجل واحد لكل عميل لكل صنايعي مع إمكانية التعديل)، ويُحدث عرض البروفايل ووسم `technician:<id>`.
+
+### CUJ 8: إدارة المستخدمين والإشراف على التقييمات (v2 Admin Users & Reviews Control)
+*   **Given**: أدمن مسجل الدخول في `admin-app`.
+*   **When**: يفتح صفحة «المستخدمين» أو «التقييمات» في لوحة الإدارة.
+*   **Then**:
+    1. تعرض صفحة المستخدمين قائمة العملاء المسجلين (الاسم، البريد، رقم الهاتف اختياري، مزود الدخول، عدد التقييمات، الحالة)، مع إجراءات حظر/فك حظر المستخدم أو حذفه نهائياً.
+    2. عند الحظر أو الحذف أو إخفاء تقييم مخالف، يُمنع المستخدم المحظور من إضافة/تعديل التقييمات وتنعكس التغييرات في `client-app` عبر إبطال وسوم الكاش المعنية.
+
 --------------------------------------------------------------------------------
 
 
@@ -204,39 +261,42 @@
 ```mermaid
 graph TD
     subgraph Clients["المستخدمون"]
-        Guest["العميل الزائر (موبايل / ديسكتوب)"]
+        Guest["العميل الزائر أو المسجل (موبايل / ديسكتوب)"]
         Tech["الصنايعي (موبايل)"]
         Admin["الأدمن (لوحة التحكم)"]
     end
 
     subgraph ClientApp["client-app (Next.js - Port 3000)"]
-        PublicDir["الدليل العام: /, /categories, /technicians/[id], /search, /favorites<br/>(Thin Pages + home, categories, technicians, search, favorites, about, legal)"]
-        NoAuth["خالٍ تماماً من Auth أو جلسات المستخدمين<br/>(Stateless Public Client + cachedQuery ISR)"]
+        PublicDir["الدليل العام و SEO/PWA:<br/>/, /categories, /technicians/[id], /search, /favorites<br/>sitemap.ts, robots.ts, manifest.ts, sw.js"]
+        PublicCache["قراءة الدليل العام: Stateless Public Client + cachedQuery ISR<br/>(بدون cookies في صفحات التصفح)"]
+        ClientAuthIsland["جزيرة دخول العملاء والملف والتقييمات:<br/>/login, /auth/callback, /auth/confirm, /complete-profile, /account<br/>(Google + Email, Cookie: sb-client-auth)"]
     end
 
     subgraph TechApp["technician-app (Next.js - Port 3002)"]
-        TechAuth["المصادقة: /login & /auth/callback<br/>(Google + Email)"]
-        TechOnboard["التسجيل ورفع البطاقة: /onboarding<br/>(Image Compression & Uploader)"]
+        TechAuth["المصادقة: /login & /auth/callback<br/>(Google + Email, Cookie: sb-tech-auth)"]
+        TechOnboard["التسجيل ورفع البطاقة: /onboarding<br/>(Image Compression < 400KB & Uploader)"]
         TechDash["لوحة التحكم: /dashboard<br/>(StatusCard + RenewalSection + EditProfile)"]
         TechProxy["src/proxy.ts<br/>(Session Refresh & Route Guards)"]
     end
 
     subgraph AdminApp["admin-app (Next.js - Port 3001)"]
-        AdminAuth["دخول الأدمن: /login"]
-        AdminPages["الإدارة: /overview, /technicians,<br/>/subscriptions, /taxonomy"]
-        AdminProxy["src/proxy.ts<br/>(Session & is_admin Check)"]
+        AdminAuth["دخول الأدمن: /login (Cookie: sb-admin-auth)"]
+        AdminPages["الإدارة: /, /technicians, /subscriptions,<br/>/taxonomy, /messages, /reviews, /users"]
+        AdminProxy["src/proxy.ts<br/>(Session, scope:local SignOut & is_admin Check)"]
     end
 
     subgraph SupabasePlatform["Supabase Platform (DB & Storage)"]
-        PublicView[("View: public_technicians<br/>(SECURITY DEFINER)")]
-        Tables[("PostgreSQL Tables:<br/>technicians, categories, areas,<br/>subscription_requests, admin_users")]
-        RPCs["RPC Functions:<br/>approve_technician<br/>extend_technician_subscription<br/>approve_subscription_request<br/>reject_subscription_request<br/>admin_create_technician"]
+        PublicView[("Views (SECURITY DEFINER):<br/>public_technicians (avg_rating, reviews_count)<br/>public_technician_reviews")]
+        Tables[("PostgreSQL Tables:<br/>technicians, categories, areas,<br/>subscription_requests, admin_users,<br/>contact_messages, client_profiles, technician_reviews")]
+        RPCs["RPC Functions & Triggers:<br/>approve_technician, extend_technician_subscription,<br/>approve_subscription_request, reject_subscription_request,<br/>admin_create_technician, sync_technician_rating_stats"]
         Buckets["Storage Buckets:<br/>avatars (Public)<br/>id-cards (Private)<br/>receipts (Private)"]
     end
 
-    Guest -->|تصفح وفلترة بدون حساب| PublicDir
-    PublicDir -->|قراءة فقط بدون Auth| PublicView
-    PublicView -->|عزل مسار البطاقات وتصفية النشطين| Tables
+    Guest -->|تصفح وبحث واتصال بدون حساب| PublicDir
+    PublicDir -->|قراءة فقط بدون كوكيز| PublicCache
+    PublicCache --> PublicView
+    Guest -->|دخول اختياري بالبريد أو جوجل للتقييم| ClientAuthIsland
+    ClientAuthIsland -->|إكمال الملف والتقييم وإبطال الكاش الحبيبي| Tables
 
     Tech -->|دخول بجوجل / بريد| TechAuth
     TechAuth -->|تسجيل ورفع البطاقة| TechOnboard
@@ -247,8 +307,9 @@ graph TD
     Admin -->|دخول بالبريد| AdminAuth
     AdminAuth -->|فحص جدول admin_users| Tables
     AdminPages -->|Server Actions & RPCs| RPCs
+    AdminPages -->|إدارة الرسائل والمستخدمين والتقييمات| Tables
     AdminPages -->|معاينة بـ Signed URLs| Buckets
-    RPCs -->|تعديل ذري للاشتراك والتوثيق| Tables
+    RPCs -->|تعديل ذري وتحديث الإحصائيات| Tables
 ```
 
 ---
@@ -258,8 +319,8 @@ graph TD
 
 #### قواعد الفصل الإلزامية:
 1. **ممنوع استيراد عميل Supabase داخل مكونات الواجهة (`components/`):** تستقبل المكونات بياناتها كـ `props` وتنفذ العمليات باستدعاء دوال خادمة (`Server Actions`) فقط.
-2. **`queries.ts` (Server-side Reads Only):** يستورد `createServerClient` في `admin-app` و `technician-app`، بينما يستورد حصراً `createPublicClient` مع تغليف `cachedQuery` في `client-app` بدون كوكيز أو هيدرز.
-3. **`actions.ts` (Server Actions Writes):** يحتوي على `"use server"` لمعالجة إرسال النماذج، التحقق من المدخلات، استدعاء الـ RPCs، وتحديث مسارات الكاش عبر `revalidatePath` أو إبطال وسوم `client-app` عبر `revalidateClientTags`. (استثناء موثق: `favorites/actions.ts` في `client-app` يعمل كـ proxy قراءة مؤقت مقيد بـ 100 معرف لجلب مفضلة `localStorage`).
+2. **`queries.ts` (Server-side Reads Only):** يستورد `createServerClient` في `admin-app` و `technician-app` (وكذلك استعلامات الحساب الخاص للعميل في `/account` و `/complete-profile` فقط)، بينما يستورد حصراً `createPublicClient` مع تغليف `cachedQuery` في كافة قراءات الدليل العام في `client-app` بدون كوكيز أو هيدرز.
+3. **`actions.ts` (Server Actions Writes):** يحتوي على `"use server"` لمعالجة إرسال النماذج، التحقق من المدخلات، استدعاء الـ RPCs، وتحديث مسارات الكاش عبر `revalidatePath` أو إبطال وسوم `client-app` عبر `revalidateTag` / `revalidateClientTags`. (في `client-app`: `favorites/actions.ts` لترطيب مفضلة `localStorage`، `home/actions.ts` لإرسال رسائل التواصل، و `client-auth/actions.ts` و `reviews/actions.ts` لجلسة العميل والتقييمات).
 4. **`src/lib/storage.ts`:** المصدر الحصري لعمليات التخزين: بناء الروابط العامة للصور الشخصية (`buildAvatarUrl`)، وتوليد الروابط المؤقتة المشفرة (`getSignedUrl`) للبطاقات والإيصالات.
 5. **صفحات التطبيق (`src/app/**/page.tsx`):** صفحات رقيقة جداً (Thin Pages) تجلب البيانات عبر استدعاء دوال `queries.ts` وتمررها للمكون الرئيسي للميزة مباشرة دون كتابة كود JSX ممتد.
 6. **المكونات الصماء (`src/components/ui/`):** مكونات واجهة بحتة قابلة لإعادة الاستخدام (Button, Input, Badge, Modal, Toast) خالية تماماً من منطق الأعمال وقواعد البيانات.
@@ -267,7 +328,7 @@ graph TD
 #### مجلدات الميزات وهيكلية الملفات:
 ```text
 admin-app/src/
-├── proxy.ts                       # التحقق من الجلسة والصلاحية عبر is_admin()
+├── proxy.ts                       # التحقق من الجلسة والصلاحية عبر is_admin() مع signOut({ scope: "local" }) وكوكي sb-admin-auth
 ├── app/
 │   ├── layout.tsx                 # lang="ar" dir="rtl" + خط Cairo + globals.css
 │   ├── login/page.tsx             # صفحة دخول الأدمن (Thin Page)
@@ -276,57 +337,77 @@ admin-app/src/
 │       ├── page.tsx               # لوحة الإحصائيات العامة (Overview)
 │       ├── technicians/page.tsx   # قائمة التوثيق وفحص البطاقات
 │       ├── subscriptions/page.tsx # طلبات الإيصالات وتمديد الاشتراكات
-│       └── taxonomy/page.tsx      # تصنيفات المهن والمناطق
+│       ├── taxonomy/page.tsx      # تصنيفات المهن والمناطق
+│       ├── messages/page.tsx      # صندوق رسائل التواصل الواردة من الزوار
+│       ├── reviews/page.tsx       # [v2] مراجعة وإخفاء/حذف تقييمات الصنايعية
+│       └── users/page.tsx         # [v2] إدارة حسابات العملاء (عرض، حظر/فك حظر، تطهير/حذف)
 ├── features/
 │   ├── auth/                      # actions.ts, queries.ts, components/LoginForm.tsx
-│   ├── overview/                  # queries.ts, components/OverviewCards.tsx
-│   ├── taxonomy/                  # queries.ts, actions.ts, components/TaxonomyManager.tsx
-│   ├── technicians/               # queries.ts, actions.ts, components/TechniciansList.tsx, components/VerificationModal.tsx
-│   └── subscriptions/             # queries.ts, actions.ts, components/SubscriptionsList.tsx, components/ReceiptModal.tsx
+│   ├── overview/                  # queries.ts, types.ts, components/OverviewCards.tsx
+│   ├── taxonomy/                  # queries.ts, actions.ts, components/
+│   ├── technicians/               # queries.ts, actions.ts, components/
+│   ├── subscriptions/             # queries.ts, actions.ts, components/
+│   ├── messages/                  # queries.ts, actions.ts, types.ts, components/ (MessagesManager, MessagesTable, MessageDetailsModal)
+│   ├── reviews/                   # [v2] queries.ts, actions.ts, types.ts, components/ (ReviewsManager, ReviewsTable, ReviewModerationModal)
+│   └── users/                     # [v2] queries.ts, actions.ts, types.ts, components/ (UsersManager, UsersTable, UserDetailsModal)
 ├── components/
-│   ├── ui/                        # Button, Input, Badge, Modal, Toast
+│   ├── ui/                        # Button, Input, Textarea, Badge, Modal, Dialog, Select, Tabs, Pagination, Skeleton
 │   └── layout/                    # Sidebar.tsx, ThemeToggle.tsx
 └── lib/
-    ├── supabase/                  # client.ts (Browser), server.ts (Server Component/Action)
+    ├── supabase/                  # client.ts, server.ts (كوكي معزول sb-admin-auth؛ بدون SERVICE_ROLE_KEY)
+    ├── revalidate-client.ts       # revalidateClientTags (Non-blocking 3s timeout)
     ├── storage.ts                 # getSignedUrl()
-    └── utils.ts                   # دوال المساعدة وتنسيق التواريخ
+    └── utils.ts                   # cn(), formatTelUrl(), formatEgyptianWhatsAppUrl()
 
-client-app/src/
-├── app/
-│   ├── layout.tsx                 # lang="ar" dir="rtl" + خط Cairo + globals.css + Header + Footer + MobileBottomNav + SearchModal + FavoritesSync
-│   ├── page.tsx                   # الصفحة الرئيسية (Hero + Categories + Featured Technicians؛ قراءة عبر cachedQuery)
-│   ├── search/page.tsx            # صفحة البحث الشامل التفاعلية (force-dynamic + searchPublicTechnicians المخبأة + Suspense)
-│   ├── categories/page.tsx        # شبكة جميع المهن والتصنيفات مع أعداد الفنيين
-│   ├── categories/[slug]/page.tsx # صفحة مهنة محددة (قراءة ديناميكية عبر searchParams + جلب الفلاتر والفنيين بـ cachedQuery)
-│   ├── technicians/[id]/page.tsx  # بروفايل الصنايعي الكامل مع StickyProfileBar (إخفاء MobileBottomNav و FloatingWhatsAppButton)
-│   ├── favorites/page.tsx         # صفحة المفضلة المحفوظة محلياً للعميل الزائر
-│   ├── (legal)/                   # صفحات التعريف والشروط والخصوصية مع Schema.org
-│   │   ├── about/page.tsx
-│   │   ├── terms/page.tsx
-│   │   └── privacy/page.tsx
-│   ├── api/                       # نقاط الاستقبال البرمجية العامة
-│   │   ├── revalidate/route.ts    # Webhook إبطال وسوم الكاش (POST، Fail-Closed، timingSafeEqual، سقف 30 وسماً)
-│   │   └── search-data/route.ts   # تغذية بيانات SearchModal (force-dynamic يستدعي getSearchModalData المغلف بـ cachedQuery)
-│   ├── not-found.tsx              # صفحة الخطأ 404 العامة بأسلوب محلي جذاب
-│   └── loading.tsx                # شاشة التحميل العامة باستخدام SiteLoading
-├── features/                      # (توسعة الدليل العام: home, categories, technicians, search, favorites, about, legal)
-│   ├── home/                      # queries.ts, types.ts, index.ts, components/ (HomeHero, HomeCategoriesSidebar, HomeCategoriesSection, HomeTechniciansSection, HomeContactSection)
-│   ├── categories/                # queries.ts, types.ts, utils.ts, index.ts, components/ (CategoryCard, AllCategoriesGrid, CategoryHeader, CategoryTechniciansView, CategoryFiltersModal)
-│   ├── technicians/               # queries.ts, types.ts, index.ts, components/ (TechnicianCard, TechnicianProfileView, StickyProfileBar, CompactRelatedTechnicians, TechnicianSidebar, TechnicianHeroImage, ImageViewer, ShareButtons, TechnicianContactCard, CopyPhoneButton)
-│   ├── search/                    # queries.ts, types.ts, utils.ts, index.ts, lib/search-engine.ts, hooks/ (useSearchModal, useSearch, useSearchData, useRecentSearches), components/ (HeaderSearchButton, SearchHeader, SearchFilters, SearchResults, SearchModal, SearchSidebar, SearchResultRow, SearchResultsList, SearchEmptyState, SearchRecentSection)
-│   ├── favorites/                 # queries.ts, types.ts, actions.ts, index.ts, lib/storage.ts, hooks/useFavorites.ts, components/ (FavoriteButton, FavoritesView, FavoritesHeader, FavoritesGrid, FavoritesEmptyState, FavoritesSync, HeaderFavoriteLink)
-│   ├── about/                     # index.ts, components/ (AboutHero, AboutStory, AboutFeatures, AboutValues, AboutSuezPride, AboutCta)
-│   └── legal/                     # data.ts, index.ts, components/ (LegalPage)
-├── components/
-│   ├── ui/                        # Button, Badge, Card, Skeleton, Input, Select, Avatar, Separator, BottomSheet, WhatsAppIcon, SiteLoading, Pagination, index.ts (Radix + Semantic Tokens)
-│   └── layout/                    # Header.tsx, Footer.tsx, MobileBottomNav.tsx, FloatingWhatsAppButton.tsx, ScrollToTopButton.tsx, ThemeToggle.tsx, index.ts
-└── lib/
-    ├── supabase/                  # public.ts (createPublicClient و publicClient بـ ANON_KEY فقط؛ حظر SERVICE_ROLE_KEY والكوكيز)
-    ├── cache/                     # tags.ts (CACHE_TAGS), cached-query.ts (مغلف unstable_cache بـ 86400s), index.ts
-    ├── storage.ts                 # buildAvatarUrl() لصور البروفايل العامة
-    ├── constants.ts               # APP_NAME, ITEMS_PER_PAGE = 20, getAdminContact(), getTechnicianPortalUrl()
-    ├── utils.ts                   # cn(), formatTelUrl(), formatEgyptianWhatsAppUrl(), formatPhoneNumber(), getCategoryColorVar(), formatArabicDate()
-    └── hooks/                     # useBodyScrollLock.ts, useCopyToClipboard.ts, useFocusTrap.ts, useLocalStorageStore.ts
+client-app/
+├── public/
+│   ├── sw.js                      # [v2] Service Worker مقيد النطاق للأصول الثابتة وصفحة /offline فقط
+│   └── og-image.png               # [v2] صورة OpenGraph ثابتة احتياطية (1200x630)
+└── src/
+    ├── app/
+    │   ├── layout.tsx             # lang="ar" dir="rtl" + Cairo + metadataBase + viewport themeColor + Header + Footer + MobileBottomNav + InstallPromptBanner
+    │   ├── manifest.ts            # [v2] تعريف PWA Web App Manifest
+    │   ├── sitemap.ts             # [v2] خريطة موقع XML ديناميكية (revalidate = 86400, createPublicClient)
+    │   ├── robots.ts              # [v2] قواعد الزحف ومنع فهرسة /api, /search, /favorites, /login, /account
+    │   ├── offline/page.tsx       # [v2] صفحة بديلة خفيفة عند انقطاع الإنترنت
+    │   ├── page.tsx               # الصفحة الرئيسية (Stateless ISR عبر cachedQuery)
+    │   ├── search/page.tsx        # صفحة البحث الشامل (force-dynamic + searchPublicTechnicians المخبأة + Suspense)
+    │   ├── categories/page.tsx    # شبكة المهن (canonical + JSON-LD)
+    │   ├── categories/[slug]/page.tsx # صفحة مهنة (canonical + JSON-LD + searchParams)
+    │   ├── technicians/[id]/page.tsx  # بروفايل الصنايعي (canonical + JSON-LD + تقييمات منشورة + جزيرة Client Reviews)
+    │   ├── favorites/page.tsx     # المفضلة المحلية (robots: noindex)
+    │   ├── login/page.tsx         # [v2] صفحة دخول/تسجيل العميل (البريد وكلمة المرور + Google Sign-In)
+    │   ├── forgot-password/page.tsx # [v2] طلب استعادة كلمة المرور للعميل
+    │   ├── reset-password/page.tsx  # [v2] تعيين كلمة المرور الجديدة
+    │   ├── complete-profile/page.tsx # [v2] إكمال/تأكيد بيانات العميل بعد الدخول (تعديل الاسم + هاتف اختياري)
+    │   ├── account/page.tsx       # [v2] إدارة ملف العميل الشخصي وتعديل الاسم والهاتف (force-dynamic)
+    │   ├── auth/
+    │   │   ├── callback/route.ts  # [v2] تبادل OAuth Code وتوجيه لـ /complete-profile أو next
+    │   │   └── confirm/route.ts   # [v2] تأكيد رابط البريد الإلكتروني (verifyOtp)
+    │   ├── (legal)/               # about, terms, privacy
+    │   ├── api/                   # revalidate/route.ts, search-data/route.ts
+    │   ├── not-found.tsx
+    │   └── loading.tsx
+    ├── features/                  # home, categories, technicians, search, favorites, about, legal, client-auth, reviews
+    │   ├── home/                  # queries.ts, actions.ts (submitContactMessageAction), validation.ts, types.ts, components/ (..., ContactForm)
+    │   ├── categories/            # queries.ts, types.ts, utils.ts, components/
+    │   ├── technicians/           # queries.ts, types.ts (مع avg_rating و reviews_count), components/
+    │   ├── search/                # queries.ts, types.ts, utils.ts, lib/search-engine.ts, hooks/, components/
+    │   ├── favorites/             # queries.ts, types.ts, actions.ts, lib/storage.ts, hooks/, components/
+    │   ├── about/ & legal/        # مكونات الصفحات التعريفية والقانونية
+    │   ├── client-auth/           # [v2] types.ts, queries.ts (حساب العميل في /account فقط), actions.ts (login/signup/reset/completeProfile/updateProfile), hooks/useClientSession.ts, components/ (ClientAuthForm, CompleteProfileForm, AccountProfileForm, HeaderAccountButton)
+    │   └── reviews/               # [v2] types.ts, queries.ts (public_technician_reviews عبر createPublicClient + cachedQuery), actions.ts (submit/update/delete review + إبطال كاش جراحي), components/ (TechnicianReviewsSection, ReviewForm, ReviewCard, RatingSummary)
+    ├── components/
+    │   ├── ui/                    # Button, Badge, Card, Skeleton, Input, Textarea, Select, Avatar, Separator, BottomSheet, Dialog, WhatsAppIcon, SiteLoading, Pagination
+    │   └── layout/                # Header, Footer, MobileBottomNav, FloatingWhatsAppButton, ScrollToTopButton, ThemeToggle, InstallPromptBanner
+    └── lib/
+        ├── supabase/              # public.ts (Stateless الدليل العام), client.ts (Browser SSR cookie: sb-client-auth), server.ts (مقيد بـ /auth/* و /account و /complete-profile و actions المصادقة/التقييمات فقط)
+        ├── cache/                 # tags.ts, cached-query.ts, index.ts
+        ├── seo.ts                 # [v2] دوال بناء JSON-LD بأمان وإعدادات Canonical/OG
+        ├── storage.ts             # buildAvatarUrl()
+        ├── constants.ts           # APP_NAME, ITEMS_PER_PAGE = 20, getSiteUrl(), getAdminContact(), getTechnicianPortalUrl()
+        ├── utils.ts               # cn(), formatTelUrl(), formatEgyptianWhatsAppUrl(), formatPhoneNumber(), sanitizeEgyptianPhone(), getCategoryColorVar(), formatArabicDate()
+        └── hooks/                 # useBodyScrollLock, useCopyToClipboard, useFocusTrap, useLocalStorageStore, usePwaInstall
 
 technician-app/src/
 ├── proxy.ts                       # تحديث الجلسات وحماية /dashboard و /onboarding
@@ -398,6 +479,8 @@ erDiagram
         text rejection_reason
         timestamptz subscription_ends_at
         boolean is_active
+        numeric avg_rating
+        int reviews_count
         timestamptz created_at
         timestamptz updated_at
     end
@@ -415,9 +498,53 @@ erDiagram
         timestamptz created_at
     end
 
+    contact_messages {
+        uuid id PK
+        text sender_name
+        text phone
+        text subject
+        text message
+        text status
+        text admin_note
+        uuid reviewed_by FK
+        timestamptz reviewed_at
+        timestamptz created_at
+    }
+
+    client_profiles {
+        uuid user_id PK
+        text full_name
+        text email
+        text phone
+        text auth_provider
+        boolean profile_completed
+        boolean is_banned
+        text banned_reason
+        timestamptz banned_at
+        boolean is_deleted
+        timestamptz deleted_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    technician_reviews {
+        uuid id PK
+        uuid technician_id FK
+        uuid user_id FK
+        smallint rating
+        text comment
+        text status
+        text hidden_reason
+        text admin_note
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
     categories ||--o{ technicians : "belongs to"
     areas ||--o{ technicians : "serves in"
     technicians ||--o{ subscription_requests : "submits"
+    technicians ||--o{ technician_reviews : "receives"
+    client_profiles ||--o{ technician_reviews : "authors"
 ```
 
 #### العقود والمعايير الإلزامية:
@@ -426,12 +553,23 @@ erDiagram
    - لا يحتوي إطلاقاً على حقل `id_card_path` أو معرفات المستخدمين الخاصة `user_id`.
    - يدمج أسماء المهن والمناطق النشطة (`c.is_active = true AND a.is_active = true`).
    - يُطبّق فلترة صارمة: `verification_status = 'approved' AND is_active = true AND subscription_ends_at > now()`.
-2. **فهارس الأداء ومنع التضارب:**
+   - يضيف في نهاية قائمة الأعمدة (`avg_rating`, `reviews_count`) لعرض النجوم وعدد المراجعات في جميع كروت الدليل وبروفايل الصنايعي والفرز حسب الأعلى تقييماً (`ORDER BY avg_rating DESC, reviews_count DESC, created_at DESC, id DESC`).
+2. **الـ View العام للتقييمات (`public_technician_reviews` — `[v2]`):**
+   - يعمل بسياق `SECURITY DEFINER` ويختار حصراً: `r.id, r.technician_id, r.rating, r.comment, r.created_at, r.updated_at, cp.full_name AS reviewer_name`.
+   - يدمج مع `client_profiles` بشرط: `r.status = 'published' AND cp.is_banned = false AND cp.is_deleted = false`.
+   - يمنع تسريب أي بريد إلكتروني (`email`) أو رقم هاتف (`phone`) أو `user_id` للعملاء في القراءة العامة.
+3. **حماية التقييمات وملفات العملاء (`[v2]`):**
+   - **إنشاء كسول (Lazy Creation):** لا يُنشأ `client_profiles` عبر Trigger على `auth.users` لتفادي إدراج الصنايعية والأدمن كعملاء؛ يُنشأ الصف حصراً من داخل تدفق `client-app`.
+   - **منع التلاعب عبر REST API:** تريجر `BEFORE UPDATE` على `client_profiles` يمنع غير الأدمن من تغيير `is_banned`, `banned_reason`, `banned_at`, `is_deleted`, `deleted_at`, `user_id`. وتريجر `BEFORE UPDATE` على `technician_reviews` يمنع غير الأدمن من تغيير `status`, `hidden_reason`, `admin_note`, `technician_id`, `user_id` أو تعديل تقييم مخفي (`status = 'hidden'`).
+   - **منع التقييم الذاتي والتكرار:** قيد `UNIQUE (technician_id, user_id)` مع شرط RLS في `INSERT`: التحقق من `cp.is_banned = false AND cp.is_deleted = false AND cp.profile_completed = true` ومنع تقييم الصنايعي لنفسه (`NOT EXISTS (SELECT 1 FROM public.technicians t WHERE t.id = technician_id AND t.user_id = auth.uid())`).
+   - **مزامنة المتوسطات بأمان (`sync_technician_rating_stats`):** Trigger `AFTER INSERT OR UPDATE OR DELETE` على `technician_reviews` و `AFTER UPDATE OF is_banned, is_deleted` على `client_profiles` يضبط `PERFORM set_config('app.allow_rating_sync', 'on', true)` ويحدث `avg_rating` و `reviews_count` في `technicians`؛ ويسمح `trg_protect_technician_fields` بتعديلهما حصراً عند تفعيل هذا الإعداد الداخلي.
+4. **فهارس الأداء ومنع التضارب:**
    - `idx_technicians_directory`: فهرس مركب جزئي على `(category_id, area_id)` للصنايعية المعتمدين والنشطين فقط.
-   - `idx_one_pending_per_technician`: فهرس فريد جزئي (`UNIQUE INDEX`) على `subscription_requests(technician_id)` بشرط `WHERE status = 'pending'` لمنع تكرار إرسال طلبات الإيصالات.
-3. **التريجر الحامي (`trg_protect_technician_fields`):**
+   - `idx_one_pending_per_technician`: فهرس فريد جزئي (`UNIQUE INDEX`) على `subscription_requests(technician_id)` بشرط `WHERE status = 'pending'`.
+   - `idx_technician_reviews_tech_status`: فهرس مركب على `(technician_id, status, created_at DESC)`، وفهرس `idx_client_profiles_status` على `(is_banned, is_deleted, created_at DESC)`.
+5. **التريجر الحامي (`trg_protect_technician_fields`):**
    - يقفل تعديل `id_card_path` نهائياً بعد اعتماد الحساب (`approved`).
-   - يمنع الصنايعي من تعديل `is_active` أو `subscription_ends_at` أو `user_id`.
+   - يمنع الصنايعي من تعديل `is_active` أو `subscription_ends_at` أو `user_id` أو `avg_rating` أو `reviews_count`.
    - عند إعادة رفع بطاقة جديدة بحساب مرفوض (`rejected`)، إذا كان `NEW.id_card_path IS DISTINCT FROM OLD.id_card_path`، يُعيد الحالة تلقائياً إلى `pending` ويصفر `rejection_reason`.
 
 ---
@@ -448,7 +586,7 @@ sequenceDiagram
     participant DB as PostgreSQL (technicians)
 
     Tech->>UI: التقاط صورة البطاقة بالكاميرا
-    UI->>UI: ضغط الصورة عبر HTML Canvas (< 1.5MB)
+    UI->>UI: ضغط الصورة عبر HTML Canvas (< 400KB)
     UI->>Action: إرسال FormData بالملف المضغوط
     Action->>Action: توليد مسار فريد: {user_id}/id_{timestamp}.jpg
     Action->>Storage: رفع الملف إلى Private Bucket (id-cards)
@@ -476,7 +614,13 @@ sequenceDiagram
 
 | التطبيق | المسار المطلوب | حالة الجلسة (Auth Session) | حالة الحساب في DB | السلوك والتوجيه (Routing Behavior) |
 |---|---|---|---|---|
-| **client-app (3000)** | `/` و `/technicians/[id]` | زائر مجهول أو أي شخص | غير مؤثر | يُسمح بالوصول الكامل وعرض الدليل العام بدون تسجيل أو Auth نهائياً. |
+| **client-app (3000)** | `/`, `/categories/**`, `/technicians/[id]`, `/search`, `/favorites` | زائر أو مسجل | غير مؤثر | تصفح كامل وعرض التقييمات المنشورة بدون قراءة `cookies()` أو إجبار على تسجيل الدخول (ISR / Public Client). |
+| **client-app (3000)** | `/login`, `/forgot-password`, `/reset-password` | غير مسجل | غير مؤثر | عرض نموذج الدخول بالبريد وكلمة المرور أو Google Sign-In مع حفظ `?next=<safe_relative_path>`. |
+| **client-app (3000)** | `/auth/callback` & `/auth/confirm` | تبادل OAuth / OTP | فحص `client_profiles` | إنشاء/مزامنة `client_profiles`؛ إذا `is_deleted` يرفض، وإذا `profile_completed = false` يوجه إلى `/complete-profile?next=...`، وإلا إلى `next`. |
+| **client-app (3000)** | `/complete-profile` | غير مسجل | غير مؤثر | توجيه فوري إلى `/login`. |
+| **client-app (3000)** | `/complete-profile` | مسجل دخول | `profile_completed = false` | عرض الاسم المُعبّأ مسبقاً (قابل للتعديل) + رقم هاتف مصري اختياري ثم التحويل إلى `next`. |
+| **client-app (3000)** | `/account` | غير مسجل | غير مؤثر | توجيه فوري إلى `/login?next=/account`. |
+| **client-app (3000)** | `/account` (`force-dynamic`) | مسجل دخول | لديه `client_profiles` | تعديل الاسم أو رقم الهاتف الاختياري، أو عرض حالة الحظر إن وُجدت، وتسجيل الخروج المحلي. |
 | **technician-app (3002)** | `/login` | غير مسجل | غير مؤثر | يُعرض نموذج دخول الصنايعي (Google + Email/Password). |
 | **technician-app (3002)** | `/login` | مسجل دخول | لديه سجل في `technicians` | توجيه تلقائي فوري إلى `/dashboard`. |
 | **technician-app (3002)** | `/login` | مسجل دخول | لا يوجد سجل في `technicians` | توجيه تلقائي فوري إلى `/onboarding`. |
@@ -488,41 +632,33 @@ sequenceDiagram
 | **technician-app (3002)** | `/dashboard` | مسجل دخول | لديه سجل في `technicians` | يُسمح بالوصول للوحة التحكم وعرض بطاقة الحالة وتجديد الاشتراك. |
 | **technician-app (3002)** | `/auth/callback` | أثناء استلام OAuth Code | فحص جدول `technicians` | تبادل الـ Code بجلسة؛ إذا وُجد بروفايل يوجه لـ `/dashboard`، وإلا لـ `/onboarding`. |
 | **admin-app (3001)** | `/login` | غير مسجل | غير مؤثر | يُعرض نموذج دخول الأدمن بالبريد وكلمة المرور. |
-| **admin-app (3001)** | `/(admin)/*` | غير مسجل | غير مؤثر | حماية الـ Proxy: توجيه فوري إلى `/login`. |
-| **admin-app (3001)** | `/(admin)/*` | مسجل دخول | معرفه غير مسجل في `admin_users` | إنهاء الجلسة فوراً وتوجيهه إلى `/login` مع رسالة "غير مصرح". |
-| **admin-app (3001)** | `/(admin)/*` | مسجل دخول | معرفه مسجل في `admin_users` | يُسمح بالدخول للوحة التحكم الإدارية. |
+| **admin-app (3001)** | `/(admin)/*` (شاملاً `/messages`, `/reviews`, `/users`) | غير مسجل | غير مؤثر | حماية الـ Proxy (`src/proxy.ts`): توجيه فوري إلى `/login`. |
+| **admin-app (3001)** | `/(admin)/*` | مسجل دخول | معرفه غير مسجل في `admin_users` | إنهاء الجلسة محلياً (`signOut({ scope: 'local' })`) وتوجيهه إلى `/login` مع رسالة "غير مصرح". |
+| **admin-app (3001)** | `/(admin)/*` | مسجل دخول | معرفه مسجل في `admin_users` | يُسمح بالدخول للوحة التحكم وإدارة التوثيق والاشتراكات والرسائل والتقييمات والمستخدمين. |
 
 ---
 
-### 6. Security Invariants & Concurrency Guards
-1. **التحقق من صحة أرقام الهواتف:**
-   - تطبيق دالة `sanitizePhoneNumber` عند الإدخال: تحويل الأرقام المشرقية (`٠-٩`) للاتينية، وإزالة الفواصل والرموز، والتحقق بـ Regex للرقم المصري (`^1[0125][0-9]{8}$`).
-   - روابط واتساب تُبنى بصيغة موحدة دولياً: `https://wa.me/20${cleanNumber}` دون الصفر البادئ.
-2. **منع التمديد المزدوج للاشتراكات:**
-   - داخل `features/technicians/actions.ts`، قبل تنفيذ تمديد اشتراك يدوي، يتم الاستعلام عن `subscription_requests`؛ إذا وُجد طلب بحالة `pending` لنفس الصنايعي، يُرفض التمديد اليدوي فوراً مع رسالة خطأ صريحة للأدمن.
-   - في دالة `approve_subscription_request`، يتم تنفيذ استعلام القفل `FOR UPDATE` على سجل الطلب لضمان معالجته مرة واحدة فقط ومنع سباق العمليات (Race Conditions).
-3. **حماية التخزين من تجاوز السعة:**
-   - ضغط الصور محلياً عبر Canvas في المتصفح قبل الرفع ليصبح حجم الملف أقل من `1.5MB`.
-   - ضبط سقف حمولة الـ Server Actions في `next.config.ts` على `6mb`:
-     ```ts
-     // next.config.ts في المشروعين
-     const nextConfig = {
-       experimental: {
-         serverActions: {
-           bodySizeLimit: '6mb',
-         },
-       },
-       images: {
-         remotePatterns: [
-           {
-             protocol: 'https',
-             hostname: '*.supabase.co',
-             pathname: '/storage/v1/object/public/**',
-           },
-         ],
-       },
-     };
-     ```
+### 6. Security Invariants, Surgical Cache Engineering & SEO/PWA Rules
+1. **عزل الجلسات والكوكيز بين التطبيقات الثلاثة (`[v2]`):**
+   - يُضبط اسم الكوكي الخاص بكل تطبيق في `createBrowserClient` / `createServerClient` عبر `cookieOptions: { name: "sb-client-auth" }` في `client-app`، و `"sb-admin-auth"` في `admin-app`، و `"sb-tech-auth"` في `technician-app` لمنع تصادم الكوكيز عبر منافذ `localhost` (`3000/3001/3002`).
+   - يستخدم `admin-app/src/proxy.ts` استدعاء `await supabase.auth.signOut({ scope: "local" })` لمنع إبطال جلسات العملاء أو الصنايعية على خادم Supabase.
+2. **هندسة الكاش الجراحي مع التقييمات المجمعة في `public_technicians` (`[v2]`):**
+   - فصل وسوم الإحصائيات عن وسوم الكروت: استعلاما `fetchCategoriesWithCounts` و `fetchSearchModalData` يعتمدان حصراً على وسوم `taxonomy:categories` و `taxonomy:areas` (لأنهما لا يعرضان نجوماً ولا أرقام تقييمات)، بينما تعتمد قوائم الكروت (`fetchHomeFeaturedTechnicians`, `fetchSearchTechnicians`, `getCategoryTechnicians`) على `home:featured` و `category:<slug>`.
+   - **عند إضافة/تعديل/حذف تقييم في `client-app/src/features/reviews/actions.ts`:**
+     1. إبطال فوري لبروفايل الصنايعي والمفضلة: `revalidateTag(CACHE_TAGS.technician(technicianId), { expire: 0 })` لضمان رؤية العميل لتقييمه وتحديث `avg_rating` فوراً في البروفايل دون تأخير.
+     2. تحديث خلفي (Stale-While-Revalidate) لصفحة مهنة الصنايعي فقط: `revalidateTag(CACHE_TAGS.category(categorySlug), "max")` (دون مساس بـ `taxonomy:categories` أو المهن الـ 21 الأخرى).
+     3. تحديث خلفي لقائمة الرئيسية والبحث: `revalidateTag(CACHE_TAGS.homeFeatured, "max")`.
+   - **عند تدخل الإدارة في `admin-app` (إخفاء/حذف تقييم أو حظر/تطهير مستخدم):** تستدعي `revalidateClientTags` وسوم `technician:<id>` و `category:<slug>` و `home:featured`، ويطبق `/api/revalidate/route.ts` في `client-app` صلاحية `{ expire: 0 }` لوسوم `technician:*` لإزالة المحتوى المخالف فوراً و `"max"` لوسوم القوائم.
+3. **قواعد SEO و PWA الصارمة في `client-app` (`[v2]`):**
+   - **`sitemap.ts`:** يقرأ مباشرة عبر `createPublicClient()` بأعمدة صريحة (`slug, created_at` و `id, created_at`) وحد `.limit(5000)` وتشفير `encodeURIComponent(slug)` مع ضبط `export const revalidate = 86400` لتفادي حد `2MB` في `unstable_cache`.
+   - **`JSON-LD` و `canonical`:** تعقيم كافة مخرجات `JSON.stringify` عبر `.replace(/</g, "\\u003c")`، وحجب `aggregateRating` في بروفايل الصنايعي عندما `reviews_count === 0`، وضبط `canonical` خالٍ من `searchParams` على `/categories/[slug]`، ومنع فهرسة `/favorites`, `/search`, `/login`, `/account`, `/complete-profile` في `robots.ts` و `metadata`.
+   - **`sw.js` و `manifest.ts`:** ترويسة `Cache-Control: no-cache, no-store, must-revalidate` لـ `/sw.js` في `next.config.ts`؛ استثناء تام من كاش الـ Service Worker لطلبات `POST` و `/api/*` و `/auth/*` و `*.supabase.co` وطلبات `RSC` وصفحات الفنيين/المهن؛ كاش للأصول الثابتة فقط مع `/offline` عند تعطل التنقل؛ ووضع `InstallPromptBanner` أعلى `MobileBottomNav` وإخفاؤه في `/technicians/*` و `/login` و `/account` و `/complete-profile`.
+4. **التحقق من صحة أرقام الهواتف:**
+   - تطبيق دالة `sanitizePhoneNumber` عند الإدخال: تحويل الأرقام المشرقية (`٠-٩`) للاتينية، وإزالة الفواصل والرموز، والتحقق بـ Regex للرقم المصري (`^01[0125][0-9]{8}$` أو `^1[0125][0-9]{8}$` مع توحيد التخزين بصيغة `01xxxxxxxxx`).
+   - روابط واتساب تُبنى بصيغة موحدة دولياً: `https://wa.me/201xxxxxxxxx`.
+5. **منع التمديد المزدوج للاشتراكات وحماية التخزين:**
+   - فحص `pending` في `subscription_requests` قبل التمديد اليدوي + قفل `FOR UPDATE` في `approve_subscription_request`.
+   - ضغط صور البطاقات والإيصالات بالمتصفح لأقل من `400KB`، مع ضبط `bodySizeLimit: '6mb'` في `next.config.ts`.
 
 
 --------------------------------------------------------------------------------
@@ -532,10 +668,10 @@ sequenceDiagram
 ### 1. Security & Privacy
 *   **عزل بيانات التوثيق والهوية (ID Privacy):** صور البطاقات الشخصية (`id-cards`) وإيصالات التحويل (`receipts`) مخزنة في مخازن سحابية خاصة (Private Buckets) ومحمية بسياسات RLS مشددة، ولا تُعرض في المتصفح إلا عبر روابط مشفرة مؤقتة (Signed URLs) بصلاحية محددة بـ 5 دقائق للأدمن وصاحب الحساب فقط.
 *   **حماية الدليل من تسريب البيانات الحساسة (Read Isolation):** الزوار والعملاء في `client-app` لا يمتلكون أي صلاحية قراءة مباشرة على جدول `technicians`. تتم القراءة حصرياً عبر الـ View `public_technicians` الذي يعمل بسياق المالك (`SECURITY DEFINER`) ومجرد تماماً من مسارات البطاقات ومعرفات الحسابات الخاصة.
-*   **التحكم في الصلاحيات (RBAC & Route Protection):** لوحة الإدارة `admin-app` محمية عبر فحص جدول `admin_users` بدالة `is_admin()` على مستوى `src/middleware.ts` وخادم التطبيق، ويُطرد أي حساب لا يحمل صفة الأدمن فوراً.
+*   **التحكم في الصلاحيات (RBAC & Route Protection):** لوحة الإدارة `admin-app` محمية عبر فحص جدول `admin_users` بدالة `is_admin()` على مستوى `src/proxy.ts` وخادم التطبيق، ويُطرد أي حساب لا يحمل صفة الأدمن فوراً عبر `signOut({ scope: 'local' })`.
 
 ### 2. Performance & Mobile Optimization
-*   **ضغط الصور على العميل (Client Canvas Compression):** تُلتقط صور البطاقات والإيصالات عبر كاميرا الهاتف وتُضغط تلقائياً في المتصفح عبر HTML Canvas (أبعاد قصوى 1600px وجودة 75%) قبل الرفع، مما يقلص حجمها من 10MB إلى أقل من 1.5MB لتوفير استهلاك باقة الإنترنت ومنع تجاوز قيود الخادم.
+*   **ضغط الصور على العميل (Client Canvas Compression):** تُلتقط صور البطاقات والإيصالات عبر كاميرا الهاتف وتُضغط تلقائياً في المتصفح عبر HTML Canvas (أبعاد قصوى 1600px وجودة 75%) قبل الرفع، مما يقلص حجمها إلى أقل من `400KB` لتوفير استهلاك باقة الإنترنت ومنع تجاوز قيود الخادم.
 *   **منع استنزاف ذاكرة الموبايل (Bounded Directory Queries):** استعلامات الدليل العام تعتمد حدوداً قصوى صارمة (`limit = 6` للرئيسية، `limit = 100` لقوائم التصنيفات والبحث والمفضلة) مع ترقيم `<Pagination PAGE_SIZE={12}>` وترتيب حتمي ثابت (`ORDER BY created_at DESC, id DESC`) لحماية متصفح الهاتف وتفادي وميض الواجهة.
 *   **فهارس جزئية مخصصة (Partial Indexing):** فهرس `idx_technicians_directory` مفهرس جزئياً للصنايعية المعتمدين والنشطين فقط، وفهرس `idx_one_pending_per_technician` لمنع تكرار الطلبات المعلقة بأدنى استهلاك للموارد.
 
@@ -750,6 +886,63 @@ sequenceDiagram
       4. حدود الأخطاء (Error Boundary): التأكد من عرض صفحة `not-found.tsx` عند طلب فني غير موجود بالمعرف `[id]`، وصفحة الخطأ اللطيف `error.tsx` عند انقطاع الاتصال.
 *   **المرحلة 6 (Technician Auth & Onboarding):** تسجيل حساب صنايعي عبر جوجل أو البريد، ملء نموذج التسجيل وتصوير البطاقة، والتأكد من ضغط الصورة ورفعها بالمسار الزمني وتحويله لـ `/dashboard`.
 *   **المرحلة 7 (Technician Dashboard):** التحقق من عداد الأيام، تجربة زر واتساب الإدارة، وتجربة رفع الإيصال والتأكد من حجب النموذج بـ pending، وتجربة تعديل بيانات الهاتف والنبذة.
+
+---
+
+#### المجموعة 8: تحسين محركات البحث وتثبيت التطبيق (`client-app`: Phase 8 — SEO & PWA)
+79. **`client-app/src/lib/constants.ts`** (`Modify`): إضافة `getSiteUrl()` المعتمدة على `NEXT_PUBLIC_SITE_URL` مع تنسيق عنوان نظيف خالٍ من الشرطة المائلة النهائية.
+80. **`client-app/src/lib/seo.ts`** (`Create`): دوال بناء `JSON-LD` (`buildWebSiteJsonLd`, `buildBreadcrumbJsonLd`, `buildCollectionJsonLd`, `buildTechnicianJsonLd`) مع تعقيم `<` عبر `.replace(/</g, "\\u003c")` وحجب `aggregateRating` عند `reviews_count === 0`.
+81. **`client-app/public/og-image.png`** (`Create`): صورة مشاركة افتراضية (`1200x630`) لتفادي مشاكل تشكيل الخط العربي في التوليد الديناميكي.
+82. **`client-app/src/features/home/queries.ts`** (`Modify`): إضافة `getSitemapEntries()` التي تستخدم `createPublicClient()` مباشرة (بدون `cachedQuery`) بأعمدة صريحة (`slug, created_at` و `id, created_at`) وحد `.limit(5000)`.
+83. **`client-app/src/app/sitemap.ts` و `robots.ts`** (`Create`):
+    - `sitemap.ts`: تصدير `export const revalidate = 86400` وإنتاج روابط الصفحات الثابتة والمهن (`encodeURIComponent(slug)`) والفنيين باستخدام `created_at` لـ `lastModified`.
+    - `robots.ts`: السماح بزحف الدليل ومنع فهرسة `["/api/", "/search", "/favorites", "/login", "/auth/", "/account", "/complete-profile", "/forgot-password", "/reset-password"]`.
+84. **`client-app/src/app/layout.tsx` والصفحات العامة** (`Modify`):
+    - إضافة `metadataBase`, `openGraph`, `twitter`, `viewport` (`themeColor` للوضعين), و `appleWebApp` في `layout.tsx`.
+    - إضافة `alternates.canonical` و `JSON-LD` لـ `page.tsx`, `categories/page.tsx`, `categories/[slug]/page.tsx` (رابط canonical بدون `searchParams`), و `technicians/[id]/page.tsx` (مع صورة الفني في `openGraph`)، وإضافة `robots: { index: false, follow: false }` لـ `favorites/page.tsx`.
+85. **`client-app/src/app/manifest.ts` و `offline/page.tsx` و `public/sw.js` و `next.config.ts`** (`Create/Modify`):
+    - `manifest.ts`: ملف تعريف PWA عربي RTL بوضع `standalone` وأيقونات منفصلة (`purpose: "any"` و `purpose: "maskable"`).
+    - `sw.js` و `offline/page.tsx`: كاش للأصول الثابتة وصفحة `/offline` فقط، وتمرير مباشر (Network-Only) لجميع طلبات `POST`, `/api/*`, `/auth/*`, `*.supabase.co`, و RSC/صفحات الفنيين؛ وضبط `Cache-Control: no-cache, no-store, must-revalidate` لـ `/sw.js` في `next.config.ts`.
+86. **`client-app/src/lib/hooks/usePwaInstall.ts` و `InstallPromptBanner.tsx` و `FooterInstallButton.tsx`** (`Create/Modify`): شريط تثبيت رفيع مدمج في تدفق الصفحة أعلى `<Header />` يظهر في الصفحة الرئيسية (`/`) فقط مع زر دائم في الفوتر (`FooterInstallButton.tsx`)، بحالة تثبيت مشتركة (Singleton Store)، يدعم Android (`beforeinstallprompt`) وخطوات iOS Safari، مع حفظ إغلاق الشريط لمدة 14 يوماً في `localStorage` عبر `useLocalStorageStore`، وإخفائه في `standalone`.
+
+---
+
+#### المجموعة 9: تعديل الدستور، قاعدة البيانات، دخول العملاء والتقييمات (`supabase/`, Docs, `client-app`: Phase 9)
+87. **`AGENTS.md` و `docs/SPEC.md` و `docs/SCHEMA.sql`** (`Modify`):
+    - تحديث الدستور ووثيقة المواصفات لإقرار خروج المنظومة من مرحلة الـ MVP، وتحديث قائمة ميزات `client-app` (`home, categories, technicians, search, favorites, about, legal, client-auth, reviews`) و `admin-app` (`messages, reviews, users`)، وإقرار قواعد عزل الكوكيز وحظر استدعاء `cookies()` في صفحات الدليل العام، وتحديث `SCHEMA.sql` بجداول `contact_messages`, `client_profiles`, و `technician_reviews`.
+88. **`supabase/migrations/005_client_auth_and_reviews.sql`** (`Create` + تطبيق عبر `supabase_mcp`):
+    - إنشاء `client_profiles` و `technician_reviews` مع القيد الفريد `UNIQUE (technician_id, user_id)` وقيود الطول والحظر.
+    - إضافة `avg_rating` و `reviews_count` إلى `technicians` وتحديث View `public_technicians` وإنشاء View `public_technician_reviews`.
+    - إضافة Triggers الحماية (`protect_client_profile_fields`, `protect_technician_review_fields`, تحديث `protect_technician_fields` لقبول `app.allow_rating_sync`) و Trigger `sync_technician_rating_stats()`.
+    - تفعيل RLS الصارمة (منع `Self-Review`، ومنع المحظور/غير المكتمل من التقييم).
+89. **`client-app/src/lib/supabase/client.ts` و `server.ts`** (`Create`): عميلا `@supabase/ssr` باسم كوكي معزول `sb-client-auth`، مع حظر استيرادهما في `layout.tsx` ومسارات الدليل العام.
+90. **`client-app/src/lib/cache/` و `categories/queries.ts` و `search/queries.ts` و `api/revalidate/route.ts`** (`Modify`):
+    - فك ارتباط `fetchCategoriesWithCounts` و `fetchSearchModalData` عن `CACHE_TAGS.homeFeatured`.
+    - تحديث `/api/revalidate/route.ts` لاستخدام `{ expire: 0 }` مع وسوم `technician:*` و `"max"` مع وسوم القوائم.
+91. **`client-app/src/lib/utils.ts` و `features/legal/data.ts`** (`Modify`): توحيد `sanitizeEgyptianPhone` (`01[0125]xxxxxxxx`) وتحديث نص سياسة الخصوصية لتغطية بيانات حساب العميل والتقييمات.
+92. **`client-app/src/features/client-auth/` و مسارات المصادقة والحساب في `client-app/src/app/`** (`Create`):
+    - `client-auth/`: `types.ts`, `queries.ts`, `actions.ts` (`signInWithEmail`, `signUpWithEmail`, `signInWithGoogle`, `requestPasswordReset`, `updatePassword`, `completeClientProfile`, `updateClientProfile`, `signOutClient`), `hooks/useClientSession.ts`, و `components/` (`ClientAuthForm.tsx`, `ForgotPasswordForm.tsx`, `ResetPasswordForm.tsx`, `CompleteProfileForm.tsx`, `AccountProfileForm.tsx`, `HeaderAccountButton.tsx`).
+    - المسارات: `/login/page.tsx`, `/forgot-password/page.tsx`, `/reset-password/page.tsx`, `/complete-profile/page.tsx`, `/account/page.tsx` (`force-dynamic`), `/auth/callback/route.ts`, `/auth/confirm/route.ts` (مع التحقق من `?next=` عبر `/^\/[^/\\]/` وتحديث `Header.tsx`).
+93. **`client-app/src/features/reviews/` و `features/technicians/`** (`Create/Modify`):
+    - تحديث `PublicTechnician` و `PUBLIC_TECHNICIAN_FIELDS` و `TechnicianCard.tsx` و `TechnicianProfileView.tsx` لعرض `avg_rating` و `reviews_count` وإتاحة الفرز حسب الأعلى تقييماً.
+    - إنشاء `features/reviews/`: `types.ts`, `queries.ts` (`getPublicTechnicianReviews` via `createPublicClient()` + `cachedQuery` بوسم `technician:<id>`), `actions.ts` (`upsertReviewAction`, `deleteMyReviewAction` مع إبطال كاش جراحي: `technician:<id>` بـ `{ expire: 0 }`، و `category:<slug>` و `home:featured` بـ `"max"`), و `components/` (`RatingSummary.tsx`, `ReviewCard.tsx`, `ReviewForm.tsx`, `TechnicianReviewsSection.tsx`).
+
+---
+
+#### المجموعة 10: إدارة المستخدمين والإشراف على التقييمات (`admin-app`: Phase 10)
+94. **`admin-app/src/lib/supabase/client.ts` و `server.ts` و `proxy.ts`** (`Modify`): عزل الكوكي باسم `sb-admin-auth` وتعديل `signOut()` في `proxy.ts` إلى `signOut({ scope: "local" })`.
+95. **`admin-app/src/components/layout/sidebar/nav-items.ts`** (`Modify`): إضافة رابط «التقييمات» (`/reviews`) ورابط «المستخدمين» (`/users`).
+96. **`admin-app/src/features/reviews/` و `app/(admin)/reviews/page.tsx`** (`Create`):
+    - `types.ts`, `queries.ts` (جلب التقييمات مع اسم الفني واسم وبريد العميل بأعمدة صريحة), `actions.ts` (`toggleReviewStatusAction`, `deleteReviewAction` مع فحص `is_admin()` وإبطال الكاش عبر `revalidateClientTags`), و `components/` (`ReviewsManager.tsx`, `ReviewsTable.tsx`, `ReviewModerationModal.tsx`).
+97. **`admin-app/src/features/users/` و `app/(admin)/users/page.tsx`** (`Create`):
+    - `types.ts`, `queries.ts` (جلب `client_profiles` مع عدد التقييمات وتصفية بالبحث والحالة), `actions.ts` (`banClientAction`, `unbanClientAction`, `purgeClientUserAction` بدون `SERVICE_ROLE_KEY` مع إبطال كاش الفنيين المتأثرين عبر `revalidateClientTags`), و `components/` (`UsersManager.tsx`, `UsersTable.tsx`, `UserDetailsModal.tsx`).
+
+---
+
+#### 3. التحقق المطلوب للمراحل الجديدة (Phases 8–10 Verification Plan)
+*   **Phase 8 (SEO & PWA):** فحص استجابات `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, وترويسة `/sw.js` (`Cache-Control: no-cache`)، والتحقق من عدم كاش طلبات `POST` في `sw.js`، ونجاح `cd client-app && npx tsc --noEmit && npm run build`.
+*   **Phase 9 (DB & Client Auth/Reviews):** تطبيق `get_advisors` في Supabase (`security` و `performance`)، التحقق من أن `client-app` صفحات الدليل لا تستدعي `cookies()` (بقاء `/` و `/categories` ساكنة/ISR في مخرجات البناء)، اختبار الدخول بالبريد وجوجل -> `/complete-profile` -> إضافة وتعديل التقييم، ومنع التقييم الذاتي والمحظورين.
+*   **Phase 10 (Admin Users & Reviews):** التحقق من حظر/فك حظر وتطهير مستخدم في `/users`، وإخفاء/حذف تقييم في `/reviews` وانعكاسه الفوري في بروفايل الصنايعي بـ `client-app`، ونجاح `cd admin-app && npx tsc --noEmit && npm run build`.
 
 --------------------------------------------------------------------------------
 
