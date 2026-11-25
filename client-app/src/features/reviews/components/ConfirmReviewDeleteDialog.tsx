@@ -30,9 +30,9 @@ export function ConfirmReviewDeleteDialog({
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[1px]" />
-        <Dialog.Content className="fixed inset-0 z-50 m-auto h-fit w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-card)] border border-border bg-card p-5 sm:p-6 shadow-[var(--card-shadow)] focus:outline-none space-y-4">
+        <Dialog.Content className="fixed start-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 [[dir=rtl]_&]:translate-x-1/2 w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-[var(--radius-card)] border border-border bg-card p-5 sm:p-6 shadow-[var(--card-shadow)] focus:outline-none space-y-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-danger/10 text-danger">
                 <AlertTriangle className="size-5" aria-hidden="true" />
               </div>
@@ -53,7 +53,7 @@ export function ConfirmReviewDeleteDialog({
             </Dialog.Close>
           </div>
 
-          <Dialog.Description className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          <Dialog.Description className="text-xs sm:text-sm text-muted-foreground leading-relaxed break-words">
             {targetLabel
               ? `هل أنت متأكد من حذف تقييمك لـ «${targetLabel}»؟ لا يمكن التراجع عن هذا الإجراء بعد التنفيذ.`
               : "هل أنت متأكد من حذف تقييمك لهذا الصنايعي؟ لا يمكن التراجع عن هذا الإجراء بعد التنفيذ."}
