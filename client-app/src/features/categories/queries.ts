@@ -92,7 +92,7 @@ const fetchCategoriesWithCounts = cachedQuery(
   },
   ["categories", "with-counts"],
   {
-    tags: [CACHE_TAGS.categories, CACHE_TAGS.homeFeatured],
+    tags: [CACHE_TAGS.categories],
   }
 );
 
@@ -209,7 +209,7 @@ export async function getCategoryTechnicians(options: {
         let queryBuilder = supabase
           .from("public_technicians")
           .select(
-            "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name"
+            "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count"
           )
           .eq("category_id", categoryId);
 

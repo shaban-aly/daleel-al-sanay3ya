@@ -13,6 +13,8 @@ export interface PublicTechnician {
   category_technician_title?: string | null;
   category_plural_title?: string | null;
   category_short_name?: string | null;
+  avg_rating: number;
+  reviews_count: number;
 }
 
 export interface TechnicianCardProps {

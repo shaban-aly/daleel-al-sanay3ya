@@ -86,9 +86,10 @@ export function CategoryFiltersModal({
             <span className="h-3.5 w-1 rounded-full bg-accent" />
             <span>ترتيب النتائج</span>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {[
               { value: "verified", label: "الموثّقون أولاً" },
+              { value: "rating", label: "الأعلى تقييماً" },
               { value: "recent", label: "الأحدث أولاً" },
             ].map((opt) => (
               <button

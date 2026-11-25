@@ -92,7 +92,7 @@ export function buildCollectionJsonLd({
  * بيانات ملف الصنايعي (LocalBusiness) لصفحات البروفايل الفردية
  */
 export function buildTechnicianJsonLd(
-  technician: PublicTechnician & { avg_rating?: number; reviews_count?: number },
+  technician: PublicTechnician,
   categorySlug?: string
 ) {
   const siteUrl = getSiteUrl();

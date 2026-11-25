@@ -125,6 +125,40 @@ export function getCategoryColorVar(sortOrder: number = 0): string {
 }
 
 /**
+ * تطهير والتحقق من رقم الموبايل المصري (010 / 011 / 012 / 015)
+ * يحول الأرقام العربية الشرقية إلى إنجليزية، يزيل الرموز والمسافات،
+ * ويعيد الرقم بصيغة 01xxxxxxxxx أو null إذا كان فارغاً أو غير صالح.
+ */
+export function sanitizeEgyptianPhone(input: string): string | null {
+  if (!input) return null;
+
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  const normalized = trimmed.replace(/[٠-٩]/g, (d) =>
+    String("٠١٢٣٤٥٦٧٨٩".indexOf(d))
+  );
+
+  let digits = normalized.replace(/\D/g, "");
+
+  if (digits.startsWith("0020")) {
+    digits = digits.slice(4);
+  } else if (digits.startsWith("20") && digits.length === 12) {
+    digits = digits.slice(2);
+  }
+
+  if (digits.length === 10 && /^1[0125][0-9]{8}$/.test(digits)) {
+    digits = `0${digits}`;
+  }
+
+  if (/^01[0125][0-9]{8}$/.test(digits)) {
+    return digits;
+  }
+
+  return null;
+}
+
+/**
  * تنسيق التاريخ بالعربية (مثال: نوفمبر 2026)
  */
 export function formatArabicDate(dateStr: string): string {

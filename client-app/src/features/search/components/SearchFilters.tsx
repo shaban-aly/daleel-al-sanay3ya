@@ -121,7 +121,14 @@ export function SearchFilters({
           )}
           {currentSort && currentSort !== "recent" && (
             <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-accent/40 bg-accent/10 ps-3 pe-1.5 py-1 font-semibold text-accent">
-              <span>الترتيب: {currentSort === "name" ? "أبجدياً بالاسم" : "الأحدث أولاً"}</span>
+              <span>
+                الترتيب:{" "}
+                {currentSort === "name"
+                  ? "أبجدياً بالاسم"
+                  : currentSort === "rating"
+                  ? "الأعلى تقييماً"
+                  : "الأحدث أولاً"}
+              </span>
               <button type="button" onClick={() => removeFilter("sort")} aria-label="إلغاء فلتر الترتيب" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:text-danger transition-colors cursor-pointer">
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -162,9 +169,10 @@ export function SearchFilters({
               <span className="h-3.5 w-1 rounded-full bg-accent" />
               <span>ترتيب النتائج</span>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {[
                 { value: "recent", label: "الأحدث أولاً" },
+                { value: "rating", label: "الأعلى تقييماً" },
                 { value: "name", label: "أبجدياً بالاسم" },
               ].map((opt) => (
                 <button

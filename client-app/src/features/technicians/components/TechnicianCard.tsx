@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Phone, MapPin, ShieldCheck } from "lucide-react";
+import { Phone, MapPin, ShieldCheck, Star } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { buildAvatarUrl } from "@/lib/storage";
 import {
@@ -131,8 +131,8 @@ export function TechnicianCard({
             {technician.full_name}
           </h3>
 
-          {/* شارة التخصص والمهنة */}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {/* شارة التخصص والمهنة + التقييم */}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold select-none border"
               style={{
@@ -144,6 +144,26 @@ export function TechnicianCard({
               <CategoryIcon className="size-3.5 shrink-0" style={{ color: `var(${colorVar})` }} aria-hidden="true" />
               <span>{technician.category_name}</span>
             </span>
+
+            {technician.reviews_count > 0 ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-elevated px-2.5 py-0.5 text-xs font-bold text-foreground select-none"
+                aria-label={`التقييم ${Number(technician.avg_rating).toFixed(1)} من 5 من ${technician.reviews_count} تقييم`}
+              >
+                <Star className="size-3.5 shrink-0 text-warning fill-warning" aria-hidden="true" />
+                <span dir="ltr" className="tabular-nums font-mono">
+                  {Number(technician.avg_rating).toFixed(1)}
+                </span>
+                <span dir="ltr" className="text-muted-foreground font-normal tabular-nums font-mono">
+                  ({technician.reviews_count})
+                </span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-elevated px-2.5 py-0.5 text-xs font-semibold text-muted-foreground select-none">
+                <Star className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span>جديد</span>
+              </span>
+            )}
           </div>
 
           {/* نبذة قصيرة عن الصنايعي */}

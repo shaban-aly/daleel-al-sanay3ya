@@ -1,24 +1,35 @@
-import { createClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
 
 /**
- * عميل Supabase مبسط للقراءة على السيرفر في client-app
- * يعتمد على Anon Key بدون كوكيز أو جلسات مستخدمين، مخصص لصفحات الدليل العامة.
+ * عميل Supabase للخادم خاص بجلسة العميل الاختيارية فقط في client-app
+ * يستخدم حصراً داخل /auth/* و /complete-profile و /account و actions المصادقة والتقييمات
+ * ممنوع استخدامه في صفحات الدليل العام أو layout.tsx لضمان كاش ISR
  */
-export function createPublicServerClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+export async function createClient() {
+  const cookieStore = await cookies();
 
-  if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error(
-      "Missing Supabase environment variables: NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY"
-    );
-  }
-
-  return createClient(supabaseUrl, supabaseAnonKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookieOptions: {
+        name: "sb-client-auth",
+      },
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(cookiesToSet) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options)
+            );
+          } catch {
+            // قد يُستدعى من Server Component حيث تعديل الكوكيز متروك للـ proxy
+          }
+        },
+      },
+    }
+  );
 }

@@ -7,6 +7,7 @@ import {
   TechnicianSidebar,
 } from "@/features/technicians";
 import { getCategories } from "@/features/categories/queries";
+import { fetchTechnicianReviews } from "@/features/reviews/queries";
 import { DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { buildAvatarUrl } from "@/lib/storage";
 import {
@@ -66,9 +67,10 @@ export default async function TechnicianDetailPage({
     notFound();
   }
 
-  const [categories, relatedTechnicians] = await Promise.all([
+  const [categories, relatedTechnicians, initialReviews] = await Promise.all([
     getCategories(),
     getRelatedPublicTechnicians(technician.category_id, technician.id, 4),
+    fetchTechnicianReviews(technician.id),
   ]);
 
   const categoryItem = categories.find((c) => c.id === technician.category_id);
@@ -106,6 +108,7 @@ export default async function TechnicianDetailPage({
             <TechnicianProfileView
               technician={technician}
               relatedTechnicians={relatedTechnicians}
+              initialReviews={initialReviews}
               categorySlug={categorySlug}
               categorySortOrder={categorySortOrder}
             />

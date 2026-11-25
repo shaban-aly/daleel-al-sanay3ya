@@ -5,11 +5,13 @@ import {
   Calendar,
   MapPin,
   ShieldCheck,
+  Star,
   UserCheck,
 } from "lucide-react";
 import { buildAvatarUrl } from "@/lib/storage";
 import { formatArabicDate } from "@/lib/utils";
 import { FavoriteButton } from "@/features/favorites";
+import { TechnicianReviewsSection, type PublicReview } from "@/features/reviews";
 import type { PublicTechnician } from "../types";
 import { TechnicianHeroImage } from "./TechnicianHeroImage";
 import { StickyProfileBar } from "./StickyProfileBar";
@@ -19,16 +21,18 @@ import { CompactRelatedTechnicians } from "./CompactRelatedTechnicians";
 export interface TechnicianProfileViewProps {
   technician: PublicTechnician;
   relatedTechnicians?: PublicTechnician[];
+  initialReviews?: PublicReview[];
   categorySlug?: string;
   categorySortOrder?: number;
 }
 
 /**
- * العمود الرئيسي لملف الصنايعي يضم مسار التنقل، كارت الهيرو، نبذة العمل، وبطاقة الطمأنينة
+ * العمود الرئيسي لملف الصنايعي يضم مسار التنقل، كارت الهيرو، نبذة العمل، التقييمات، وبطاقة الطمأنينة
  */
 export function TechnicianProfileView({
   technician,
   relatedTechnicians = [],
+  initialReviews = [],
   categorySlug,
   categorySortOrder = 0,
 }: TechnicianProfileViewProps) {
@@ -86,6 +90,20 @@ export function TechnicianProfileView({
               <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
               <span>موثّق</span>
             </span>
+            {technician.reviews_count > 0 && (
+              <a
+                href="#reviews"
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-elevated px-3 py-1 text-xs font-bold text-foreground hover:border-accent transition-colors"
+              >
+                <Star className="size-3.5 text-warning fill-warning" aria-hidden="true" />
+                <span dir="ltr" className="tabular-nums font-mono">
+                  {Number(technician.avg_rating).toFixed(1)}
+                </span>
+                <span dir="ltr" className="text-muted-foreground font-normal tabular-nums font-mono">
+                  ({technician.reviews_count})
+                </span>
+              </a>
+            )}
           </div>
         </div>
 
@@ -153,7 +171,16 @@ export function TechnicianProfileView({
         </div>
       </section>
 
-      {/* 5. حفظ ومشاركة الصفحة على الموبايل */}
+      {/* 5. تقييمات العملاء ونموذج إضافة تقييم */}
+      <TechnicianReviewsSection
+        technicianId={technician.id}
+        categorySlug={categorySlug}
+        avgRating={technician.avg_rating}
+        reviewsCount={technician.reviews_count}
+        initialReviews={initialReviews}
+      />
+
+      {/* 6. حفظ ومشاركة الصفحة على الموبايل */}
       <section aria-label="خيارات حفظ ومشاركة بروفايل الصنايعي" className="flex flex-col items-center gap-3 lg:hidden">
         <div className="w-full max-w-xs">
           <FavoriteButton technicianId={technician.id} variant="profile" />

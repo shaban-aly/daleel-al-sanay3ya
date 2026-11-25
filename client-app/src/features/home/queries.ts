@@ -80,7 +80,7 @@ const fetchHomeFeaturedTechnicians = cachedQuery(
       const { data, error } = await supabase
         .from("public_technicians")
         .select(
-          "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name"
+          "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count"
         )
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })

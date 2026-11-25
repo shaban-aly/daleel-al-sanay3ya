@@ -3,7 +3,7 @@ import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
 import type { PublicTechnician } from "./types";
 
 const PUBLIC_TECHNICIAN_FIELDS =
-  "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name";
+  "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count";
 
 /**
  * جلب بيانات فني موثق محدد بالمعرف من الـ View المحمي public_technicians

@@ -7,7 +7,7 @@ import { ArrowRight, Briefcase, Users, MapPin, Search, X, RotateCcw, SlidersHori
 import { TechnicianCard } from "@/features/technicians";
 import { Pagination } from "@/components/ui";
 import { getCategoryColorVar } from "@/lib/utils";
-import { getCategoryIcon } from "../utils";
+import { getCategoryIcon, sortCategoryTechnicians } from "../utils";
 import type { Category } from "../types";
 import type { PublicTechnician } from "@/features/technicians/types";
 import { CategoryFiltersModal } from "./CategoryFiltersModal";
@@ -41,16 +41,15 @@ export function CategoryTechniciansView({
 
   const activeArea = selectedArea && selectedArea !== "all" ? selectedArea : null;
   const activeQuery = searchQuery && searchQuery.trim().length > 0 ? searchQuery.trim() : null;
-  const activeSort = selectedSort === "recent" ? "recent" : "verified";
+  const activeSort =
+    selectedSort === "recent" ? "recent" : selectedSort === "rating" ? "rating" : "verified";
   const isFiltered = Boolean(activeArea || activeQuery || activeSort !== "verified");
   const activeFilterCount = (activeArea ? 1 : 0) + (activeSort !== "verified" ? 1 : 0);
 
-  const displayTechnicians = useMemo(() => {
-    if (activeSort === "recent") {
-      return [...technicians].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    }
-    return technicians;
-  }, [technicians, activeSort]);
+  const displayTechnicians = useMemo(
+    () => sortCategoryTechnicians(technicians, activeSort),
+    [technicians, activeSort]
+  );
 
   const totalPages = Math.ceil(displayTechnicians.length / PAGE_SIZE);
   const safePage = Math.max(1, Math.min(currentPage, totalPages || 1));
@@ -220,14 +219,10 @@ export function CategoryTechniciansView({
             <span className="ps-2 pe-1 text-xs font-bold text-muted-foreground">ترتيب:</span>
             {[
               { value: "verified", label: "الموثّقون أولاً" },
+              { value: "rating", label: "الأعلى تقييماً" },
               { value: "recent", label: "الأحدث أولاً" },
             ].map((opt) => (
-              <Link
-                key={opt.value}
-                href={buildFilterUrl(activeArea, opt.value)}
-                scroll={false}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${activeSort === opt.value ? "bg-accent text-on-accent shadow-2xs" : "text-muted-foreground hover:text-foreground"}`}
-              >
+              <Link key={opt.value} href={buildFilterUrl(activeArea, opt.value)} scroll={false} className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${activeSort === opt.value ? "bg-accent text-on-accent shadow-2xs" : "text-muted-foreground hover:text-foreground"}`}>
                 {opt.label}
               </Link>
             ))}

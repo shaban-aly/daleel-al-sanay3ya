@@ -81,7 +81,7 @@ const fetchSearchTechnicians = cachedQuery(
       let queryBuilder = supabase
         .from("public_technicians")
         .select(
-          "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name"
+          "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count"
         );
 
       // 1. فلتر التصنيف (يدعم slug أو id)
@@ -151,9 +151,15 @@ const fetchSearchTechnicians = cachedQuery(
         }
       }
 
-      // ترتيب: أبجدياً بالاسم أو الأحدث أولاً
+      // ترتيب: أبجدياً بالاسم أو الأعلى تقييماً أو الأحدث أولاً
       if (sort === "name") {
         queryBuilder = queryBuilder.order("full_name", { ascending: true });
+      } else if (sort === "rating") {
+        queryBuilder = queryBuilder
+          .order("avg_rating", { ascending: false })
+          .order("reviews_count", { ascending: false })
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false });
       } else {
         queryBuilder = queryBuilder
           .order("created_at", { ascending: false })
@@ -277,7 +283,7 @@ const fetchSearchModalData = cachedQuery(
   },
   ["search", "modal-data"],
   {
-    tags: [CACHE_TAGS.categories, CACHE_TAGS.areas, CACHE_TAGS.homeFeatured],
+    tags: [CACHE_TAGS.categories, CACHE_TAGS.areas],
   }
 );
 

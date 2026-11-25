@@ -6,7 +6,7 @@ import type { PublicTechnician } from "./types";
  * الأعمدة المصرح بها حصراً من View public_technicians (حظر تام لـ SELECT *)
  */
 const PUBLIC_TECHNICIAN_FIELDS =
-  "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name";
+  "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count";
 
 /**
  * جلب بيانات الفنيين المحددين بمجموعة معرفات من View public_technicians

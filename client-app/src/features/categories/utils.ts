@@ -21,6 +21,25 @@ import {
 /**
  * تحديد أيقونة مناسبة للمهنة بناءً على اسمها أو الرمز أو الـ slug
  */
+export function sortCategoryTechnicians<
+  T extends { created_at: string; avg_rating?: number; reviews_count?: number }
+>(technicians: T[], sort: string): T[] {
+  if (sort === "recent") {
+    return [...technicians].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }
+  if (sort === "rating") {
+    return [...technicians].sort(
+      (a, b) =>
+        Number(b.avg_rating || 0) - Number(a.avg_rating || 0) ||
+        (b.reviews_count || 0) - (a.reviews_count || 0) ||
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }
+  return technicians;
+}
+
 export function getCategoryIcon(icon?: string | null, slug?: string, name?: string): LucideIcon {
   const key = `${icon || ""} ${slug || ""} ${name || ""}`.toLowerCase();
 
