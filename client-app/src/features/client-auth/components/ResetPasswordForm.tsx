@@ -2,43 +2,102 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { Lock, AlertCircle } from "lucide-react";
+import { Lock, AlertCircle, ShieldAlert } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 import { updatePasswordAction } from "../recovery-actions";
-import type { ClientAuthActionState } from "../types";
+import { ClientSignOutButton } from "./ClientSignOutButton";
+import type {
+  ClientAuthActionState,
+  ResetPasswordSessionStatus,
+} from "../types";
 
 export interface ResetPasswordFormProps {
-  hasSession: boolean;
+  sessionStatus: ResetPasswordSessionStatus;
+  blockedReason?: string | null;
 }
 
 const initialState: ClientAuthActionState = {};
 
-export function ResetPasswordForm({ hasSession }: ResetPasswordFormProps) {
+export function ResetPasswordForm({
+  sessionStatus,
+  blockedReason,
+}: ResetPasswordFormProps) {
   const [state, formAction, isPending] = useActionState(
     updatePasswordAction,
     initialState
   );
 
-  if (!hasSession) {
+  if (sessionStatus !== "valid") {
+    const isRestricted =
+      sessionStatus === "banned" ||
+      sessionStatus === "deleted" ||
+      sessionStatus === "wrong_role";
+
+    let title = "انتهت صلاحية رابط الاستعادة";
+    let description = "يرجى طلب رابط جديد لإعادة تعيين كلمة المرور لحسابك.";
+    let ctaHref = "/forgot-password";
+    let ctaLabel = "طلب رابط استعادة جديد";
+
+    if (sessionStatus === "deleted") {
+      title = "تم حذف هذا الحساب";
+      description =
+        blockedReason ||
+        "تم حذف هذا الحساب من قِبل الإدارة ولا يمكن تعديل كلمة المرور أو استخدامه.";
+    } else if (sessionStatus === "banned") {
+      title = "الحساب مقيد من قِبل الإدارة";
+      description =
+        blockedReason ||
+        "تم تقييد هذا الحساب من قِبل الإدارة ولا يمكن تغيير كلمة المرور.";
+    } else if (sessionStatus === "wrong_role") {
+      title = "هذا الحساب غير مخصص لبوابة العملاء";
+      description =
+        blockedReason ||
+        "هذا البريد مسجل كحساب إدارة أو صنايعي، ولا يمكن تعديل كلمة مروره من بوابة العملاء.";
+    } else if (sessionStatus === "unconfirmed") {
+      title = "يرجى تأكيد البريد الإلكتروني أولاً";
+      description =
+        "يجب تأكيد بريدك الإلكتروني أولاً قبل تعيين كلمة مرور جديدة.";
+      ctaHref = "/login";
+      ctaLabel = "العودة لتسجيل الدخول";
+    } else if (sessionStatus === "verification_failed") {
+      title = "تعذر التحقق من صلاحية الحساب";
+      description =
+        "حدث خطأ مؤقت أثناء التحقق من الحساب. يرجى المحاولة مرة أخرى لاحقاً.";
+    }
+
     return (
-      <div className="rounded-[var(--radius-card)] border border-border bg-card p-6 shadow-[var(--card-shadow)] text-center space-y-4">
+      <div
+        className={`rounded-[var(--radius-card)] border bg-card p-6 shadow-[var(--card-shadow)] text-center space-y-4 ${
+          isRestricted ? "border-danger/30" : "border-border"
+        }`}
+      >
         <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
-          <AlertCircle className="size-6" aria-hidden="true" />
+          {isRestricted ? (
+            <ShieldAlert className="size-6" aria-hidden="true" />
+          ) : (
+            <AlertCircle className="size-6" aria-hidden="true" />
+          )}
         </div>
         <div className="space-y-1.5">
-          <h1 className="text-lg font-bold text-foreground">
-            انتهت صلاحية رابط الاستعادة
-          </h1>
+          <h1 className="text-lg font-bold text-foreground">{title}</h1>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            يرجى طلب رابط جديد لإعادة تعيين كلمة المرور لحسابك.
+            {description}
           </p>
         </div>
-        <Link
-          href="/forgot-password"
-          className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity"
-        >
-          طلب رابط استعادة جديد
-        </Link>
+        {isRestricted ? (
+          <ClientSignOutButton
+            fullWidth
+            label="تسجيل الخروج واستخدام حساب آخر"
+            showIcon={false}
+          />
+        ) : (
+          <Link
+            href={ctaHref}
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity"
+          >
+            {ctaLabel}
+          </Link>
+        )}
       </div>
     );
   }

@@ -162,7 +162,7 @@ export function SearchFilters({
           {/* قسم الترتيب */}
           <div>
             <div className="text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
-              <span className="h-3.5 w-1 rounded-full bg-accent" />
+              <span className="h-3.5 w-1 rounded-full bg-accent" aria-hidden="true" />
               <span>ترتيب النتائج</span>
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -181,7 +181,7 @@ export function SearchFilters({
                       : "border-border bg-background text-muted-foreground hover:border-accent hover:text-foreground"
                   }`}
                 >
-                  {draft.sort === opt.value && <Check className="h-3.5 w-3.5" />}
+                  {draft.sort === opt.value && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
                   <span>{opt.label}</span>
                 </button>
               ))}
@@ -194,7 +194,7 @@ export function SearchFilters({
           <div>
             <div className="text-xs font-bold text-foreground mb-2 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <span className="h-3.5 w-1 rounded-full bg-accent" />
+                <span className="h-3.5 w-1 rounded-full bg-accent" aria-hidden="true" />
                 <span>التخصص</span>
               </span>
               {draft.category && (
@@ -239,7 +239,7 @@ export function SearchFilters({
           <div>
             <div className="text-xs font-bold text-foreground mb-2 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <span className="h-3.5 w-1 rounded-full bg-action" />
+                <span className="h-3.5 w-1 rounded-full bg-action" aria-hidden="true" />
                 <span>المنطقة</span>
               </span>
               {draft.area && (

@@ -196,7 +196,7 @@ function ImageViewerContent({ src, alt, title, onClose }: ImageViewerContentProp
       tabIndex={-1}
       className="fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-sm select-none touch-none focus:outline-none"
     >
-      <div className="relative z-20 flex items-center justify-between border-b border-border bg-card/85 px-4 py-3 backdrop-blur-md">
+      <div className="relative z-20 flex items-center justify-between border-b border-border-strong bg-popover/90 px-4 py-3 backdrop-blur-md">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -282,7 +282,7 @@ function ImageViewerContent({ src, alt, title, onClose }: ImageViewerContentProp
         </div>
       </div>
 
-      <div className="border-t border-border bg-card/85 px-4 py-2.5 text-center text-xs text-muted-foreground backdrop-blur-md">
+      <div className="border-t border-border-strong bg-popover/90 px-4 py-2.5 text-center text-xs text-muted-foreground backdrop-blur-md">
         <span>اضغط مرتين للتكبير السريع أو استخدم أزرار التكبير</span>
       </div>
     </div>,

@@ -88,7 +88,7 @@ function CategoryFiltersModalContent({
         {/* قسم الترتيب */}
         <div>
           <div className="text-xs font-bold text-foreground mb-2.5 flex items-center gap-1.5">
-            <span className="h-3.5 w-1 rounded-full bg-accent" />
+            <span className="h-3.5 w-1 rounded-full bg-accent" aria-hidden="true" />
             <span>ترتيب النتائج</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -106,7 +106,7 @@ function CategoryFiltersModalContent({
                     : "border-border bg-background text-muted-foreground hover:border-accent hover:text-foreground"
                 }`}
               >
-                {draftSort === opt.value && <Check className="h-3.5 w-3.5" />}
+                {draftSort === opt.value && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
                 <span>{opt.label}</span>
               </button>
             ))}
@@ -119,7 +119,7 @@ function CategoryFiltersModalContent({
         <div>
           <div className="text-xs font-bold text-foreground mb-2.5 flex items-center justify-between">
             <span className="flex items-center gap-1.5">
-              <span className="h-3.5 w-1 rounded-full bg-accent" />
+              <span className="h-3.5 w-1 rounded-full bg-accent" aria-hidden="true" />
               <span>اختر المنطقة</span>
             </span>
             {draftArea && (

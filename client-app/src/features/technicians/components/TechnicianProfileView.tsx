@@ -130,7 +130,12 @@ export function TechnicianProfileView({
             {joinedDate && (
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-medium">
                 <Calendar className="size-3.5" aria-hidden="true" />
-                <span>انضم في {joinedDate}</span>
+                <span>
+                  انضم في{" "}
+                  <span dir="ltr" className="tabular-nums">
+                    {joinedDate}
+                  </span>
+                </span>
               </span>
             )}
           </div>

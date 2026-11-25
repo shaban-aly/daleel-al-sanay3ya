@@ -59,12 +59,12 @@ export function BottomSheet({ open, onClose, title, children, footer }: BottomSh
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`relative z-10 flex max-h-[90dvh] w-full flex-col rounded-t-3xl border-t border-border bg-card shadow-[var(--card-shadow)] transition-transform duration-250 ease-out focus:outline-none ${
+        className={`relative z-10 flex max-h-[90dvh] w-full flex-col rounded-t-3xl border-t border-border-strong bg-popover shadow-[var(--card-shadow)] transition-transform duration-250 ease-out focus:outline-none ${
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
-        <div className="shrink-0 border-b border-border px-5 pb-3.5 pt-3">
-          <span aria-hidden="true" className="mx-auto mb-3 block h-1.5 w-12 rounded-full bg-border" />
+        <div className="shrink-0 border-b border-border-strong px-5 pb-3.5 pt-3">
+          <span aria-hidden="true" className="mx-auto mb-3 block h-1.5 w-12 rounded-full bg-border-strong" />
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-base sm:text-lg font-bold text-foreground">{title}</h2>
             <button
@@ -80,7 +80,7 @@ export function BottomSheet({ open, onClose, title, children, footer }: BottomSh
 
         <div className="flex-1 overflow-y-auto p-4">{children}</div>
 
-        {footer && <div className="shrink-0 border-t border-border p-4 bg-card">{footer}</div>}
+        {footer && <div className="shrink-0 border-t border-border-strong p-4 bg-popover">{footer}</div>}
       </div>
     </div>,
     document.body

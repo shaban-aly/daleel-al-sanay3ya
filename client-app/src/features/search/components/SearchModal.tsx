@@ -89,10 +89,10 @@ export function SearchModal() {
         aria-modal="true"
         aria-label="نافذة البحث السريع"
         tabIndex={-1}
-        className="flex h-full w-full flex-col bg-background/98 focus:outline-none md:h-auto md:max-h-[85vh] md:w-full md:max-w-3xl md:rounded-2xl md:border md:border-border md:shadow-2xl overflow-hidden"
+        className="flex h-full w-full flex-col bg-popover focus:outline-none md:h-auto md:max-h-[85vh] md:w-full md:max-w-3xl md:rounded-2xl md:border md:border-border-strong md:shadow-2xl overflow-hidden"
       >
         {/* رأس النافذة مع حقل البحث */}
-        <div className="flex items-center gap-2 border-b border-border bg-card/85 px-4 py-3 md:rounded-t-2xl">
+        <div className="flex items-center gap-2 border-b border-border-strong bg-popover px-4 py-3 md:rounded-t-2xl">
           <button
             type="button"
             onClick={closeSearch}
@@ -122,7 +122,7 @@ export function SearchModal() {
               onKeyDown={handleKeyDown}
               placeholder="ابحث عن صنايعي، تخصص، أو منطقة بالسويس..."
               aria-label="نص البحث"
-              className="min-h-12 w-full rounded-full border border-border bg-background py-2 pe-11 ps-12 text-base text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none shadow-xs"
+              className="min-h-12 w-full rounded-full border border-border-strong bg-background py-2 pe-11 ps-12 text-base text-foreground placeholder:text-muted-foreground focus:border-accent focus:outline-none shadow-xs"
             />
 
             {query.trim().length > 0 ? (
@@ -207,7 +207,7 @@ export function SearchModal() {
         </div>
 
         {/* شريط اختصارات لوحة المفاتيح في الديسكتوب */}
-        <div className="hidden md:flex items-center justify-between border-t border-border/70 bg-card/50 px-4 py-2.5 text-xs text-muted-foreground select-none">
+        <div className="hidden md:flex items-center justify-between border-t border-border-strong bg-elevated/60 px-4 py-2.5 text-xs text-muted-foreground select-none">
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
               <kbd className="inline-flex h-5 items-center justify-center rounded border border-border/80 bg-background px-1.5 font-mono text-xs font-semibold text-foreground shadow-2xs">↑</kbd>

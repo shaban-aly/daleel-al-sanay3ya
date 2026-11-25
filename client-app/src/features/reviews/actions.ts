@@ -181,15 +181,99 @@ export async function upsertReviewAction(input: {
 
   if (upsertError || !saved) {
     const msg = upsertError?.message || "";
+    const lowerMsg = msg.toLowerCase();
+
+    if (
+      upsertError?.code === "P0001" ||
+      lowerMsg.includes("hidden reviews cannot be modified")
+    ) {
+      if (lowerMsg.includes("moderation fields")) {
+        return {
+          error: "غير مصرح بتعديل حقول الإشراف الخاصة بالتقييم.",
+          code: "RESTRICTED",
+        };
+      }
+      return {
+        error: "تم إخفاء هذا التقييم من قبل الإدارة ولا يمكن تعديله.",
+        code: "RESTRICTED",
+      };
+    }
+
     if (
       upsertError?.code === "42501" ||
-      msg.toLowerCase().includes("row-level security")
+      lowerMsg.includes("row-level security")
     ) {
+      try {
+        const [{ data: latestReview }, { data: latestProfile }, ownTechRes] =
+          await Promise.all([
+            supabase
+              .from("technician_reviews")
+              .select("status")
+              .eq("technician_id", technicianId)
+              .eq("user_id", user.id)
+              .maybeSingle(),
+            supabase
+              .from("client_profiles")
+              .select("is_banned, is_deleted, profile_completed")
+              .eq("user_id", user.id)
+              .maybeSingle(),
+            supabase.rpc("is_own_technician", {
+              p_technician_id: technicianId,
+            }),
+          ]);
+
+        if (latestReview?.status === "hidden") {
+          return {
+            error: "تم إخفاء هذا التقييم من قبل الإدارة ولا يمكن تعديله.",
+            code: "RESTRICTED",
+          };
+        }
+
+        if (!user.email_confirmed_at) {
+          return {
+            error: "يجب تأكيد بريدك الإلكتروني أولاً قبل إضافة تقييم.",
+            code: "UNAUTHENTICATED",
+          };
+        }
+
+        if (latestProfile?.is_banned || latestProfile?.is_deleted) {
+          return {
+            error: "حسابك مقيد ولا يمكنه إضافة أو تعديل التقييمات.",
+            code: "RESTRICTED",
+          };
+        }
+
+        if (!latestProfile || !latestProfile.profile_completed) {
+          return {
+            error: "يرجى إكمال بيانات حسابك أولاً قبل إضافة تقييم.",
+            code: "INCOMPLETE_PROFILE",
+          };
+        }
+
+        if (!ownTechRes.error && ownTechRes.data === true) {
+          return {
+            error: "لا يمكنك تقييم حسابك الشخصي كصنايعي.",
+            code: "RESTRICTED",
+          };
+        }
+
+        const latestRole = await verifyClientExclusiveRole(supabase);
+        if (latestRole.blockedRole) {
+          return {
+            error: getBlockedRoleErrorMessage(latestRole.blockedRole),
+            code: "RESTRICTED",
+          };
+        }
+      } catch {
+        // المتابعة للرسالة الافتراضية المقيدة في حال تعذر الفحص الإضافي
+      }
+
       return {
         error: "لا يمكنك تقييم حسابك الشخصي كصنايعي أو إضافة تقييم غير مصرح به.",
         code: "RESTRICTED",
       };
     }
+
     console.error("Error saving technician review:", upsertError);
     return { error: "حدث خطأ أثناء حفظ التقييم. يرجى المحاولة مرة أخرى." };
   }

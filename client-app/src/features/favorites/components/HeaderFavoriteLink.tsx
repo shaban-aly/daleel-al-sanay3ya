@@ -24,6 +24,7 @@ export function HeaderFavoriteLink() {
 
       {showBadge && (
         <span
+          dir="ltr"
           aria-hidden="true"
           className="absolute -top-1.5 -end-1.5 flex min-w-5 h-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent shadow-xs animate-in zoom-in-50 duration-200 tabular-nums"
         >

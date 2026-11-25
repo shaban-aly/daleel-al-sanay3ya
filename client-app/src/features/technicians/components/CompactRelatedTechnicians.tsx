@@ -43,7 +43,10 @@ export function CompactRelatedTechnicians({
           </h2>
         </div>
         <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 font-mono text-xs font-bold text-accent">
-          {technicians.length} متاح
+          <span dir="ltr" className="tabular-nums">
+            {technicians.length}
+          </span>{" "}
+          متاح
         </span>
       </div>
 

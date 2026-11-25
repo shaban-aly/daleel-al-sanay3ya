@@ -151,6 +151,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
           >
             <span>الكل</span>
             <span
+              dir="ltr"
               className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
                 activeCategory === null
                   ? "bg-on-accent/20 text-on-accent"
@@ -178,6 +179,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
               >
                 <span>{name}</span>
                 <span
+                  dir="ltr"
                   className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
                     isSelected
                       ? "bg-on-accent/20 text-on-accent"

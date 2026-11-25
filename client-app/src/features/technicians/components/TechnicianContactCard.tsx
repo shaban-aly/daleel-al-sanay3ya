@@ -98,7 +98,10 @@ export function TechnicianContactCard({
         </p>
         {joinedDate && (
           <p className="text-center text-xs text-muted-foreground">
-            عضو موثّق بالدليل منذ {joinedDate}
+            عضو موثّق بالدليل منذ{" "}
+            <span dir="ltr" className="tabular-nums">
+              {joinedDate}
+            </span>
           </p>
         )}
         <div className="flex justify-center">

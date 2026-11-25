@@ -29,6 +29,15 @@ export interface ClientReviewSummary {
 
 export type BlockedAccountRole = "admin" | "technician";
 
+export type ResetPasswordSessionStatus =
+  | "valid"
+  | "expired"
+  | "banned"
+  | "deleted"
+  | "wrong_role"
+  | "unconfirmed"
+  | "verification_failed";
+
 export function getBlockedRoleErrorMessage(role: BlockedAccountRole): string {
   if (role === "admin") {
     return "هذا البريد خاص بحساب الإدارة، ولا يمكن استخدامه للدخول كعميل. يرجى استخدام بريد شخصي آخر.";

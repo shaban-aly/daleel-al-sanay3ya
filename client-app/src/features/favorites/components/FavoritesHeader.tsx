@@ -1,14 +1,30 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { Bookmark, Trash2, RotateCcw } from "lucide-react";
 import type { FavoritesHeaderProps } from "../types";
 
-function formatTechnicianCount(count: number): string {
+function formatTechnicianCount(count: number): ReactNode {
   if (count === 1) return "صنايعي واحد محفوظ";
   if (count === 2) return "صنايعيان محفوظان";
-  if (count >= 3 && count <= 10) return `${count} صنايعية محفوظين`;
-  return `${count} صنايعي محفوظ`;
+  if (count >= 3 && count <= 10) {
+    return (
+      <>
+        <span dir="ltr" className="tabular-nums">
+          {count}
+        </span>{" "}
+        صنايعية محفوظين
+      </>
+    );
+  }
+  return (
+    <>
+      <span dir="ltr" className="tabular-nums">
+        {count}
+      </span>{" "}
+      صنايعي محفوظ
+    </>
+  );
 }
 
 export function FavoritesHeader({ count, onClear }: FavoritesHeaderProps) {

@@ -2,11 +2,18 @@ import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createPublicClient } from "@/lib/supabase/public";
 import { syncClientProfile } from "./sync-profile";
-import type { ClientProfile, ClientReviewSummary } from "./types";
+import type {
+  BlockedAccountRole,
+  ClientProfile,
+  ClientReviewSummary,
+} from "./types";
 
 export interface CurrentClientSession {
   user: User | null;
   profile: ClientProfile | null;
+  blockedRole?: BlockedAccountRole | null;
+  roleVerificationFailed?: boolean;
+  isEmailUnconfirmed?: boolean;
 }
 
 /**
@@ -21,14 +28,23 @@ export async function getCurrentClientProfile(): Promise<CurrentClientSession> {
       error,
     } = await supabase.auth.getUser();
 
-    if (error || !user || !user.email_confirmed_at) {
+    if (error || !user) {
       return { user: null, profile: null };
+    }
+
+    if (!user.email_confirmed_at) {
+      return { user: null, profile: null, isEmailUnconfirmed: true };
     }
 
     const { profile, blockedRole, roleVerificationFailed } =
       await syncClientProfile(supabase, user);
     if (blockedRole || roleVerificationFailed) {
-      return { user: null, profile: null };
+      return {
+        user: null,
+        profile: null,
+        blockedRole: blockedRole ?? null,
+        roleVerificationFailed: Boolean(roleVerificationFailed),
+      };
     }
     return { user, profile };
   } catch (err) {
