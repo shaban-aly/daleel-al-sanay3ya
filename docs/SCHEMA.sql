@@ -1,9 +1,10 @@
 -- ============================================================
--- SCHEMA.sql — دليل الصنايعية (الإصدار الثاني v2)
+-- SCHEMA.sql — دليل الصنايعية (الخط الأساسي الموحّد: Migrations 001–012 + هدف المرحلة الأولى Stage 1: Migrations 013–014)
 -- ينطبق على التطبيقات الثلاثة في الـ Monorepo:
 --   1) admin-app      (بورت 3001 - لوحة تحكم الإدارة وتدقيق الوثائق والاشتراكات والتقييمات والعملاء)
---   2) client-app     (بورت 3000 - الدليل العام للعملاء مع مصادقة اختيارية للتقييمات وإدارة الحساب)
---   3) technician-app (بورت 3002 - بوابة الصنايعية: تسجيل، إكمال بيانات، وتجديد اشتراك)
+--   2) client-app     (بورت 3000 - الدليل العام للعملاء مع مصادقة اختيارية للتقييمات وتتبع التفاعل بدون كوكيز)
+--   3) technician-app (بورت 3002 - بوابة الصنايعية: تسجيل، إكمال بيانات، إحصائيات، وتجديد الاشتراك بالباقات)
+-- ملاحظة: العناصر المضافة أو المعدّلة في المرحلة الأولى موسومة بوضوح بتعليقات [Stage 1 Target: Migrations 013–014].
 -- ============================================================
 
 -- 0) الإضافات المطلوبة (Extensions)
@@ -27,12 +28,15 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.admin_users WHERE user_id = auth.uid()
   );
 $$;
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 
 CREATE POLICY "Admins can view admin list"
   ON public.admin_users FOR SELECT
@@ -58,9 +62,10 @@ CREATE TABLE public.categories (
 
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 
+-- (Migration 010: حصر سياسة القراءة العامة على is_active = true لتفادي استدعاء is_admin() لغير المصرح لهم)
 CREATE POLICY "Anyone can view active categories"
   ON public.categories FOR SELECT
-  USING (is_active = true OR public.is_admin());
+  USING (is_active = true);
 
 CREATE POLICY "Admins manage categories"
   ON public.categories FOR ALL
@@ -82,7 +87,7 @@ ALTER TABLE public.areas ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Anyone can view active areas"
   ON public.areas FOR SELECT
-  USING (is_active = true OR public.is_admin());
+  USING (is_active = true);
 
 CREATE POLICY "Admins manage areas"
   ON public.areas FOR ALL
@@ -107,6 +112,9 @@ CREATE TABLE public.technicians (
   rejection_reason text,
   subscription_ends_at timestamptz, -- NULL حتى يفعّل الأدمن الاشتراك
   is_active boolean NOT NULL DEFAULT true,
+  -- [Stage 1 Target: Migration 013] فصل شارة التوثيق اليدوي وموعد آخر تذكير بالانتهاء
+  is_verified boolean NOT NULL DEFAULT false,
+  last_expiry_reminder_at timestamptz NULL,
   avg_rating numeric(3,2) NOT NULL DEFAULT 0,
   reviews_count int NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -126,16 +134,18 @@ CREATE INDEX IF NOT EXISTS idx_technicians_full_name_trgm
 CREATE INDEX IF NOT EXISTS idx_technicians_bio_trgm
   ON public.technicians USING gin (bio gin_trgm_ops);
 
+-- [Stage 1 Target: Migration 013] فهرس ترتيب التقييم مع أسبقية is_verified عند التساوي
 CREATE INDEX IF NOT EXISTS idx_technicians_category_rating_sort
-  ON public.technicians (category_id, avg_rating DESC, reviews_count DESC, created_at DESC, id DESC)
+  ON public.technicians (category_id, avg_rating DESC, is_verified DESC, reviews_count DESC, created_at DESC, id DESC)
   WHERE verification_status = 'approved' AND is_active = true;
 
 ALTER TABLE public.technicians ENABLE ROW LEVEL SECURITY;
 
--- تحديث updated_at تلقائياً
+-- تحديث updated_at تلقائياً (Migration 010: search_path + revoke)
 CREATE OR REPLACE FUNCTION public.handle_updated_at()
 RETURNS trigger
 LANGUAGE plpgsql
+SET search_path = public, pg_temp
 AS $$
 BEGIN
   NEW.updated_at = now();
@@ -143,17 +153,20 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.handle_updated_at() FROM PUBLIC, anon, authenticated;
+
 CREATE TRIGGER trg_technicians_updated_at
   BEFORE UPDATE ON public.technicians
   FOR EACH ROW
   EXECUTE FUNCTION public.handle_updated_at();
 
--- حماية الحقول الحساسة من تعديل الصنايعي + قفل البطاقة بعد القبول
+-- حماية الحقول الحساسة من تعديل الصنايعي + قفل البطاقة والاسم والمهنة بعد القبول
+-- [Stage 1 Target: Migration 013] منع تعديل is_verified و last_expiry_reminder_at وقفل full_name و category_id بعد القبول
 CREATE OR REPLACE FUNCTION public.protect_technician_fields()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
   -- الأدمن له صلاحية تعديل كل الحقول
@@ -168,17 +181,23 @@ BEGIN
     RAISE EXCEPTION 'Not authorized to modify rating statistics';
   END IF;
 
-  -- منع الصنايعي من تغيير ملكية الحساب أو الاشتراك أو حالة التفعيل
+  -- منع الصنايعي من تغيير ملكية الحساب أو الاشتراك أو حالة التفعيل أو شارة التوثيق أو توقيت التذكير
   IF NEW.user_id IS DISTINCT FROM OLD.user_id
      OR NEW.subscription_ends_at IS DISTINCT FROM OLD.subscription_ends_at
-     OR NEW.is_active IS DISTINCT FROM OLD.is_active THEN
+     OR NEW.is_active IS DISTINCT FROM OLD.is_active
+     OR NEW.is_verified IS DISTINCT FROM OLD.is_verified
+     OR NEW.last_expiry_reminder_at IS DISTINCT FROM OLD.last_expiry_reminder_at THEN
     RAISE EXCEPTION 'Not authorized to modify subscription or account status fields';
   END IF;
 
-  -- منع تغيير صورة البطاقة بعد القبول
+  -- منع تغيير صورة البطاقة أو الاسم أو المهنة بعد القبول
   IF OLD.verification_status = 'approved'
-     AND NEW.id_card_path IS DISTINCT FROM OLD.id_card_path THEN
-    RAISE EXCEPTION 'ID card is locked after approval';
+     AND (
+       NEW.id_card_path IS DISTINCT FROM OLD.id_card_path
+       OR NEW.full_name IS DISTINCT FROM OLD.full_name
+       OR NEW.category_id IS DISTINCT FROM OLD.category_id
+     ) THEN
+    RAISE EXCEPTION 'Verified identity fields and ID card are locked after approval';
   END IF;
 
   -- إذا كان مرفوضاً وأعاد رفع البطاقة، ترجع الحالة تلقائياً إلى قيد المراجعة
@@ -197,6 +216,8 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.protect_technician_fields() FROM PUBLIC, anon, authenticated;
 
 CREATE TRIGGER trg_protect_technician_fields
   BEFORE UPDATE ON public.technicians
@@ -227,6 +248,7 @@ CREATE POLICY "Admins can delete technician"
 --   - يتيح للـ anon قراءة بيانات الصنايعية الموثّقين بدون GRANT على جدول technicians.
 --   - يضمن إخفاء id_card_path وكل الحسابات غير المؤهلة بشكل مطلق بغض النظر عن RLS.
 --   - أي تعديل على WHERE conditions هنا هو خط الدفاع الأول للخصوصية — لا تعدّله بدون مراجعة.
+-- [Stage 1 Target: Migration 013] إضافة t.is_verified كعمود 18 بعد category_slug
 CREATE OR REPLACE VIEW public.public_technicians AS
 SELECT
   t.id,
@@ -245,7 +267,8 @@ SELECT
   c.short_name AS category_short_name,
   t.avg_rating,
   t.reviews_count,
-  c.slug AS category_slug
+  c.slug AS category_slug,
+  t.is_verified
 FROM public.technicians t
 JOIN public.categories c ON c.id = t.category_id AND c.is_active = true
 JOIN public.areas a ON a.id = t.area_id AND a.is_active = true
@@ -292,13 +315,48 @@ $$;
 REVOKE ALL ON FUNCTION public.get_category_available_areas(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_category_available_areas(uuid) TO anon, authenticated;
 
--- 7) جدول طلبات تجديد الاشتراك (رفع صورة الإيصال)
+-- 7) جدول باقات الاشتراك وطلبات تجديد الاشتراك (subscription_plans + subscription_requests)
+-- [Stage 1 Target: Migrations 013–014]
+CREATE TABLE public.subscription_plans (
+  code text PRIMARY KEY CHECK (code IN ('1m', '3m', '6m', '1y')),
+  name_ar text NOT NULL,
+  duration_days integer NOT NULL CHECK (duration_days > 0),
+  price_egp integer NOT NULL CHECK (price_egp > 0),
+  is_active boolean NOT NULL DEFAULT true,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.subscription_plans ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON public.subscription_plans FROM PUBLIC;
+GRANT SELECT ON public.subscription_plans TO authenticated;
+
+CREATE POLICY "Authenticated users read subscription plans"
+  ON public.subscription_plans FOR SELECT
+  TO authenticated
+  USING (true);
+
+-- في Migration 013 تُزرع '1m' مفعلة و '3m'/'6m'/'1y' معطلة (is_active = false) حتى نشر admin-app في Stage 4،
+-- ثم تفعّلها Migration 014 لتصبح جميعها is_active = true:
+INSERT INTO public.subscription_plans (code, name_ar, duration_days, price_egp, is_active, sort_order)
+VALUES
+  ('1m', 'شهر واحد', 30, 500, true, 1),
+  ('3m', '3 أشهر', 90, 1350, true, 2),
+  ('6m', '6 أشهر', 180, 2400, true, 3),
+  ('1y', 'سنة كاملة', 365, 4200, true, 4)
+ON CONFLICT (code) DO NOTHING;
+
 CREATE TABLE public.subscription_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   technician_id uuid NOT NULL REFERENCES public.technicians(id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   receipt_path text NOT NULL, -- مسار الصورة داخل Private Bucket (receipts)
   note text,
+  -- [Stage 1 Target: Migration 013] أعمدة الباقة ولقطة المدة والمبلغ المتوقع (تقبل NULL للصفوف التاريخية)
+  plan_code text REFERENCES public.subscription_plans(code),
+  requested_days integer,
+  expected_amount_egp integer,
   status public.request_status_enum NOT NULL DEFAULT 'pending',
   admin_note text,
   reviewed_by uuid REFERENCES auth.users(id),
@@ -317,6 +375,43 @@ CREATE UNIQUE INDEX idx_one_pending_per_technician
   ON public.subscription_requests (technician_id)
   WHERE status = 'pending';
 
+-- [Stage 1 Target: Migration 013] تثبيت مدة وسعر الباقة النشطة تلقائياً من السيرفر عند الإدراج
+CREATE OR REPLACE FUNCTION public.snapshot_subscription_request_plan()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_plan public.subscription_plans%ROWTYPE;
+BEGIN
+  IF NEW.plan_code IS NULL THEN
+    RAISE EXCEPTION 'Subscription plan code is required';
+  END IF;
+
+  SELECT *
+  INTO v_plan
+  FROM public.subscription_plans
+  WHERE code = NEW.plan_code
+    AND is_active = true;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Invalid or inactive subscription plan: %', NEW.plan_code;
+  END IF;
+
+  NEW.requested_days := v_plan.duration_days;
+  NEW.expected_amount_egp := v_plan.price_egp;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.snapshot_subscription_request_plan() FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER trg_snapshot_subscription_request_plan
+  BEFORE INSERT ON public.subscription_requests
+  FOR EACH ROW
+  EXECUTE FUNCTION public.snapshot_subscription_request_plan();
+
 ALTER TABLE public.subscription_requests ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Technician reads own requests or Admin reads all"
@@ -324,15 +419,21 @@ CREATE POLICY "Technician reads own requests or Admin reads all"
   TO authenticated
   USING (user_id = auth.uid() OR public.is_admin());
 
+-- (Migration 010 + Stage 1 Target Migration 013: منع تزوير حقول المراجعة وتقييد الإرسال بالدور الحصري والبريد المؤكد)
 CREATE POLICY "Technician submits own renewal request"
   ON public.subscription_requests FOR INSERT
   TO authenticated
   WITH CHECK (
-    user_id = auth.uid()
+    user_id = (select auth.uid())
+    AND (select public.has_technician_exclusive_role())
+    AND (select public.is_email_verified())
     AND status = 'pending'
+    AND admin_note IS NULL
+    AND reviewed_by IS NULL
+    AND reviewed_at IS NULL
     AND EXISTS (
       SELECT 1 FROM public.technicians t
-      WHERE t.id = technician_id AND t.user_id = auth.uid()
+      WHERE t.id = technician_id AND t.user_id = (select auth.uid())
     )
   );
 
@@ -400,19 +501,21 @@ $$;
 REVOKE ALL ON FUNCTION public.extend_technician_subscription(uuid, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.extend_technician_subscription(uuid, integer) TO authenticated;
 
--- ب) قبول طلب إيصال مرفوع وتمديد الاشتراك 30 يوم تلقائياً في خطوة واحدة
+-- ب) قبول طلب إيصال مرفوع وتمديد الاشتراك وفق الباقة (أو التعديل اليدوي بملاحظة إلزامية)
+-- [Stage 1 Target: Migration 013]
 CREATE OR REPLACE FUNCTION public.approve_subscription_request(
   p_request_id uuid,
-  p_days int DEFAULT 30,
+  p_days integer DEFAULT NULL,
   p_admin_note text DEFAULT NULL
 )
 RETURNS timestamptz
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_req public.subscription_requests%ROWTYPE;
+  v_effective_days integer;
   v_new_end timestamptz;
 BEGIN
   IF NOT public.is_admin() THEN
@@ -432,6 +535,14 @@ BEGIN
     RAISE EXCEPTION 'Request has already been reviewed';
   END IF;
 
+  v_effective_days := COALESCE(p_days, v_req.requested_days, 30);
+
+  IF p_days IS NOT NULL
+     AND p_days IS DISTINCT FROM v_req.requested_days
+     AND NULLIF(trim(COALESCE(p_admin_note, '')), '') IS NULL THEN
+    RAISE EXCEPTION 'Admin note is required when overriding subscription plan days';
+  END IF;
+
   UPDATE public.subscription_requests
   SET status = 'approved',
       admin_note = p_admin_note,
@@ -439,10 +550,13 @@ BEGIN
       reviewed_at = now()
   WHERE id = p_request_id;
 
-  v_new_end := public.extend_technician_subscription(v_req.technician_id, p_days);
+  v_new_end := public.extend_technician_subscription(v_req.technician_id, v_effective_days);
   RETURN v_new_end;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.approve_subscription_request(uuid, integer, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.approve_subscription_request(uuid, integer, text) TO authenticated;
 
 -- ج) رفض طلب إيصال مرفوع مع ذكر السبب
 CREATE OR REPLACE FUNCTION public.reject_subscription_request(
@@ -452,7 +566,7 @@ CREATE OR REPLACE FUNCTION public.reject_subscription_request(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
   IF NOT public.is_admin() THEN
@@ -472,6 +586,9 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.reject_subscription_request(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.reject_subscription_request(uuid, text) TO authenticated;
+
 -- د) قبول بطاقة صنايعي مع منحه فترة تجريبية مجانية لأول مرة فقط (ذرياً)
 CREATE OR REPLACE FUNCTION public.approve_technician(
   p_technician_id uuid,
@@ -480,7 +597,7 @@ CREATE OR REPLACE FUNCTION public.approve_technician(
 RETURNS timestamptz
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_tech public.technicians%ROWTYPE;
@@ -523,6 +640,9 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.approve_technician(uuid, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.approve_technician(uuid, integer) TO authenticated;
+
 -- هـ) إضافة صنايعي مباشرة من لوحة الأدمن بدون حساب Auth (Admin-Managed Technician)
 CREATE OR REPLACE FUNCTION public.admin_create_technician(
   p_full_name text,
@@ -537,7 +657,7 @@ CREATE OR REPLACE FUNCTION public.admin_create_technician(
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_new_id uuid;
@@ -586,13 +706,16 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.admin_create_technician(text, uuid, uuid, text, text, text, text, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_create_technician(text, uuid, uuid, text, text, text, text, integer) TO authenticated;
+
 -- و) دالة خفيفة للتحقق من ملكية حساب الصنايعي الحالي لملف فني محدد
 CREATE OR REPLACE FUNCTION public.is_own_technician(p_technician_id uuid)
 RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
   SELECT auth.uid() IS NOT NULL
     AND p_technician_id IS NOT NULL
@@ -602,8 +725,140 @@ AS $$
     );
 $$;
 
-REVOKE ALL ON FUNCTION public.is_own_technician(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.is_own_technician(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_own_technician(uuid) TO authenticated;
+
+-- ز) [Stage 1 Target: Migration 013] تبديل شارة التوثيق اليدوي (is_verified) إدارياً
+CREATE OR REPLACE FUNCTION public.admin_set_technician_verified(
+  p_technician_id uuid,
+  p_is_verified boolean
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Forbidden: Admin access required';
+  END IF;
+
+  IF p_technician_id IS NULL OR p_is_verified IS NULL THEN
+    RAISE EXCEPTION 'Technician ID and verification flag are required';
+  END IF;
+
+  UPDATE public.technicians
+  SET is_verified = p_is_verified
+  WHERE id = p_technician_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Technician not found';
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_set_technician_verified(uuid, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_set_technician_verified(uuid, boolean) TO authenticated;
+
+-- ح) [Stage 1 Target: Migration 013] توثيق إرسال تذكير قرب انتهاء الاشتراك
+CREATE OR REPLACE FUNCTION public.admin_mark_expiry_reminded(
+  p_technician_id uuid
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Forbidden: Admin access required';
+  END IF;
+
+  IF p_technician_id IS NULL THEN
+    RAISE EXCEPTION 'Technician ID is required';
+  END IF;
+
+  UPDATE public.technicians
+  SET last_expiry_reminder_at = now()
+  WHERE id = p_technician_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Technician not found';
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_mark_expiry_reminded(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_mark_expiry_reminded(uuid) TO authenticated;
+
+-- ط) [Stage 1 Target: Migration 013] حذف نهائي محمي محصور على السجلات المضافة إدارياً فقط (user_id IS NULL)
+CREATE OR REPLACE FUNCTION public.admin_delete_unclaimed_technician(
+  p_technician_id uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_tech public.technicians%ROWTYPE;
+  v_cat_slug text;
+  v_cat_active boolean;
+  v_area_active boolean;
+  v_was_publicly_visible boolean;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Forbidden: Admin access required';
+  END IF;
+
+  IF p_technician_id IS NULL THEN
+    RAISE EXCEPTION 'Technician ID is required';
+  END IF;
+
+  SELECT *
+  INTO v_tech
+  FROM public.technicians
+  WHERE id = p_technician_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Technician not found';
+  END IF;
+
+  IF v_tech.user_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Cannot delete self-registered technician';
+  END IF;
+
+  SELECT c.slug, c.is_active INTO v_cat_slug, v_cat_active
+  FROM public.categories c
+  WHERE c.id = v_tech.category_id;
+
+  SELECT a.is_active INTO v_area_active
+  FROM public.areas a
+  WHERE a.id = v_tech.area_id;
+
+  v_was_publicly_visible := (
+    v_tech.verification_status = 'approved'
+    AND v_tech.is_active = true
+    AND v_tech.subscription_ends_at IS NOT NULL
+    AND v_tech.subscription_ends_at > now()
+    AND COALESCE(v_cat_active, false) = true
+    AND COALESCE(v_area_active, false) = true
+  );
+
+  DELETE FROM public.technicians
+  WHERE id = p_technician_id;
+
+  RETURN jsonb_build_object(
+    'avatar_url', v_tech.avatar_url,
+    'category_slug', v_cat_slug,
+    'was_publicly_visible', v_was_publicly_visible
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_delete_unclaimed_technician(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_delete_unclaimed_technician(uuid) TO authenticated;
 
 -- ============================================================
 -- 9) جدول رسائل التواصل من الزوار (contact_messages) - Migration 004
@@ -746,7 +1001,7 @@ CREATE OR REPLACE FUNCTION public.protect_client_profile_fields()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
   IF public.is_admin() THEN
@@ -767,6 +1022,8 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.protect_client_profile_fields() FROM PUBLIC, anon, authenticated;
 
 CREATE TRIGGER trg_protect_client_profile_fields
   BEFORE UPDATE ON public.client_profiles
@@ -809,7 +1066,7 @@ RETURNS text
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
   SELECT CASE
     WHEN auth.uid() IS NULL THEN NULL
@@ -828,7 +1085,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
   SELECT auth.uid() IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = auth.uid())
@@ -843,7 +1100,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
   SELECT auth.uid() IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM public.admin_users au WHERE au.user_id = auth.uid())
@@ -858,7 +1115,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = auth, public
+SET search_path = auth, public, pg_temp
 AS $$
   SELECT EXISTS (
     SELECT 1
@@ -871,15 +1128,22 @@ $$;
 REVOKE ALL ON FUNCTION public.is_email_verified() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_email_verified() TO authenticated;
 
+-- (Migration 010 + Stage 1 Target Migration 013: التحقق من البريد ومنع تزوير التقييمات والرفض و is_verified و last_expiry_reminder_at)
 CREATE POLICY "Technician creates own profile"
   ON public.technicians FOR INSERT
   TO authenticated
   WITH CHECK (
     user_id = (select auth.uid())
+    AND (select public.is_email_verified())
     AND (select public.has_technician_exclusive_role())
     AND verification_status = 'pending'
+    AND rejection_reason IS NULL
     AND subscription_ends_at IS NULL
     AND is_active = true
+    AND is_verified = false
+    AND last_expiry_reminder_at IS NULL
+    AND avg_rating = 0
+    AND reviews_count = 0
   );
 
 CREATE POLICY "Client creates own profile"
@@ -990,7 +1254,7 @@ CREATE OR REPLACE FUNCTION public.protect_technician_review_fields()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
   IF public.is_admin() THEN
@@ -1012,6 +1276,8 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.protect_technician_review_fields() FROM PUBLIC, anon, authenticated;
 
 CREATE TRIGGER trg_protect_technician_review_fields
   BEFORE UPDATE ON public.technician_reviews
@@ -1147,7 +1413,7 @@ CREATE OR REPLACE FUNCTION public.trg_sync_rating_from_review()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
@@ -1164,6 +1430,8 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.trg_sync_rating_from_review() FROM PUBLIC, anon, authenticated;
+
 CREATE TRIGGER trg_technician_reviews_sync_rating
   AFTER INSERT OR UPDATE OR DELETE ON public.technician_reviews
   FOR EACH ROW
@@ -1173,7 +1441,7 @@ CREATE OR REPLACE FUNCTION public.trg_sync_rating_from_client_status()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_tech_id uuid;
@@ -1194,6 +1462,8 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.trg_sync_rating_from_client_status() FROM PUBLIC, anon, authenticated;
 
 CREATE TRIGGER trg_client_profiles_sync_rating
   AFTER UPDATE OF is_banned, is_deleted ON public.client_profiles
@@ -1342,6 +1612,10 @@ BEGIN
     RETURN;
   END IF;
 
+  IF cardinality(p_user_ids) > 100 THEN
+    RAISE EXCEPTION 'Too many user IDs requested (max 100)';
+  END IF;
+
   RETURN QUERY
   SELECT r.user_id, COUNT(*)::bigint AS reviews_count
   FROM public.technician_reviews r
@@ -1420,20 +1694,27 @@ BEGIN
     v_pattern := NULL;
   END IF;
 
-  SELECT COUNT(*)::bigint
-  INTO v_total
-  FROM public.technician_reviews r
-  LEFT JOIN public.technicians t ON t.id = r.technician_id
-  LEFT JOIN public.client_profiles cp ON cp.user_id = r.user_id
-  WHERE (v_status IS NULL OR r.status = v_status)
-    AND (v_rating IS NULL OR r.rating = v_rating)
-    AND (
-      v_pattern IS NULL
-      OR COALESCE(r.comment, '') ILIKE v_pattern ESCAPE '\'
-      OR COALESCE(t.full_name, '') ILIKE v_pattern ESCAPE '\'
-      OR COALESCE(cp.full_name, '') ILIKE v_pattern ESCAPE '\'
-      OR COALESCE(cp.email, '') ILIKE v_pattern ESCAPE '\'
-    );
+  IF v_pattern IS NOT NULL THEN
+    SELECT COUNT(*)::bigint
+    INTO v_total
+    FROM public.technician_reviews r
+    LEFT JOIN public.technicians t ON t.id = r.technician_id
+    LEFT JOIN public.client_profiles cp ON cp.user_id = r.user_id
+    WHERE (v_status IS NULL OR r.status = v_status)
+      AND (v_rating IS NULL OR r.rating = v_rating)
+      AND (
+        COALESCE(r.comment, '') ILIKE v_pattern ESCAPE '\'
+        OR COALESCE(t.full_name, '') ILIKE v_pattern ESCAPE '\'
+        OR COALESCE(cp.full_name, '') ILIKE v_pattern ESCAPE '\'
+        OR COALESCE(cp.email, '') ILIKE v_pattern ESCAPE '\'
+      );
+  ELSE
+    SELECT COUNT(*)::bigint
+    INTO v_total
+    FROM public.technician_reviews r
+    WHERE (v_status IS NULL OR r.status = v_status)
+      AND (v_rating IS NULL OR r.rating = v_rating);
+  END IF;
 
   IF v_total = 0 THEN
     RETURN;
@@ -1486,17 +1767,197 @@ REVOKE ALL ON FUNCTION public.admin_list_reviews(text, integer, text, integer, i
 GRANT EXECUTE ON FUNCTION public.admin_list_reviews(text, integer, text, integer, integer) TO authenticated;
 
 -- ============================================================
--- 13) إعدادات مخازن الصور (Storage Buckets & Policies)
+-- 13) إحصائيات التفاعل اليومية ومفتاح التتبع الخاص (technician_daily_stats & TRACKING_SECRET)
+-- [Stage 1 Target: Migration 013]
+-- ============================================================
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
+
+CREATE TABLE IF NOT EXISTS private.app_secrets (
+  key text PRIMARY KEY,
+  value text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+REVOKE ALL ON TABLE private.app_secrets FROM PUBLIC, anon, authenticated;
+-- يتم حقن مفتاح 'TRACKING_SECRET' في private.app_secrets عبر SQL Editor ليتطابق مع متغير البيئة TRACKING_SECRET في client-app.
+
+CREATE TABLE public.technician_daily_stats (
+  technician_id uuid NOT NULL REFERENCES public.technicians(id) ON DELETE CASCADE,
+  stat_date date NOT NULL DEFAULT (now() AT TIME ZONE 'Africa/Cairo')::date,
+  views_count integer NOT NULL DEFAULT 0 CHECK (views_count >= 0),
+  call_clicks integer NOT NULL DEFAULT 0 CHECK (call_clicks >= 0),
+  whatsapp_clicks integer NOT NULL DEFAULT 0 CHECK (whatsapp_clicks >= 0),
+  PRIMARY KEY (technician_id, stat_date)
+);
+
+CREATE INDEX idx_technician_daily_stats_date
+  ON public.technician_daily_stats (stat_date DESC, technician_id);
+
+ALTER TABLE public.technician_daily_stats ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON public.technician_daily_stats FROM PUBLIC;
+GRANT SELECT ON public.technician_daily_stats TO authenticated;
+
+CREATE POLICY "Technician reads own stats or Admin reads all"
+  ON public.technician_daily_stats FOR SELECT
+  TO authenticated
+  USING (public.is_own_technician(technician_id) OR public.is_admin());
+
+-- تسجيل حدث تفاعل واحد بتوقيت القاهرة بعد التحقق من TRACKING_SECRET وظهور الصنايعي في public_technicians
+CREATE OR REPLACE FUNCTION public.track_technician_event(
+  p_technician_id uuid,
+  p_event_type text,
+  p_tracking_secret text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, private, pg_temp
+AS $$
+DECLARE
+  v_expected_secret text;
+  v_today date;
+BEGIN
+  SELECT value
+  INTO v_expected_secret
+  FROM private.app_secrets
+  WHERE key = 'TRACKING_SECRET';
+
+  IF v_expected_secret IS NULL
+     OR p_tracking_secret IS NULL
+     OR p_tracking_secret <> v_expected_secret THEN
+    RAISE EXCEPTION 'Unauthorized tracking request';
+  END IF;
+
+  IF p_technician_id IS NULL THEN
+    RAISE EXCEPTION 'Technician ID is required';
+  END IF;
+
+  IF p_event_type NOT IN ('profile_view', 'phone_click', 'whatsapp_click') THEN
+    RAISE EXCEPTION 'Invalid event type';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.public_technicians pt
+    WHERE pt.id = p_technician_id
+  ) THEN
+    RETURN;
+  END IF;
+
+  v_today := (now() AT TIME ZONE 'Africa/Cairo')::date;
+
+  INSERT INTO public.technician_daily_stats (
+    technician_id,
+    stat_date,
+    views_count,
+    call_clicks,
+    whatsapp_clicks
+  )
+  VALUES (
+    p_technician_id,
+    v_today,
+    CASE WHEN p_event_type = 'profile_view' THEN 1 ELSE 0 END,
+    CASE WHEN p_event_type = 'phone_click' THEN 1 ELSE 0 END,
+    CASE WHEN p_event_type = 'whatsapp_click' THEN 1 ELSE 0 END
+  )
+  ON CONFLICT (technician_id, stat_date)
+  DO UPDATE SET
+    views_count = public.technician_daily_stats.views_count + EXCLUDED.views_count,
+    call_clicks = public.technician_daily_stats.call_clicks + EXCLUDED.call_clicks,
+    whatsapp_clicks = public.technician_daily_stats.whatsapp_clicks + EXCLUDED.whatsapp_clicks;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.track_technician_event(uuid, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.track_technician_event(uuid, text, text) TO anon, authenticated;
+
+-- دالة تجميع إحصائيات التفاعل لـ 30 يوماً في النظرة العامة للأدمن (لتجاوز حد PostgREST 1000 صف)
+CREATE OR REPLACE FUNCTION public.admin_get_overview_engagement()
+RETURNS TABLE (
+  total_views_30d bigint,
+  total_contact_clicks_30d bigint
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_since date;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Forbidden: Admin access required';
+  END IF;
+
+  v_since := ((now() AT TIME ZONE 'Africa/Cairo')::date - 29);
+
+  RETURN QUERY
+  SELECT
+    COALESCE(SUM(s.views_count), 0)::bigint AS total_views_30d,
+    COALESCE(SUM(s.call_clicks + s.whatsapp_clicks), 0)::bigint AS total_contact_clicks_30d
+  FROM public.technician_daily_stats s
+  WHERE s.stat_date >= v_since;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_get_overview_engagement() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_get_overview_engagement() TO authenticated;
+
+-- دالة تجميع إحصائيات التفاعل لكل صنايعي (30 يوماً وكل الوقت) في لوحة الأدمن
+CREATE OR REPLACE FUNCTION public.admin_list_technician_stats()
+RETURNS TABLE (
+  technician_id uuid,
+  views_30d bigint,
+  contact_clicks_30d bigint,
+  total_views bigint,
+  total_contact_clicks bigint
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_since date;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Forbidden: Admin access required';
+  END IF;
+
+  v_since := ((now() AT TIME ZONE 'Africa/Cairo')::date - 29);
+
+  RETURN QUERY
+  SELECT
+    s.technician_id,
+    COALESCE(SUM(CASE WHEN s.stat_date >= v_since THEN s.views_count ELSE 0 END), 0)::bigint AS views_30d,
+    COALESCE(SUM(CASE WHEN s.stat_date >= v_since THEN (s.call_clicks + s.whatsapp_clicks) ELSE 0 END), 0)::bigint AS contact_clicks_30d,
+    COALESCE(SUM(s.views_count), 0)::bigint AS total_views,
+    COALESCE(SUM(s.call_clicks + s.whatsapp_clicks), 0)::bigint AS total_contact_clicks
+  FROM public.technician_daily_stats s
+  GROUP BY s.technician_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_list_technician_stats() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_list_technician_stats() TO authenticated;
+
+-- ============================================================
+-- 14) إعدادات مخازن الصور (Storage Buckets & Policies)
 -- مسار الملفات داخل كل مخزن يجب أن يبدأ بمعرف المستخدم: {user_id}/filename.jpg
+-- [Stage 1 Target: Migration 013] تحديث حدود الأحجام (500KB لـ avatars/id-cards و 750KB لـ receipts) وإضافة سياسات DELETE مقيدة
 -- ============================================================
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES
-  ('avatars',  'avatars',  true,  2097152, ARRAY['image/jpeg', 'image/png', 'image/webp']),
-  ('id-cards', 'id-cards', false, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp']),
-  ('receipts', 'receipts', false, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp'])
-ON CONFLICT (id) DO NOTHING;
+  ('avatars',  'avatars',  true,  512000, ARRAY['image/jpeg', 'image/png', 'image/webp']),
+  ('id-cards', 'id-cards', false, 512000, ARRAY['image/jpeg', 'image/png', 'image/webp']),
+  ('receipts', 'receipts', false, 768000, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+ON CONFLICT (id) DO UPDATE SET
+  file_size_limit = EXCLUDED.file_size_limit,
+  allowed_mime_types = EXCLUDED.allowed_mime_types;
 
--- سياسات avatars (عام للقراءة، والرفع/التعديل/الحذف للصنايعي الحصري أو الأدمن فقط)
+-- سياسات avatars (عام للقراءة، والرفع/التعديل/الحذف للصنايعي الحصري أو الأدمن فقط — Migration 010)
 CREATE POLICY "Public read avatars"
   ON storage.objects FOR SELECT
   USING (bucket_id = 'avatars');
@@ -1506,8 +1967,8 @@ CREATE POLICY "User uploads own avatar"
   TO authenticated
   WITH CHECK (
     bucket_id = 'avatars'
-    AND (storage.foldername(name))[1] = auth.uid()::text
-    AND (public.has_technician_exclusive_role() OR public.is_admin())
+    AND (storage.foldername(name))[1] = (select auth.uid())::text
+    AND ((select public.has_technician_exclusive_role()) OR (select public.is_admin()))
   );
 
 CREATE POLICY "User updates own avatar"
@@ -1515,8 +1976,8 @@ CREATE POLICY "User updates own avatar"
   TO authenticated
   USING (
     bucket_id = 'avatars'
-    AND (storage.foldername(name))[1] = auth.uid()::text
-    AND (public.has_technician_exclusive_role() OR public.is_admin())
+    AND (storage.foldername(name))[1] = (select auth.uid())::text
+    AND ((select public.has_technician_exclusive_role()) OR (select public.is_admin()))
   );
 
 CREATE POLICY "User deletes own avatar"
@@ -1524,8 +1985,8 @@ CREATE POLICY "User deletes own avatar"
   TO authenticated
   USING (
     bucket_id = 'avatars'
-    AND (storage.foldername(name))[1] = auth.uid()::text
-    AND (public.has_technician_exclusive_role() OR public.is_admin())
+    AND (storage.foldername(name))[1] = (select auth.uid())::text
+    AND ((select public.has_technician_exclusive_role()) OR (select public.is_admin()))
   );
 
 CREATE POLICY "Admins upload avatars"
@@ -1533,7 +1994,7 @@ CREATE POLICY "Admins upload avatars"
   TO authenticated
   WITH CHECK (
     bucket_id = 'avatars'
-    AND public.is_admin()
+    AND (select public.is_admin())
   );
 
 CREATE POLICY "Admins update avatars"
@@ -1541,7 +2002,7 @@ CREATE POLICY "Admins update avatars"
   TO authenticated
   USING (
     bucket_id = 'avatars'
-    AND public.is_admin()
+    AND (select public.is_admin())
   );
 
 CREATE POLICY "Admins delete avatars"
@@ -1549,18 +2010,18 @@ CREATE POLICY "Admins delete avatars"
   TO authenticated
   USING (
     bucket_id = 'avatars'
-    AND public.is_admin()
+    AND (select public.is_admin())
   );
 
--- سياسات id-cards (خاص تماماً: يراه الأدمن أو صاحبه عبر Signed URL، ويُقفل التعديل بعد القبول)
+-- سياسات id-cards (خاص تماماً: يراه الأدمن أو صاحبه عبر Signed URL، ويُقفل التعديل بعد القبول، والحذف للملفات غير المرتبطة فقط)
 CREATE POLICY "Owner or Admin reads id-cards"
   ON storage.objects FOR SELECT
   TO authenticated
   USING (
     bucket_id = 'id-cards'
     AND (
-      (storage.foldername(name))[1] = auth.uid()::text
-      OR public.is_admin()
+      (storage.foldername(name))[1] = (select auth.uid())::text
+      OR (select public.is_admin())
     )
   );
 
@@ -1569,10 +2030,11 @@ CREATE POLICY "Unapproved user uploads id-card"
   TO authenticated
   WITH CHECK (
     bucket_id = 'id-cards'
-    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (storage.foldername(name))[1] = (select auth.uid())::text
+    AND ((select public.has_technician_exclusive_role()) OR (select public.is_admin()))
     AND NOT EXISTS (
-      SELECT 1 FROM public.technicians
-      WHERE user_id = auth.uid() AND verification_status = 'approved'
+      SELECT 1 FROM public.technicians t
+      WHERE t.user_id = (select auth.uid()) AND t.verification_status = 'approved'
     )
   );
 
@@ -1581,22 +2043,43 @@ CREATE POLICY "Unapproved user updates id-card"
   TO authenticated
   USING (
     bucket_id = 'id-cards'
-    AND (storage.foldername(name))[1] = auth.uid()::text
+    AND (storage.foldername(name))[1] = (select auth.uid())::text
+    AND ((select public.has_technician_exclusive_role()) OR (select public.is_admin()))
     AND NOT EXISTS (
-      SELECT 1 FROM public.technicians
-      WHERE user_id = auth.uid() AND verification_status = 'approved'
+      SELECT 1 FROM public.technicians t
+      WHERE t.user_id = (select auth.uid()) AND t.verification_status = 'approved'
     )
   );
 
--- سياسات receipts (خاص تماماً: يراه الأدمن أو صاحبه، والرفع للصنايعي الحصري أو الأدمن فقط، ولا يُحذف بعد الرفع)
+-- [Stage 1 Target: Migration 013] السماح بحذف ملفات id-cards غير المرتبطة حالياً بـ id_card_path (تنظيف الإدراج الفاشل أو الملف المرفوض القديم)
+CREATE POLICY "Owner or Admin deletes unreferenced id-card"
+  ON storage.objects FOR DELETE
+  TO authenticated
+  USING (
+    bucket_id = 'id-cards'
+    AND (
+      (select public.is_admin())
+      OR (
+        (storage.foldername(name))[1] = (select auth.uid())::text
+        AND (select public.has_technician_exclusive_role())
+        AND NOT EXISTS (
+          SELECT 1 FROM public.technicians t
+          WHERE t.user_id = (select auth.uid())
+            AND t.id_card_path = name
+        )
+      )
+    )
+  );
+
+-- سياسات receipts (خاص تماماً: يراه الأدمن أو صاحبه، والرفع للصنايعي الحصري أو الأدمن، والحذف للملفات غير المرتبطة بطلب اشتراك فقط)
 CREATE POLICY "Owner or Admin reads receipts"
   ON storage.objects FOR SELECT
   TO authenticated
   USING (
     bucket_id = 'receipts'
     AND (
-      (storage.foldername(name))[1] = auth.uid()::text
-      OR public.is_admin()
+      (storage.foldername(name))[1] = (select auth.uid())::text
+      OR (select public.is_admin())
     )
   );
 
@@ -1605,6 +2088,25 @@ CREATE POLICY "User uploads own receipt"
   TO authenticated
   WITH CHECK (
     bucket_id = 'receipts'
-    AND (storage.foldername(name))[1] = auth.uid()::text
-    AND (public.has_technician_exclusive_role() OR public.is_admin())
+    AND (storage.foldername(name))[1] = (select auth.uid())::text
+    AND ((select public.has_technician_exclusive_role()) OR (select public.is_admin()))
+  );
+
+-- [Stage 1 Target: Migration 013] السماح بحذف ملفات receipts غير المرتبطة بأي سجل في subscription_requests (لتراجع الفشل قبل الحفظ)
+CREATE POLICY "Owner or Admin deletes unreferenced receipt"
+  ON storage.objects FOR DELETE
+  TO authenticated
+  USING (
+    bucket_id = 'receipts'
+    AND (
+      (select public.is_admin())
+      OR (
+        (storage.foldername(name))[1] = (select auth.uid())::text
+        AND (select public.has_technician_exclusive_role())
+        AND NOT EXISTS (
+          SELECT 1 FROM public.subscription_requests sr
+          WHERE sr.receipt_path = name
+        )
+      )
+    )
   );
