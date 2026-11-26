@@ -17,13 +17,13 @@
    - لا يتم الاعتماد على انتهاء الوقت لتحديث المحتوى؛ فالـ TTL مجرد صمام أمان تلقائي في حال حدوث عطل شبكي مؤقت بين التطبيقات.
 
 3. **حظر كامل لـ `cookies()` و `headers()` في صفحات واستعلامات الدليل العام (Stateless):**
-   - تطبيق الدليل العام (`client-app`) مخصص للمستخدمين والزوار بدون تسجيل دخول.
-   - يُحظر استدعاء `cookies()` أو `headers()` داخل مسارات أو استعلامات `client-app`.
-   - يضمن ذلك توليد صفحات ساكنة فائقة السرعة بالكامل (Full Static / ISR) دون أن يتحول أي مسار بالخطأ إلى Dynamic Rendering بسبب قراءة الجلسات.
+   - مسارات التصفح العامة في `client-app` (`/`, `/categories/**`, `/technicians/[id]`, `/search`, `/favorites`, `/about`, `/terms`, `/privacy`) و `layout.tsx` مخصصة للزوار بدون تسجيل دخول.
+   - يُحظر استدعاء `cookies()` أو `headers()` داخل `layout.tsx` أو صفحات واستعلامات الدليل العام (`queries.ts` العامة)، ويُقصر استخدام `cookies()`/`headers()` و `src/proxy.ts` ذات النطاق المحصور على جزيرة حساب العميل المعزولة (`/account`, `/complete-profile`, `/reset-password`, `/login`, `/forgot-password`, `/auth/*`) و `actions` المصادقة والتقييمات، وكذلك تجنّب تخزين نصوص البحث الحرة `?q=` داخل `unstable_cache`.
+   - يضمن ذلك بقاء صفحات الدليل العام مخبأة بالكامل (Static / ISR) دون أن يتحول أي مسار عام إلى Dynamic Rendering.
 
-4. **الحظر الصارم والشامل لجلب كل الأعمدة (`SELECT *` Prohibition):**
-   - يُمنع منعاً باتاً كتابة `select('*')` في كافة استعلامات وميزات التطبيقات.
-   - يجب تحديد الأعمدة المطلوبة للعرض فقط بالاسم صراحة (مثل `select('id, full_name, slug, avatar_url, phone, ...')`) لتقليل حجم الذاكرة المستهلكة في الكاش وحجم الحزم المنقولة عبر الشبكة.
+4. **الحظر الصارم والشامل لجلب كل الأعمدة (`SELECT *` Prohibition) ومنع تسمم الكاش:**
+   - يُمنع منعاً باتاً كتابة `select('*')` في كافة استعلامات وميزات التطبيقات؛ يجب تحديد الأعمدة المطلوبة صراحةً.
+   - داخل دوال `cachedQuery`، يجب رمي الخطأ (`if (error) throw new Error(...)`) عند فشل Supabase وعدم إرجاع مصفوفات فارغة أو `null` أو أصفار من داخل الكاش حتى لا تتسمم ذاكرة الكاش لمدة 24 ساعة بأخطاء مؤقتة.
 
 ---
 
@@ -50,11 +50,13 @@ import { createPublicClient } from "@/lib/supabase/public";
 export const getFeaturedTechnicians = cachedQuery(
   async () => {
     const supabase = createPublicClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("public_technicians")
       .select("id, full_name, phone, whatsapp, avatar_url, category_name, category_slug, area_name")
       .order("created_at", { ascending: false })
-      .limit(10);
+      .order("id", { ascending: false })
+      .limit(6);
+    if (error) throw new Error(error.message);
     return data || [];
   },
   ["home", "featured-technicians"],
@@ -95,8 +97,8 @@ export const getFeaturedTechnicians = cachedQuery(
 4. **التحقق من القائمة البيضاء ودعم الـ Slugs العربية (Whitelist & UTF-8 Sanitization):**
    - تُمرر الوسوم بدالة `normalizeAndValidateTag` التي تقوم بفك تشفير الوسم عبر `decodeURIComponent` لمعالجة الـ Slugs العربية المحولة في روابط الـ Webhook.
    - تُقبل حصراً الوسوم الثابتة المعتمدة (`taxonomy:categories`, `taxonomy:areas`, `home:featured`) أو الوسوم الحبيبية المطابقة للتعبيرات النمطية الصارمة:
-     - `category:<slug>`: حروف عربية وإنجليزية وأرقام وشرطات (`/^[a-zA-Z0-9_\-\u0600-\u06FF]+$/`).
-     - `technician:<id>`: معرّف أو UUID سليم (`/^[a-zA-Z0-9_\-]+$/`).
+     - `category:<slug>`: حروف Unicode وأرقام وشرطات (`/^[\\p{L}\\p{N}_-]+$/u`).
+     - `technician:<id>`: معرّف أو UUID سليم (`/^[a-zA-Z0-9_\\-]+$/`).
    - يتم إهمال أو رفض أي وسم يخالف القائمة البيضاء وإرجاعه في حقل `rejected` ضمن الاستجابة.
 
 ---

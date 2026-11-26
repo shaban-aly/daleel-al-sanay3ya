@@ -6,6 +6,9 @@
 --   3) technician-app (بورت 3002 - بوابة الصنايعية: تسجيل، إكمال بيانات، وتجديد اشتراك)
 -- ============================================================
 
+-- 0) الإضافات المطلوبة (Extensions)
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 -- 1) الأنواع الثابتة (Enums)
 CREATE TYPE public.verification_status_enum AS ENUM ('pending', 'approved', 'rejected');
 CREATE TYPE public.request_status_enum AS ENUM ('pending', 'approved', 'rejected');
@@ -116,6 +119,16 @@ CREATE INDEX idx_technicians_directory
 
 CREATE INDEX idx_technicians_status
   ON public.technicians (verification_status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_technicians_full_name_trgm
+  ON public.technicians USING gin (full_name gin_trgm_ops);
+
+CREATE INDEX IF NOT EXISTS idx_technicians_bio_trgm
+  ON public.technicians USING gin (bio gin_trgm_ops);
+
+CREATE INDEX IF NOT EXISTS idx_technicians_category_rating_sort
+  ON public.technicians (category_id, avg_rating DESC, reviews_count DESC, created_at DESC, id DESC)
+  WHERE verification_status = 'approved' AND is_active = true;
 
 ALTER TABLE public.technicians ENABLE ROW LEVEL SECURITY;
 
@@ -231,7 +244,8 @@ SELECT
   c.plural_title AS category_plural_title,
   c.short_name AS category_short_name,
   t.avg_rating,
-  t.reviews_count
+  t.reviews_count,
+  c.slug AS category_slug
 FROM public.technicians t
 JOIN public.categories c ON c.id = t.category_id AND c.is_active = true
 JOIN public.areas a ON a.id = t.area_id AND a.is_active = true
@@ -241,6 +255,42 @@ WHERE t.verification_status = 'approved'
   AND t.subscription_ends_at > now();
 
 GRANT SELECT ON public.public_technicians TO anon, authenticated;
+
+-- دوال التجميع العامة للدليل العام (client-app)
+CREATE OR REPLACE FUNCTION public.get_public_category_counts()
+RETURNS TABLE (category_id uuid, technician_count integer)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $$
+  SELECT
+    pt.category_id,
+    COUNT(*)::integer AS technician_count
+  FROM public.public_technicians pt
+  GROUP BY pt.category_id;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_public_category_counts() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_category_counts() TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_category_available_areas(p_category_id uuid)
+RETURNS TABLE (id uuid, name text)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $$
+  SELECT DISTINCT
+    pt.area_id AS id,
+    pt.area_name AS name
+  FROM public.public_technicians pt
+  WHERE pt.category_id = p_category_id
+  ORDER BY pt.area_name ASC, pt.area_id ASC;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_category_available_areas(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_category_available_areas(uuid) TO anon, authenticated;
 
 -- 7) جدول طلبات تجديد الاشتراك (رفع صورة الإيصال)
 CREATE TABLE public.subscription_requests (
@@ -297,12 +347,12 @@ CREATE POLICY "Admins update subscription requests"
 -- أ) تمديد اشتراك يدوي (لمن دفع عبر واتساب أو التفعيل الأول)
 CREATE OR REPLACE FUNCTION public.extend_technician_subscription(
   p_technician_id uuid,
-  p_days int DEFAULT 30
+  p_days integer DEFAULT 30
 )
 RETURNS timestamptz
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_new_end timestamptz;
@@ -311,8 +361,30 @@ BEGIN
     RAISE EXCEPTION 'Forbidden: Admin access required';
   END IF;
 
-  IF p_days <= 0 OR p_days > 365 THEN
+  IF p_technician_id IS NULL THEN
+    RAISE EXCEPTION 'Technician ID is required';
+  END IF;
+
+  IF p_days IS NULL OR p_days <= 0 OR p_days > 365 THEN
     RAISE EXCEPTION 'Invalid duration days';
+  END IF;
+
+  PERFORM 1
+  FROM public.technicians
+  WHERE id = p_technician_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Technician not found';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.subscription_requests
+    WHERE technician_id = p_technician_id
+      AND status = 'pending'
+  ) THEN
+    RAISE EXCEPTION 'Pending subscription request exists';
   END IF;
 
   UPDATE public.technicians
@@ -321,13 +393,12 @@ BEGIN
   WHERE id = p_technician_id
   RETURNING subscription_ends_at INTO v_new_end;
 
-  IF v_new_end IS NULL THEN
-    RAISE EXCEPTION 'Technician not found';
-  END IF;
-
   RETURN v_new_end;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.extend_technician_subscription(uuid, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.extend_technician_subscription(uuid, integer) TO authenticated;
 
 -- ب) قبول طلب إيصال مرفوع وتمديد الاشتراك 30 يوم تلقائياً في خطوة واحدة
 CREATE OR REPLACE FUNCTION public.approve_subscription_request(
@@ -566,6 +637,44 @@ CREATE INDEX idx_contact_messages_reviewed_by
   ON public.contact_messages (reviewed_by)
   WHERE reviewed_by IS NOT NULL;
 
+CREATE INDEX IF NOT EXISTS idx_contact_messages_phone_created
+  ON public.contact_messages (phone, created_at DESC);
+
+CREATE OR REPLACE FUNCTION public.enforce_contact_message_rate_limit()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_recent_count integer;
+BEGIN
+  IF NEW.phone IS NOT NULL THEN
+    PERFORM pg_advisory_xact_lock(hashtext('contact_rate:' || NEW.phone));
+  END IF;
+
+  SELECT COUNT(*)::integer
+  INTO v_recent_count
+  FROM public.contact_messages
+  WHERE phone = NEW.phone
+    AND created_at >= now() - interval '10 minutes';
+
+  IF v_recent_count >= 3 THEN
+    RAISE EXCEPTION 'Rate limit exceeded for contact messages'
+      USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.enforce_contact_message_rate_limit() FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER trg_contact_messages_rate_limit
+  BEFORE INSERT ON public.contact_messages
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_contact_message_rate_limit();
+
 ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.contact_messages FROM PUBLIC;
@@ -624,6 +733,9 @@ CREATE TABLE public.client_profiles (
 
 CREATE INDEX idx_client_profiles_status
   ON public.client_profiles (is_banned, is_deleted, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_client_profiles_created_user_id
+  ON public.client_profiles (created_at DESC, user_id DESC);
 
 CREATE TRIGGER trg_client_profiles_updated_at
   BEFORE UPDATE ON public.client_profiles
@@ -777,12 +889,67 @@ CREATE POLICY "Client creates own profile"
     user_id = (select auth.uid())
     AND (select public.is_email_verified())
     AND (select public.has_client_exclusive_role())
+    AND lower(trim(email)) = lower(trim(coalesce((select auth.jwt() ->> 'email'), '')))
     AND is_banned = false
     AND banned_reason IS NULL
     AND banned_at IS NULL
     AND is_deleted = false
     AND deleted_at IS NULL
   );
+
+-- حارس ذري عابر للجداول لضمان 1 Account = 1 Role (Migration 010)
+CREATE OR REPLACE FUNCTION public.enforce_single_account_role()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NEW.user_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext(NEW.user_id::text));
+
+  IF TG_TABLE_NAME = 'admin_users' THEN
+    IF EXISTS (SELECT 1 FROM public.technicians WHERE user_id = NEW.user_id)
+       OR EXISTS (SELECT 1 FROM public.client_profiles WHERE user_id = NEW.user_id) THEN
+      RAISE EXCEPTION 'Account % already belongs to a technician or client role', NEW.user_id;
+    END IF;
+  ELSIF TG_TABLE_NAME = 'technicians' THEN
+    IF EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = NEW.user_id)
+       OR EXISTS (SELECT 1 FROM public.client_profiles WHERE user_id = NEW.user_id) THEN
+      RAISE EXCEPTION 'Account % already belongs to an admin or client role', NEW.user_id;
+    END IF;
+  ELSIF TG_TABLE_NAME = 'client_profiles' THEN
+    IF EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = NEW.user_id)
+       OR EXISTS (SELECT 1 FROM public.technicians WHERE user_id = NEW.user_id) THEN
+      RAISE EXCEPTION 'Account % already belongs to an admin or technician role', NEW.user_id;
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'Unsupported table % for enforce_single_account_role', TG_TABLE_NAME;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.enforce_single_account_role() FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER trg_admin_users_single_role
+  BEFORE INSERT OR UPDATE OF user_id ON public.admin_users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_single_account_role();
+
+CREATE TRIGGER trg_technicians_single_role
+  BEFORE INSERT OR UPDATE OF user_id ON public.technicians
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_single_account_role();
+
+CREATE TRIGGER trg_client_profiles_single_role
+  BEFORE INSERT OR UPDATE OF user_id ON public.client_profiles
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_single_account_role();
 
 -- ============================================================
 -- 12) جدول تقييمات الصنايعية (technician_reviews) و View التقييمات العام و RPC التطهير
@@ -810,6 +977,9 @@ CREATE INDEX idx_technician_reviews_tech_status
 
 CREATE INDEX idx_technician_reviews_user_created
   ON public.technician_reviews (user_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_technician_reviews_created_id
+  ON public.technician_reviews (created_at DESC, id DESC);
 
 CREATE TRIGGER trg_technician_reviews_updated_at
   BEFORE UPDATE ON public.technician_reviews
@@ -926,14 +1096,14 @@ CREATE POLICY "Client deletes own review or Admin deletes all"
           AND cp.is_deleted = false
       )
     )
-    OR public.is_admin()
+    OR (select public.is_admin())
   );
 
 CREATE OR REPLACE FUNCTION public.recalculate_technician_rating(p_technician_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 DECLARE
   v_avg numeric(3,2);
@@ -956,16 +1126,22 @@ BEGIN
 
   PERFORM set_config('app.allow_rating_sync', 'on', true);
 
-  UPDATE public.technicians
-  SET avg_rating = v_avg,
-      reviews_count = v_count
-  WHERE id = p_technician_id;
+  BEGIN
+    UPDATE public.technicians
+    SET avg_rating = v_avg,
+        reviews_count = v_count
+    WHERE id = p_technician_id;
+  EXCEPTION
+    WHEN OTHERS THEN
+      PERFORM set_config('app.allow_rating_sync', 'off', true);
+      RAISE;
+  END;
 
   PERFORM set_config('app.allow_rating_sync', 'off', true);
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.recalculate_technician_rating(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.recalculate_technician_rating(uuid) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.trg_sync_rating_from_review()
 RETURNS trigger
@@ -1041,13 +1217,40 @@ WHERE r.status = 'published'
 
 GRANT SELECT ON public.public_technician_reviews TO anon, authenticated;
 
+-- دالة تجميع توزيع التقييمات (1-5 نجوم) لصنايعي محدد
+CREATE OR REPLACE FUNCTION public.get_technician_rating_breakdown(p_technician_id uuid)
+RETURNS TABLE (rating smallint, review_count integer)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $$
+  SELECT
+    ptr.rating,
+    COUNT(*)::integer AS review_count
+  FROM public.public_technician_reviews ptr
+  WHERE ptr.technician_id = p_technician_id
+  GROUP BY ptr.rating
+  ORDER BY ptr.rating DESC;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_technician_rating_breakdown(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_technician_rating_breakdown(uuid) TO anon, authenticated;
+
 -- دالة RPC ذرية لتطهير حساب العميل وحذف تقييماته إدارياً
-CREATE OR REPLACE FUNCTION public.admin_soft_purge_client(p_user_id uuid)
-RETURNS void
+DROP FUNCTION IF EXISTS public.admin_soft_purge_client(uuid);
+
+CREATE FUNCTION public.admin_soft_purge_client(p_user_id uuid)
+RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
+DECLARE
+  v_deleted_at timestamptz;
+  v_banned_reason text;
+  v_banned_at timestamptz;
+  v_affected_reviews jsonb;
 BEGIN
   IF NOT public.is_admin() THEN
     RAISE EXCEPTION 'Not authorized';
@@ -1068,19 +1271,219 @@ BEGIN
       phone = NULL,
       full_name = 'مستخدم محذوف',
       profile_completed = false
-  WHERE user_id = p_user_id;
+  WHERE user_id = p_user_id
+    AND is_deleted = false
+  RETURNING deleted_at, banned_reason, banned_at
+  INTO v_deleted_at, v_banned_reason, v_banned_at;
 
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Client profile not found';
+    IF EXISTS (
+      SELECT 1
+      FROM public.client_profiles
+      WHERE user_id = p_user_id
+        AND is_deleted = true
+    ) THEN
+      RAISE EXCEPTION 'Client profile already purged';
+    ELSE
+      RAISE EXCEPTION 'Client profile not found';
+    END IF;
   END IF;
+
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'technician_id', r.technician_id,
+        'category_slug', c.slug
+      )
+    ),
+    '[]'::jsonb
+  )
+  INTO v_affected_reviews
+  FROM public.technician_reviews r
+  LEFT JOIN public.technicians t ON t.id = r.technician_id
+  LEFT JOIN public.categories c ON c.id = t.category_id
+  WHERE r.user_id = p_user_id
+    AND r.status = 'published';
 
   DELETE FROM public.technician_reviews
   WHERE user_id = p_user_id;
+
+  RETURN jsonb_build_object(
+    'deleted_at', v_deleted_at,
+    'banned_reason', v_banned_reason,
+    'banned_at', v_banned_at,
+    'affected_reviews', v_affected_reviews
+  );
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.admin_soft_purge_client(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.admin_soft_purge_client(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_soft_purge_client(uuid) TO authenticated;
+
+-- دالة RPC مجمعة لحساب عدد تقييمات قائمة من العملاء في لوحة الأدمن
+CREATE OR REPLACE FUNCTION public.admin_count_user_reviews(
+  p_user_ids uuid[]
+)
+RETURNS TABLE (
+  user_id uuid,
+  reviews_count bigint
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Forbidden: Admin access required';
+  END IF;
+
+  IF p_user_ids IS NULL OR cardinality(p_user_ids) = 0 THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT r.user_id, COUNT(*)::bigint AS reviews_count
+  FROM public.technician_reviews r
+  WHERE r.user_id = ANY(p_user_ids)
+  GROUP BY r.user_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_count_user_reviews(uuid[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_count_user_reviews(uuid[]) TO authenticated;
+
+-- دالة RPC مقسمة لصفحات لعرض وتصفية التقييمات عبر الجداول في لوحة الأدمن
+CREATE OR REPLACE FUNCTION public.admin_list_reviews(
+  p_status text DEFAULT NULL,
+  p_rating integer DEFAULT NULL,
+  p_q text DEFAULT NULL,
+  p_limit integer DEFAULT 15,
+  p_offset integer DEFAULT 0
+)
+RETURNS TABLE (
+  id uuid,
+  technician_id uuid,
+  technician_name text,
+  category_slug text,
+  user_id uuid,
+  reviewer_name text,
+  reviewer_email text,
+  reviewer_is_banned boolean,
+  reviewer_is_deleted boolean,
+  rating smallint,
+  comment text,
+  status text,
+  hidden_reason text,
+  admin_note text,
+  created_at timestamptz,
+  updated_at timestamptz,
+  total_count bigint
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_limit integer;
+  v_offset integer;
+  v_effective_offset bigint;
+  v_total bigint;
+  v_status text;
+  v_rating integer;
+  v_q text;
+  v_pattern text;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Forbidden: Admin access required';
+  END IF;
+
+  v_limit := LEAST(GREATEST(COALESCE(p_limit, 15), 1), 100);
+  v_offset := GREATEST(COALESCE(p_offset, 0), 0);
+
+  v_status := CASE
+    WHEN lower(trim(COALESCE(p_status, ''))) IN ('published', 'hidden')
+      THEN lower(trim(p_status))
+    ELSE NULL
+  END;
+
+  v_rating := CASE
+    WHEN p_rating BETWEEN 1 AND 5 THEN p_rating
+    ELSE NULL
+  END;
+
+  v_q := NULLIF(trim(COALESCE(p_q, '')), '');
+  IF v_q IS NOT NULL THEN
+    v_pattern := '%' || regexp_replace(v_q, '([%_\\])', '\\\1', 'g') || '%';
+  ELSE
+    v_pattern := NULL;
+  END IF;
+
+  SELECT COUNT(*)::bigint
+  INTO v_total
+  FROM public.technician_reviews r
+  LEFT JOIN public.technicians t ON t.id = r.technician_id
+  LEFT JOIN public.client_profiles cp ON cp.user_id = r.user_id
+  WHERE (v_status IS NULL OR r.status = v_status)
+    AND (v_rating IS NULL OR r.rating = v_rating)
+    AND (
+      v_pattern IS NULL
+      OR COALESCE(r.comment, '') ILIKE v_pattern ESCAPE '\'
+      OR COALESCE(t.full_name, '') ILIKE v_pattern ESCAPE '\'
+      OR COALESCE(cp.full_name, '') ILIKE v_pattern ESCAPE '\'
+      OR COALESCE(cp.email, '') ILIKE v_pattern ESCAPE '\'
+    );
+
+  IF v_total = 0 THEN
+    RETURN;
+  END IF;
+
+  IF v_offset >= v_total THEN
+    v_effective_offset := ((v_total - 1) / v_limit) * v_limit;
+  ELSE
+    v_effective_offset := v_offset;
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    r.id,
+    r.technician_id,
+    t.full_name AS technician_name,
+    c.slug AS category_slug,
+    r.user_id,
+    cp.full_name AS reviewer_name,
+    cp.email AS reviewer_email,
+    cp.is_banned AS reviewer_is_banned,
+    cp.is_deleted AS reviewer_is_deleted,
+    r.rating,
+    r.comment,
+    r.status,
+    r.hidden_reason,
+    r.admin_note,
+    r.created_at,
+    r.updated_at,
+    v_total AS total_count
+  FROM public.technician_reviews r
+  LEFT JOIN public.technicians t ON t.id = r.technician_id
+  LEFT JOIN public.categories c ON c.id = t.category_id
+  LEFT JOIN public.client_profiles cp ON cp.user_id = r.user_id
+  WHERE (v_status IS NULL OR r.status = v_status)
+    AND (v_rating IS NULL OR r.rating = v_rating)
+    AND (
+      v_pattern IS NULL
+      OR COALESCE(r.comment, '') ILIKE v_pattern ESCAPE '\'
+      OR COALESCE(t.full_name, '') ILIKE v_pattern ESCAPE '\'
+      OR COALESCE(cp.full_name, '') ILIKE v_pattern ESCAPE '\'
+      OR COALESCE(cp.email, '') ILIKE v_pattern ESCAPE '\'
+    )
+  ORDER BY r.created_at DESC, r.id DESC
+  LIMIT v_limit OFFSET v_effective_offset;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_list_reviews(text, integer, text, integer, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_list_reviews(text, integer, text, integer, integer) TO authenticated;
 
 -- ============================================================
 -- 13) إعدادات مخازن الصور (Storage Buckets & Policies)
