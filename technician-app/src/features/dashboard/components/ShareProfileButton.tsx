@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Copy, ExternalLink, Share2 } from "lucide-react";
 import { Button, WhatsAppIcon } from "@/components/ui";
-import { formatEgyptianWhatsAppUrl } from "@/lib/utils";
 
 export interface ShareProfileButtonProps {
   technicianId: string;
@@ -19,6 +18,14 @@ export function ShareProfileButton({
   clientAppUrl,
 }: ShareProfileButtonProps) {
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const baseUrl = clientAppUrl.replace(/\/+$/, "");
   const publicUrl = `${baseUrl}/technicians/${technicianId}`;
@@ -28,12 +35,14 @@ export function ShareProfileButton({
 
   async function handleCopy() {
     if (!isPubliclyVisible) return;
+    setCopyError(null);
     try {
       await navigator.clipboard.writeText(publicUrl);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 2500);
     } catch {
-      // تجاهل خطأ الحافظة بصمت
+      setCopyError("تعذر نسخ الرابط تلقائياً. يرجى نسخه من صفحة المعاينة.");
     }
   }
 
@@ -52,7 +61,7 @@ export function ShareProfileButton({
           }
           icon={
             copied ? (
-              <Check className="size-4 text-action" strokeWidth={2} />
+              <Check className="size-4 text-action-text" strokeWidth={2} />
             ) : (
               <Copy className="size-4" strokeWidth={2} />
             )
@@ -67,11 +76,15 @@ export function ShareProfileButton({
             href={whatsappShareUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-action px-3 py-2 text-sm font-semibold text-on-action transition-opacity hover:opacity-90"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-action px-3 py-2 text-sm font-semibold text-on-action transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
             <WhatsAppIcon className="size-4" />
             <span>مشاركة عبر واتساب</span>
-            <Share2 className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <Share2
+              className="size-3.5 shrink-0"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
           </a>
         ) : (
           <Button
@@ -91,10 +104,14 @@ export function ShareProfileButton({
             href={previewUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-elevated px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-popover"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-elevated px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-popover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
             <span>معاينة صفحتي</span>
-            <ExternalLink className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <ExternalLink
+              className="size-4 shrink-0"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
           </a>
         ) : (
           <Button
@@ -110,6 +127,16 @@ export function ShareProfileButton({
         )}
       </div>
 
+      <span className="sr-only" aria-live="polite">
+        {copied ? "تم نسخ رابط صفحتك إلى الحافظة" : ""}
+      </span>
+
+      {copyError && (
+        <p role="alert" className="text-xs font-semibold text-danger-text text-start">
+          {copyError}
+        </p>
+      )}
+
       {!isPubliclyVisible && (
         <p className="text-xs text-muted-foreground leading-relaxed">
           أزرار المشاركة والمعاينة تتفعل تلقائياً بمجرد استيفاء جميع شروط الظهور الخمسة.
@@ -117,25 +144,4 @@ export function ShareProfileButton({
       )}
     </div>
   );
-}
-
-export function buildReviewReportWhatsAppUrl(params: {
-  adminPhone: string;
-  technicianName: string;
-  technicianId: string;
-  reviewId: string;
-  rating: number;
-  clientAppUrl: string;
-}): string {
-  const profileUrl = `${params.clientAppUrl.replace(/\/+$/, "")}/technicians/${params.technicianId}`;
-  const message = [
-    "السلام عليكم، أرغب في الإبلاغ عن تقييم لمراجعته:",
-    `اسم الصنايعي: ${params.technicianName}`,
-    `معرف الصنايعي: ${params.technicianId}`,
-    `معرف التقييم: ${params.reviewId}`,
-    `التقييم: ${params.rating} من 5`,
-    `رابط الصفحة: ${profileUrl}`,
-  ].join("\n");
-
-  return formatEgyptianWhatsAppUrl(params.adminPhone, message);
 }

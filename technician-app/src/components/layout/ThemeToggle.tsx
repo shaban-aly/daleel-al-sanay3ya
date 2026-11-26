@@ -26,6 +26,23 @@ function getThemeSnapshot(): "light" | "dark" {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
+const THEME_COLOR_LIGHT = "#f5f7ff";
+const THEME_COLOR_DARK = "#10131f";
+
+function syncThemeColorMeta(theme: "light" | "dark") {
+  if (typeof document === "undefined") return;
+  const color = theme === "dark" ? THEME_COLOR_DARK : THEME_COLOR_LIGHT;
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  if (metas.length > 0) {
+    metas.forEach((meta) => meta.setAttribute("content", color));
+  } else {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = color;
+    document.head.appendChild(meta);
+  }
+}
+
 function getServerSnapshot(): "light" | "dark" {
   return "light";
 }
@@ -46,6 +63,11 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
     getServerSnapshot
   );
 
+  React.useEffect(() => {
+    if (!mounted) return;
+    syncThemeColorMeta(theme);
+  }, [mounted, theme]);
+
   const toggleTheme = () => {
     const nextTheme = theme === "dark" ? "light" : "dark";
 
@@ -56,6 +78,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
       document.documentElement.classList.remove("dark");
       localStorage.setItem("theme", "light");
     }
+    syncThemeColorMeta(nextTheme);
   };
 
   if (!mounted) {

@@ -300,12 +300,19 @@ export async function reuploadRejectedIdCardAction(
   const fileEntry = formData.get("idCard");
   const idCardFile = fileEntry instanceof File ? fileEntry : null;
   if (!idCardFile || idCardFile.size <= 0) {
-    return { error: "يرجى اختيار أو تصوير صورة البطاقة الجديدة أولاً." };
+    return {
+      fieldErrors: {
+        idCard: "يرجى اختيار أو تصوير صورة البطاقة الجديدة أولاً.",
+      },
+    };
   }
 
   if (idCardFile.size > ID_CARDS_BUCKET_LIMIT_BYTES) {
     return {
-      error: "حجم الصورة يتجاوز الحد المسموح (500 كيلوبايت). يرجى اختيار صورة أخرى.",
+      fieldErrors: {
+        idCard:
+          "حجم الصورة يتجاوز الحد المسموح (500 كيلوبايت). يرجى اختيار صورة أخرى.",
+      },
     };
   }
 
@@ -313,7 +320,10 @@ export async function reuploadRejectedIdCardAction(
   const mime = detectImageMimeFromBytes(header);
   if (!mime) {
     return {
-      error: "صيغة الصورة غير مدعومة (أو HEIC). يرجى اختيار JPG أو PNG أو WebP.",
+      fieldErrors: {
+        idCard:
+          "صيغة الصورة غير مدعومة (أو HEIC). يرجى اختيار JPG أو PNG أو WebP.",
+      },
     };
   }
 

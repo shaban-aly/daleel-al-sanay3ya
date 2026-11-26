@@ -46,7 +46,7 @@ export function SiteLoading({
       </div>
 
       <div className="mt-5 sm:mt-6 text-center">
-        <h2 className="text-xl sm:text-2xl font-black text-foreground">
+        <h2 className="text-xl sm:text-2xl font-bold text-foreground">
           {title}
         </h2>
         {displaySubtitle ? (
@@ -56,16 +56,16 @@ export function SiteLoading({
         ) : null}
       </div>
 
-      <div className="mt-4 flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-accent">
+      <div className="mt-4 flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold text-accent-text">
         <span className="flex items-center gap-1" aria-hidden="true">
-          <span className="size-1.5 rounded-full bg-accent animate-pulse" />
-          <span className="size-1.5 rounded-full bg-accent animate-pulse [animation-delay:200ms]" />
-          <span className="size-1.5 rounded-full bg-accent animate-pulse [animation-delay:400ms]" />
+          <span className="size-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
+          <span className="size-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none [animation-delay:200ms]" />
+          <span className="size-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none [animation-delay:400ms]" />
         </span>
-        <span>جاري التحميل...</span>
+        <span aria-hidden="true">جاري التحميل…</span>
       </div>
 
-      <span className="sr-only">جاري تحميل المحتوى، يرجى الانتظار...</span>
+      <span className="sr-only">جاري تحميل المحتوى، يرجى الانتظار…</span>
     </div>
   );
 }

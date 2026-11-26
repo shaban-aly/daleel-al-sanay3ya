@@ -5,7 +5,12 @@ import * as RadixSelect from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const Select = RadixSelect.Root;
+export const Select = ({
+  dir = "rtl",
+  ...props
+}: React.ComponentPropsWithoutRef<typeof RadixSelect.Root>) => (
+  <RadixSelect.Root dir={dir} {...props} />
+);
 export const SelectGroup = RadixSelect.Group;
 export const SelectValue = RadixSelect.Value;
 
@@ -38,6 +43,13 @@ export const SelectTrigger = React.forwardRef<
         ref={ref}
         id={triggerId}
         aria-invalid={Boolean(error)}
+        aria-describedby={
+          error
+            ? `${triggerId}-error`
+            : helperText
+            ? `${triggerId}-helper`
+            : undefined
+        }
         className={cn(
           "min-h-12 w-full rounded-xl bg-elevated px-3.5 text-base text-foreground",
           "inline-flex items-center justify-between gap-2",
@@ -63,12 +75,21 @@ export const SelectTrigger = React.forwardRef<
       </RadixSelect.Trigger>
 
       {error && (
-        <p role="alert" className="text-xs font-semibold text-danger leading-relaxed">
+        <p
+          id={`${triggerId}-error`}
+          role="alert"
+          className="text-xs font-semibold text-danger-text leading-relaxed"
+        >
           {error}
         </p>
       )}
       {!error && helperText && (
-        <p className="text-xs text-muted-foreground leading-relaxed">{helperText}</p>
+        <p
+          id={`${triggerId}-helper`}
+          className="text-xs text-muted-foreground leading-relaxed"
+        >
+          {helperText}
+        </p>
       )}
     </div>
   );
@@ -134,11 +155,11 @@ export const SelectItem = React.forwardRef<
   <RadixSelect.Item
     ref={ref}
     className={cn(
-      "relative flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium",
-      "cursor-pointer select-none outline-none",
+      "relative flex items-center gap-2 rounded-lg ps-3 pe-9 py-2.5 text-sm font-normal",
+      "cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-accent",
       "text-foreground",
-      "data-[state=checked]:bg-accent data-[state=checked]:text-on-accent",
-      "data-[highlighted]:bg-elevated data-[highlighted]:text-foreground",
+      "data-[state=checked]:bg-accent data-[state=checked]:font-semibold data-[state=checked]:text-on-accent",
+      "data-[highlighted]:bg-accent/10 data-[highlighted]:text-foreground",
       "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}

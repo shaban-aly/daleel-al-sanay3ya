@@ -54,6 +54,7 @@ yarn-error.log*
 
 # --- Agents ---
 .agents
+.impeccable/
 
 oldDb/
 supabase/imports/

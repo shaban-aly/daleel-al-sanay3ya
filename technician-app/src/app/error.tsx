@@ -35,7 +35,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           <button
             type="button"
             onClick={reset}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer select-none shadow-xs"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] motion-reduce:transform-none cursor-pointer select-none shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
             <RotateCcw className="size-4" aria-hidden="true" />
             <span>إعادة المحاولة</span>
@@ -43,7 +43,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
 
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-elevated px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-elevated px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
             <Home className="size-4" aria-hidden="true" />
             <span>العودة للرئيسية</span>

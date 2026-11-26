@@ -52,13 +52,24 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('theme');if(t==='dark'){document.documentElement.classList.add('dark')}else{document.documentElement.classList.remove('dark')}}catch(e){}`,
+            __html: `try{var t=localStorage.getItem('theme');var d=t==='dark';document.documentElement.classList.toggle('dark',d);var c=d?'#10131f':'#f5f7ff';var m=document.querySelectorAll('meta[name="theme-color"]');if(m.length){m.forEach(function(el){el.setAttribute('content',c)})}else{var n=document.createElement('meta');n.name='theme-color';n.content=c;document.head.appendChild(n)}}catch(e){}`,
           }}
         />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-150 overflow-x-clip">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-on-accent focus:outline-none"
+        >
+          تخطي إلى المحتوى
+        </a>
         <Header />
-        <main className="flex-1 w-full overflow-x-clip">{children}</main>
+        <main
+          id="main-content"
+          className="flex-1 w-full flex flex-col overflow-x-clip"
+        >
+          {children}
+        </main>
         <Footer />
       </body>
     </html>

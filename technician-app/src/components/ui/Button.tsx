@@ -50,7 +50,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           "inline-flex items-center justify-center gap-2",
           "min-h-12 px-5 py-2.5 rounded-xl",
           "font-semibold text-base leading-none",
-          "transition-[background-color,border-color,color,box-shadow,opacity] duration-150 cursor-pointer select-none",
+          "transition-[background-color,border-color,color,opacity,transform] duration-150 motion-reduce:transform-none cursor-pointer select-none",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
           "disabled:opacity-50 disabled:cursor-not-allowed",
           variantStyles[variant],

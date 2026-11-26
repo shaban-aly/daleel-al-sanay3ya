@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Camera, CheckCircle2, Loader2, RefreshCw, AlertCircle } from "lucide-react";
+import { Camera, CheckCircle2, Loader2, RefreshCw, AlertCircle, Trash2 } from "lucide-react";
 import { compressImageForUpload } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +11,7 @@ export interface IdCardUploaderProps {
   emptyPrompt?: string;
   error?: string;
   disabled?: boolean;
+  triggerRef?: React.RefObject<HTMLButtonElement | null>;
   onFileReady: (file: File | null) => void;
   onCompressingChange?: (compressing: boolean) => void;
 }
@@ -21,6 +22,7 @@ export function IdCardUploader({
   emptyPrompt = "اضغط لتصوير البطاقة أو اختيار صورة",
   error,
   disabled = false,
+  triggerRef,
   onFileReady,
   onCompressingChange,
 }: IdCardUploaderProps) {
@@ -71,6 +73,19 @@ export function IdCardUploader({
     onFileReady(result.file);
   }
 
+  function handleClearFile() {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setPreviewUrl(null);
+    setFileSizeKb(null);
+    setLocalError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    onFileReady(null);
+  }
+
   return (
     <div className="w-full space-y-1.5 text-start">
       <label
@@ -84,6 +99,7 @@ export function IdCardUploader({
         ref={fileInputRef}
         id={inputId}
         type="file"
+        tabIndex={-1}
         accept="image/jpeg,image/png,image/webp"
         capture="environment"
         disabled={disabled || isCompressing}
@@ -100,8 +116,14 @@ export function IdCardUploader({
       >
         {isCompressing ? (
           <div className="flex flex-col items-center justify-center gap-2 py-5 text-muted-foreground">
-            <Loader2 className="size-7 animate-spin text-accent" strokeWidth={2} aria-hidden="true" />
-            <p className="text-sm font-semibold text-foreground">جاري ضغط الصورة وتجهيزها...</p>
+            <Loader2
+              className="size-7 animate-spin motion-reduce:animate-none text-accent"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <p className="text-sm font-semibold text-foreground">
+              جاري ضغط الصورة وتجهيزها…
+            </p>
           </div>
         ) : previewUrl ? (
           <div className="space-y-3">
@@ -110,6 +132,8 @@ export function IdCardUploader({
               <img
                 src={previewUrl}
                 alt="معاينة الصورة المختارة"
+                width={640}
+                height={360}
                 className="max-h-52 w-full object-contain"
               />
             </div>
@@ -117,7 +141,7 @@ export function IdCardUploader({
             <div className="flex flex-wrap items-center justify-center gap-2">
               {fileSizeKb !== null && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-action/15 px-3 py-1 text-xs font-bold text-foreground">
-                  <CheckCircle2 className="size-3.5 text-action shrink-0" strokeWidth={2} aria-hidden="true" />
+                  <CheckCircle2 className="size-3.5 text-action-text shrink-0" strokeWidth={2} aria-hidden="true" />
                   <span>جاهزة للرفع</span>
                   <span dir="ltr" className="tabular-nums text-muted-foreground">
                     ({fileSizeKb} KB)
@@ -126,24 +150,36 @@ export function IdCardUploader({
               )}
 
               <button
+                ref={triggerRef}
                 type="button"
                 disabled={disabled}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-popover cursor-pointer disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-strong bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-popover cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
               >
                 <RefreshCw className="size-3.5" strokeWidth={2} aria-hidden="true" />
                 <span>تغيير الصورة</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={handleClearFile}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2 text-xs font-semibold text-danger-text hover:bg-danger/15 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger focus-visible:ring-offset-2"
+              >
+                <Trash2 className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                <span>إزالة الصورة</span>
               </button>
             </div>
           </div>
         ) : (
           <button
+            ref={triggerRef}
             type="button"
             disabled={disabled}
             onClick={() => fileInputRef.current?.click()}
-            className="flex w-full flex-col items-center justify-center gap-2 py-4 cursor-pointer disabled:cursor-not-allowed"
+            className="flex w-full flex-col items-center justify-center gap-2 rounded-xl py-4 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-accent/10 text-accent-text">
               <Camera className="size-6" strokeWidth={2} aria-hidden="true" />
             </span>
             <span className="text-sm font-bold text-foreground">{emptyPrompt}</span>
@@ -153,7 +189,7 @@ export function IdCardUploader({
       </div>
 
       {activeError && (
-        <p role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger leading-relaxed">
+        <p role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-danger-text leading-relaxed">
           <AlertCircle className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
           <span>{activeError}</span>
         </p>

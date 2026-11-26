@@ -200,6 +200,20 @@ export function sanitizeEgyptianWhatsapp(input: string): string | null {
   return /^201[0125][0-9]{8}$/.test(cleaned) ? cleaned : null;
 }
 
+const ARABIC_DATE_FORMATTER = new Intl.DateTimeFormat("ar-EG", {
+  year: "numeric",
+  month: "long",
+  numberingSystem: "latn",
+});
+
+const ARABIC_FULL_DATE_FORMATTER = new Intl.DateTimeFormat("ar-EG", {
+  timeZone: "Africa/Cairo",
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  numberingSystem: "latn",
+});
+
 /**
  * تنسيق التاريخ بالعربية (شهر وسنة)
  */
@@ -208,10 +222,7 @@ export function formatArabicDate(dateStr: string): string {
   try {
     const date = new Date(dateStr);
     if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleDateString("ar-EG", {
-      year: "numeric",
-      month: "long",
-    });
+    return ARABIC_DATE_FORMATTER.format(date);
   } catch {
     return "";
   }
@@ -225,12 +236,7 @@ export function formatArabicFullDate(dateStr: string | null | undefined): string
   try {
     const date = new Date(dateStr);
     if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleDateString("ar-EG", {
-      timeZone: "Africa/Cairo",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    return ARABIC_FULL_DATE_FORMATTER.format(date);
   } catch {
     return "";
   }

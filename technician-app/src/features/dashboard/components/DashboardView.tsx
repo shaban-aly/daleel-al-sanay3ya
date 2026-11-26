@@ -1,24 +1,9 @@
-import Link from "next/link";
-import {
-  CreditCard,
-  LayoutDashboard,
-  MessageSquare,
-  UserCog,
-} from "lucide-react";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-  Badge,
-  Card,
-} from "@/components/ui";
-import { buildAvatarUrl } from "@/lib/storage";
 import type { DashboardData, DashboardTab } from "../types";
-import { EngagementStatsCard } from "./EngagementStatsCard";
+import { DashboardNavRail } from "./DashboardNavRail";
+import { OverviewTab } from "./OverviewTab";
 import { ProfileEditForm } from "./ProfileEditForm";
 import { ReviewsReadOnlyList } from "./ReviewsReadOnlyList";
 import { SubscriptionPlansSection } from "./SubscriptionPlansSection";
-import { VisibilityStatusCard } from "./VisibilityStatusCard";
 
 export interface DashboardViewProps {
   data: DashboardData;
@@ -26,16 +11,27 @@ export interface DashboardViewProps {
   clientAppUrl: string;
 }
 
-const TABS: Array<{
-  id: DashboardTab;
-  label: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-}> = [
-  { id: "overview", label: "نظرة عامة", icon: LayoutDashboard },
-  { id: "profile", label: "تعديل بياناتي", icon: UserCog },
-  { id: "subscription", label: "الاشتراك", icon: CreditCard },
-  { id: "reviews", label: "التقييمات", icon: MessageSquare },
-];
+const SECTION_HEADING: Record<
+  DashboardTab,
+  { title: string; subtitle: string }
+> = {
+  overview: {
+    title: "نظرة عامة على حسابك وأدائك",
+    subtitle: "تابع حالة الظهور في الدليل وإحصائيات تفاعل العملاء خلال 30 يوماً.",
+  },
+  profile: {
+    title: "تعديل بيانات الملف الشخصي",
+    subtitle: "حدّث أرقام التواصل والمنطقة والنبذة والصورة الشخصية.",
+  },
+  subscription: {
+    title: "إدارة الاشتراك وطلبات التجديد",
+    subtitle: "قارن الباقات الأربع وحوّل المبلغ وارفع إيصال التحويل للتجديد.",
+  },
+  reviews: {
+    title: "تقييمات العملاء المنشورة",
+    subtitle: "راجع آراء العملاء في ملفك العام وأبلغ عن أي تقييم مخالف.",
+  },
+};
 
 export function DashboardView({
   data,
@@ -43,98 +39,69 @@ export function DashboardView({
   clientAppUrl,
 }: DashboardViewProps) {
   const { profile, visibility } = data;
-  const avatarSrc = buildAvatarUrl(profile.avatar_url);
-  const initialChar = profile.full_name.trim().charAt(0) || "ص";
+  const heading = SECTION_HEADING[activeTab];
+  const categorySortOrder =
+    data.categories.find((c) => c.id === profile.category_id)?.sort_order ?? 0;
 
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-6 sm:py-8 space-y-5">
-      <Card className="p-4 flex items-center gap-3.5">
-        <Avatar className="size-14 border border-border-strong shrink-0">
-          {avatarSrc && <AvatarImage src={avatarSrc} alt={profile.full_name} />}
-          <AvatarFallback>{initialChar}</AvatarFallback>
-        </Avatar>
-
-        <div className="min-w-0 flex-1 space-y-1 text-start">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold text-foreground truncate">
-              {profile.full_name}
-            </h1>
-            {profile.is_verified && <Badge variant="verified">موثق</Badge>}
-          </div>
-          <p className="text-xs font-semibold text-muted-foreground truncate">
-            {profile.category?.name ?? "مهنة غير محددة"} •{" "}
-            {profile.area?.name ?? "منطقة غير محددة"}
-          </p>
-        </div>
-      </Card>
-
-      <nav
-        aria-label="أقسام لوحة الصنايعي"
-        className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-xl border border-border bg-elevated p-1.5"
-      >
-        {TABS.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          const href =
-            tab.id === "overview" ? "/dashboard" : `/dashboard?tab=${tab.id}`;
-
-          return (
-            <Link
-              key={tab.id}
-              href={href}
-              scroll={false}
-              aria-current={isActive ? "page" : undefined}
-              className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold transition-colors ${
-                isActive
-                  ? "bg-accent text-on-accent shadow-xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-card"
-              }`}
-            >
-              <Icon className="size-3.5 shrink-0" strokeWidth={2} />
-              <span>{tab.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-
-      {activeTab === "overview" && (
-        <div className="space-y-5">
-          <VisibilityStatusCard
-            profile={profile}
-            visibility={visibility}
-            clientAppUrl={clientAppUrl}
-          />
-          <EngagementStatsCard engagement={data.engagement} />
-        </div>
-      )}
-
-      {activeTab === "profile" && (
-        <ProfileEditForm
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="lg:grid lg:grid-cols-[272px_minmax(0,1fr)] xl:grid-cols-[288px_minmax(0,1fr)] lg:gap-6 lg:items-start space-y-5 lg:space-y-0">
+        <DashboardNavRail
           profile={profile}
-          categories={data.categories}
-          areas={data.areas}
-        />
-      )}
-
-      {activeTab === "subscription" && (
-        <SubscriptionPlansSection
-          plans={data.plans}
-          requests={data.requests}
-          hasPendingRequest={data.hasPendingRequest}
-          technicianName={profile.full_name}
-        />
-      )}
-
-      {activeTab === "reviews" && (
-        <ReviewsReadOnlyList
-          reviews={data.reviews}
-          avgRating={profile.avg_rating}
-          reviewsCount={profile.reviews_count}
-          technicianId={profile.id}
-          technicianName={profile.full_name}
+          visibility={visibility}
+          currentPlan={data.currentPlan}
+          activeTab={activeTab}
           clientAppUrl={clientAppUrl}
+          categorySortOrder={categorySortOrder}
         />
-      )}
+
+        <section className="min-w-0 space-y-5">
+          <header className="space-y-1 text-start">
+            <h1 className="text-xl md:text-2xl font-bold leading-snug text-foreground text-balance">
+              {heading.title}
+            </h1>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {heading.subtitle}
+            </p>
+          </header>
+
+          {activeTab === "overview" && (
+            <OverviewTab data={data} clientAppUrl={clientAppUrl} />
+          )}
+
+          {activeTab === "profile" && (
+            <ProfileEditForm
+              profile={profile}
+              categories={data.categories}
+              areas={data.areas}
+            />
+          )}
+
+          {activeTab === "subscription" && (
+            <SubscriptionPlansSection
+              plans={data.plans}
+              requests={data.requests}
+              hasPendingRequest={data.hasPendingRequest}
+              technicianName={profile.full_name}
+              currentPlan={data.currentPlan}
+              subscriptionEndsAt={profile.subscription_ends_at}
+              daysRemaining={visibility.daysRemaining}
+            />
+          )}
+
+          {activeTab === "reviews" && (
+            <ReviewsReadOnlyList
+              reviews={data.reviews}
+              avgRating={profile.avg_rating}
+              reviewsCount={profile.reviews_count}
+              technicianId={profile.id}
+              technicianName={profile.full_name}
+              clientAppUrl={clientAppUrl}
+              isPubliclyVisible={visibility.isPubliclyVisible}
+            />
+          )}
+        </section>
+      </div>
     </div>
   );
 }

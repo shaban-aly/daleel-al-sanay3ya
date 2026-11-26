@@ -54,7 +54,17 @@ export default async function OnboardingPage() {
       : "";
 
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-6 sm:py-10">
+    <div className="mx-auto w-full max-w-lg lg:max-w-5xl px-4 py-6 sm:py-10 space-y-6">
+      <div className="space-y-1.5 text-start">
+        <h1 className="text-xl sm:text-2xl font-bold leading-snug text-foreground text-balance">
+          إكمال بيانات الصنايعي
+        </h1>
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
+          أدخل بياناتك بدقة وارفع صورة وجه البطاقة لإرسال ملفك للمراجعة والحصول
+          على شهر تجريبي مجاني عند القبول.
+        </p>
+      </div>
+
       <OnboardingForm
         categories={options.categories}
         areas={options.areas}

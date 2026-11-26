@@ -54,7 +54,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           <p
             id={`${textareaId}-error`}
             role="alert"
-            className="text-xs font-semibold text-danger leading-relaxed"
+            className="text-xs font-semibold text-danger-text leading-relaxed"
           >
             {error}
           </p>

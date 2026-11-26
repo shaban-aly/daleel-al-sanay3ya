@@ -24,7 +24,7 @@ export default function NotFound() {
       <div className="mt-8">
         <Link
           href="/"
-          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-base font-semibold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none shadow-xs"
+          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-base font-semibold text-on-accent transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] motion-reduce:transform-none select-none shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
           <Home className="size-5" aria-hidden="true" />
           <span>العودة لبوابة الصنايعية</span>

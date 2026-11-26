@@ -44,11 +44,18 @@ export const AvatarFallback = React.forwardRef<
     ref={ref}
     className={cn(
       "flex h-full w-full items-center justify-center rounded-full",
-      "text-sm font-bold text-on-accent select-none",
-      !colorVar && "bg-accent",
+      "text-sm font-bold select-none",
+      colorVar ? "text-foreground" : "bg-accent text-on-accent",
       className
     )}
-    style={colorVar ? { backgroundColor: `var(${colorVar})`, ...style } : style}
+    style={
+      colorVar
+        ? {
+            backgroundColor: `color-mix(in srgb, var(${colorVar}) 18%, var(--card))`,
+            ...style,
+          }
+        : style
+    }
     {...props}
   />
 ));

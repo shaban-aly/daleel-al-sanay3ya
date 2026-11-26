@@ -1,27 +1,19 @@
 import Link from "next/link";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  XCircle,
-} from "lucide-react";
-import { Badge, Card } from "@/components/ui";
-import { formatArabicFullDate } from "@/lib/utils";
+import { AlertTriangle, ArrowLeft, Clock } from "lucide-react";
+import { Badge, Card, WhatsAppIcon } from "@/components/ui";
+import { ADMIN_WHATSAPP_NUMBER } from "@/lib/constants";
+import { formatArabicFullDate, formatEgyptianWhatsAppUrl } from "@/lib/utils";
 import type { TechnicianProfile, VisibilitySummary } from "../types";
-import { CalendarReminderButton } from "./CalendarReminderButton";
-import { RejectedIdReuploadForm } from "./RejectedIdReuploadForm";
-import { ShareProfileButton } from "./ShareProfileButton";
+import { VisibilityConditionsList } from "./VisibilityConditionsList";
 
 export interface VisibilityStatusCardProps {
   profile: TechnicianProfile;
   visibility: VisibilitySummary;
-  clientAppUrl: string;
 }
 
 export function VisibilityStatusCard({
   profile,
   visibility,
-  clientAppUrl,
 }: VisibilityStatusCardProps) {
   const statusBadgeVariant =
     profile.verification_status === "approved"
@@ -34,33 +26,41 @@ export function VisibilityStatusCard({
 
   const statusBadgeLabel =
     profile.verification_status === "approved"
-      ? "حساب معتمد"
+      ? visibility.daysRemaining === 0
+        ? "منتهي الاشتراك"
+        : "حساب معتمد"
       : profile.verification_status === "rejected"
       ? "مرفوض"
       : "قيد المراجعة";
 
   const endDateFormatted = formatArabicFullDate(profile.subscription_ends_at);
+  const allPassed = visibility.conditions.every((cond) => cond.passed);
+  const isCollapsible = allPassed && visibility.isPubliclyVisible;
+  const isPendingReview = profile.verification_status === "pending";
+  const pendingSupportUrl = isPendingReview
+    ? formatEgyptianWhatsAppUrl(
+        ADMIN_WHATSAPP_NUMBER,
+        `السلام عليكم، أنا الصنايعي ${profile.full_name} وحسابي قيد المراجعة وأحتاج متابعة.`
+      )
+    : "";
 
   return (
     <Card className="p-4 md:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-1">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="space-y-1 text-start">
           <h2 className="text-lg font-bold text-foreground">
             حالة الظهور في الدليل العام
           </h2>
           <p className="text-xs text-muted-foreground">
-            يظهر ملفك للعملاء عند تحقق جميع الشروط الخمسة التالية
+            يظهر ملفك للعملاء عند تحقق الشروط الخمسة التالية
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={statusBadgeVariant}>{statusBadgeLabel}</Badge>
-          {profile.is_verified && <Badge variant="verified">موثق</Badge>}
-        </div>
+        <Badge variant={statusBadgeVariant}>{statusBadgeLabel}</Badge>
       </div>
 
       <div
-        className={`rounded-xl border p-3.5 space-y-1.5 ${
+        className={`rounded-xl border p-3.5 space-y-1.5 text-start ${
           visibility.isPubliclyVisible
             ? visibility.isExpiringSoon
               ? "border-warning/40 bg-warning/10"
@@ -73,11 +73,11 @@ export function VisibilityStatusCard({
             {visibility.headline}
           </p>
           {visibility.daysRemaining !== null && visibility.daysRemaining > 0 && (
-            <span
-              dir="ltr"
-              className="shrink-0 rounded-full bg-card px-2.5 py-0.5 text-xs font-bold text-foreground border border-border tabular-nums"
-            >
-              {visibility.daysRemaining} يوم
+            <span className="shrink-0 rounded-full bg-card px-2.5 py-0.5 text-xs font-bold text-foreground border border-border">
+              <span dir="ltr" className="tabular-nums">
+                {visibility.daysRemaining}
+              </span>{" "}
+              يوم
             </span>
           )}
         </div>
@@ -94,80 +94,68 @@ export function VisibilityStatusCard({
         )}
       </div>
 
-      {visibility.isExpiringSoon && (
-        <div className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs font-semibold text-foreground">
-          <AlertTriangle className="size-4 shrink-0 text-warning" strokeWidth={2} aria-hidden="true" />
-          <span>تنبيه: اشتراكك على وشك الانتهاء، جدد مبكراً لضمان عدم توقف ظهورك.</span>
+      {isPendingReview && (
+        <div className="rounded-xl border border-accent/25 bg-accent/10 p-3.5 space-y-3 text-start">
+          <div className="flex items-start gap-2 text-xs font-semibold text-foreground leading-relaxed">
+            <Clock
+              className="size-4 shrink-0 mt-0.5 text-accent-text"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span>
+              تتم مراجعة بطاقتك وتفعيل التجربة المجانية خلال أقل من{" "}
+              <span dir="ltr" className="tabular-nums font-bold">
+                24
+              </span>{" "}
+              ساعة.
+            </span>
+          </div>
+          {pendingSupportUrl && (
+            <a
+              href={pendingSupportUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-popover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            >
+              <WhatsAppIcon className="size-4 text-action-text" />
+              <span>التواصل مع دعم الإدارة عبر واتساب</span>
+            </a>
+          )}
         </div>
       )}
 
-      <ul className="divide-y divide-border rounded-xl border border-border bg-elevated/50">
-        {visibility.conditions.map((cond) => (
-          <li
-            key={cond.key}
-            className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              {cond.passed ? (
-                <CheckCircle2
-                  className="size-4 shrink-0 text-action"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              ) : (
-                <XCircle
-                  className="size-4 shrink-0 text-danger"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              )}
-              <span className="font-semibold text-foreground truncate">
-                {cond.label}
-              </span>
-            </div>
+      {visibility.isExpiringSoon && (
+        <div className="flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs font-semibold text-foreground">
+          <AlertTriangle
+            className="size-4 shrink-0 text-warning-text"
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+          <span>
+            تنبيه: اشتراكك على وشك الانتهاء، جدد مبكراً لضمان استمرار ظهورك.
+          </span>
+        </div>
+      )}
 
-            <span
-              className={`text-xs font-semibold shrink-0 ${
-                cond.passed ? "text-action" : "text-muted-foreground"
-              }`}
-            >
-              {cond.detail}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <VisibilityConditionsList
+        conditions={visibility.conditions}
+        collapsible={isCollapsible}
+      />
 
       {visibility.actionTab && visibility.actionLabel && (
         <Link
           href={`/dashboard?tab=${visibility.actionTab}`}
           scroll={false}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
           <span>{visibility.actionLabel}</span>
-          <ArrowLeft className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <ArrowLeft
+            className="size-4 shrink-0"
+            strokeWidth={2}
+            aria-hidden="true"
+          />
         </Link>
       )}
-
-      {profile.verification_status === "rejected" && (
-        <RejectedIdReuploadForm rejectionReason={profile.rejection_reason} />
-      )}
-
-      <ShareProfileButton
-        technicianId={profile.id}
-        technicianName={profile.full_name}
-        isPubliclyVisible={visibility.isPubliclyVisible}
-        clientAppUrl={clientAppUrl}
-      />
-
-      <div className="pt-1">
-        <CalendarReminderButton
-          subscriptionEndsAt={profile.subscription_ends_at}
-          technicianName={profile.full_name}
-          isSubscriptionFuture={
-            visibility.daysRemaining !== null && visibility.daysRemaining > 0
-          }
-        />
-      </div>
     </Card>
   );
 }

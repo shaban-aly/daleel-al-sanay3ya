@@ -9,10 +9,10 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-elevated/95 backdrop-blur-md transition-colors duration-150">
-      <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4 gap-3">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 gap-3">
         <Link
           href="/"
-          className="group flex items-center gap-2.5 text-foreground hover:opacity-95 transition-opacity shrink-0 min-w-0"
+          className="group flex items-center gap-2.5 rounded-xl text-foreground hover:opacity-95 transition-opacity shrink-0 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           aria-label={`${APP_NAME} — بوابة الصنايعية`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -22,7 +22,8 @@ export function Header() {
             width={96}
             height={96}
             decoding="async"
-            className="size-9 sm:size-10 shrink-0 object-contain transition-transform group-hover:scale-105"
+            fetchPriority="high"
+            className="size-9 sm:size-10 shrink-0 object-contain transition-transform group-hover:scale-105 motion-reduce:transform-none"
           />
           <div className="flex flex-col text-start min-w-0">
             <span className="text-base sm:text-lg font-bold leading-tight text-foreground truncate">
@@ -40,7 +41,7 @@ export function Header() {
             href={clientAppUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-border-strong bg-card px-3 py-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:bg-popover hover:border-accent"
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-border-strong bg-card px-3 py-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:bg-popover hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
             <span className="hidden sm:inline">الدليل العام</span>
             <span className="sm:hidden">الدليل</span>

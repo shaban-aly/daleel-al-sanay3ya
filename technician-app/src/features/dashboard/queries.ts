@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { buildEngagementSummary, getCairoDateDaysAgo } from "./analytics";
 import type {
   DailyStatRow,
   DashboardAreaOption,
@@ -11,7 +12,7 @@ import type {
   TechnicianCategoryInfo,
   TechnicianProfile,
 } from "./types";
-import { computeVisibilityStatus } from "./visibility";
+import { computeVisibilityStatus, resolveCurrentPlan } from "./visibility";
 
 const PROFILE_FIELDS =
   "id, user_id, full_name, category_id, area_id, phone, whatsapp, bio, avatar_url, id_card_path, verification_status, rejection_reason, subscription_ends_at, is_active, is_verified, avg_rating, reviews_count, created_at, categories(id, name, slug, is_active), areas(id, name, is_active)";
@@ -23,23 +24,9 @@ const PLAN_FIELDS =
 const REQUEST_FIELDS =
   "id, plan_code, requested_days, expected_amount_egp, status, admin_note, created_at, reviewed_at";
 const DAILY_STATS_FIELDS =
-  "stat_date, views_count, call_clicks, whatsapp_clicks";
+  "stat_date, views_count, call_clicks, whatsapp_clicks, last_view_at, last_call_at, last_whatsapp_at";
 const REVIEW_FIELDS =
   "id, technician_id, reviewer_name, rating, comment, created_at";
-
-function getCairoDateDaysAgo(daysAgo: number): string {
-  const cairoToday = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Cairo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-
-  const [y, m, d] = cairoToday.split("-").map(Number);
-  const utc = new Date(Date.UTC(y, m - 1, d));
-  utc.setUTCDate(utc.getUTCDate() - daysAgo);
-  return utc.toISOString().slice(0, 10);
-}
 
 function normalizeRelation<T>(raw: unknown): T | null {
   if (!raw || typeof raw !== "object") return null;
@@ -135,13 +122,13 @@ export async function getDashboardData(
       .select(REQUEST_FIELDS)
       .eq("technician_id", profile.id)
       .order("created_at", { ascending: false })
-      .limit(10),
+      .limit(20),
     supabase
       .from("technician_daily_stats")
       .select(DAILY_STATS_FIELDS)
       .eq("technician_id", profile.id)
       .gte("stat_date", sinceDate)
-      .order("stat_date", { ascending: false }),
+      .order("stat_date", { ascending: true }),
     supabase
       .from("public_technician_reviews")
       .select(REVIEW_FIELDS)
@@ -150,31 +137,32 @@ export async function getDashboardData(
       .limit(30),
   ]);
 
-  const statsRows = (statsRes.data as DailyStatRow[] | null) ?? [];
-  const engagement = statsRows.reduce(
-    (acc, row) => {
-      acc.views30d += row.views_count || 0;
-      acc.calls30d += row.call_clicks || 0;
-      acc.whatsapp30d += row.whatsapp_clicks || 0;
-      return acc;
-    },
-    { views30d: 0, calls30d: 0, whatsapp30d: 0, total30d: 0 }
-  );
-  engagement.total30d =
-    engagement.views30d + engagement.calls30d + engagement.whatsapp30d;
+  const statsRows = (statsRes.data as Partial<DailyStatRow>[] | null) ?? [];
+  const engagement = buildEngagementSummary(statsRows);
 
-  const requests = (requestsRes.data as SubscriptionRequestItem[] | null) ?? [];
-  const hasPendingRequest = requests.some((r) => r.status === "pending");
+  const plans = (plansRes.data as SubscriptionPlan[] | null) ?? [];
+  const allRequests =
+    (requestsRes.data as SubscriptionRequestItem[] | null) ?? [];
+  const requests = allRequests.slice(0, 10);
+  const hasPendingRequest = allRequests.some((r) => r.status === "pending");
+  const visibility = computeVisibilityStatus(profile);
+  const currentPlan = resolveCurrentPlan(
+    profile,
+    visibility,
+    allRequests,
+    plans
+  );
 
   return {
     profile,
     categories: (categoriesRes.data as DashboardCategoryOption[] | null) ?? [],
     areas: (areasRes.data as DashboardAreaOption[] | null) ?? [],
-    plans: (plansRes.data as SubscriptionPlan[] | null) ?? [],
+    plans,
     requests,
     hasPendingRequest,
     engagement,
     reviews: (reviewsRes.data as PublicReviewItem[] | null) ?? [],
-    visibility: computeVisibilityStatus(profile),
+    visibility,
+    currentPlan,
   };
 }

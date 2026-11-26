@@ -1,4 +1,7 @@
 import type {
+  ActivePlanSummary,
+  SubscriptionPlan,
+  SubscriptionRequestItem,
   TechnicianProfile,
   VisibilityCondition,
   VisibilitySummary,
@@ -149,5 +152,66 @@ export function computeVisibilityStatus(
       : "مهنتك الحالية معطلة مؤقتاً في الدليل العام.",
     actionTab: !isAreaActive ? "profile" : undefined,
     actionLabel: !isAreaActive ? "تعديل المنطقة" : undefined,
+  };
+}
+
+/**
+ * استنتاج ملخص الباقة أو الحالة الحالية للاشتراك من بيانات الملف وطلبات التجديد المعتمدة
+ */
+export function resolveCurrentPlan(
+  profile: TechnicianProfile,
+  visibility: VisibilitySummary,
+  allRequests: SubscriptionRequestItem[],
+  plans: SubscriptionPlan[]
+): ActivePlanSummary {
+  if (profile.verification_status !== "approved") {
+    return {
+      planCode: null,
+      label: "بانتظار اعتماد البطاقة",
+      sublabel: "تبدأ التجربة المجانية فور القبول",
+      isTrial: false,
+    };
+  }
+
+  if (
+    !profile.subscription_ends_at ||
+    visibility.daysRemaining === 0 ||
+    visibility.daysRemaining === null
+  ) {
+    return {
+      planCode: null,
+      label: "منتهي الاشتراك",
+      sublabel: "اختر باقة للتجديد والظهور",
+      isTrial: false,
+    };
+  }
+
+  const latestApproved = allRequests.find((r) => r.status === "approved");
+  if (latestApproved?.plan_code) {
+    const plan = plans.find((p) => p.code === latestApproved.plan_code);
+    return {
+      planCode: latestApproved.plan_code,
+      label: plan ? `باقة ${plan.name_ar}` : `باقة ${latestApproved.plan_code}`,
+      sublabel: latestApproved.requested_days
+        ? `${latestApproved.requested_days} يوماً`
+        : null,
+      isTrial: false,
+    };
+  }
+
+  if (visibility.daysRemaining !== null && visibility.daysRemaining <= 31) {
+    return {
+      planCode: null,
+      label: "فترة تجريبية مجانية",
+      sublabel: "30 يوماً عند التفعيل الأول",
+      isTrial: true,
+    };
+  }
+
+  return {
+    planCode: null,
+    label: "اشتراك مفعّل من الإدارة",
+    sublabel: null,
+    isTrial: false,
   };
 }

@@ -1,3 +1,4 @@
+export * from "./AuthBenefitsPanel";
 export * from "./TechAuthForm";
 export * from "./ForgotPasswordForm";
 export * from "./ResetPasswordForm";

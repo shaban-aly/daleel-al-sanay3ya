@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, AlertCircle, LogOut } from "lucide-react";
@@ -23,6 +23,8 @@ export function ResetPasswordForm({
   blockedReason,
 }: ResetPasswordFormProps) {
   const router = useRouter();
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const [state, formAction, isPending] = useActionState(
     updatePasswordAction,
     initialState
@@ -35,6 +37,14 @@ export function ResetPasswordForm({
     router.replace(target);
     router.refresh();
   }, [state.redirectTo, router]);
+
+  useEffect(() => {
+    if (state.fieldErrors?.password) {
+      passwordRef.current?.focus();
+    } else if (state.fieldErrors?.confirmPassword) {
+      confirmPasswordRef.current?.focus();
+    }
+  }, [state.fieldErrors]);
 
   if (sessionStatus !== "valid") {
     const isWrongRole = sessionStatus === "wrong_role";
@@ -66,7 +76,7 @@ export function ResetPasswordForm({
           isWrongRole ? "border-danger/30" : "border-border"
         }`}
       >
-        <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
+        <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger-text">
           <AlertCircle className="size-6" aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
@@ -90,7 +100,7 @@ export function ResetPasswordForm({
         ) : (
           <Link
             href={ctaHref}
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
             {ctaLabel}
           </Link>
@@ -113,7 +123,7 @@ export function ResetPasswordForm({
       {state.error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 p-3.5 text-xs sm:text-sm font-semibold text-danger"
+          className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 p-3.5 text-xs sm:text-sm font-semibold text-danger-text"
         >
           <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{state.error}</span>
@@ -122,6 +132,7 @@ export function ResetPasswordForm({
 
       <form action={formAction} className="space-y-4" noValidate>
         <Input
+          ref={passwordRef}
           name="password"
           type="password"
           dir="ltr"
@@ -135,6 +146,7 @@ export function ResetPasswordForm({
         />
 
         <Input
+          ref={confirmPasswordRef}
           name="confirmPassword"
           type="password"
           dir="ltr"
@@ -151,7 +163,7 @@ export function ResetPasswordForm({
           type="submit"
           variant="primary"
           isLoading={isPending || isRedirecting}
-          loadingText="جاري الحفظ..."
+          loadingText="جاري الحفظ…"
           className="w-full"
         >
           حفظ كلمة المرور الجديدة

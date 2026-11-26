@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Mail, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
@@ -10,10 +10,17 @@ import type { TechAuthActionState } from "../types";
 const initialState: TechAuthActionState = {};
 
 export function ForgotPasswordForm() {
+  const emailRef = useRef<HTMLInputElement>(null);
   const [state, formAction, isPending] = useActionState(
     requestPasswordResetAction,
     initialState
   );
+
+  useEffect(() => {
+    if (state.fieldErrors?.email) {
+      emailRef.current?.focus();
+    }
+  }, [state.fieldErrors]);
 
   return (
     <div className="rounded-[var(--radius-card)] border border-border bg-card p-5 sm:p-7 shadow-[var(--card-shadow)] space-y-5">
@@ -29,7 +36,7 @@ export function ForgotPasswordForm() {
       {state.error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 p-3.5 text-xs sm:text-sm font-semibold text-danger"
+          className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 p-3.5 text-xs sm:text-sm font-semibold text-danger-text"
         >
           <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{state.error}</span>
@@ -42,7 +49,7 @@ export function ForgotPasswordForm() {
           className="flex items-start gap-2.5 rounded-xl border border-action/40 bg-action/15 p-3.5 text-xs sm:text-sm font-semibold text-foreground"
         >
           <CheckCircle2
-            className="size-4 shrink-0 mt-0.5 text-action"
+            className="size-4 shrink-0 mt-0.5 text-action-text"
             aria-hidden="true"
           />
           <span>{state.success}</span>
@@ -51,6 +58,7 @@ export function ForgotPasswordForm() {
 
       <form action={formAction} className="space-y-4" noValidate>
         <Input
+          ref={emailRef}
           name="email"
           type="email"
           dir="ltr"
@@ -67,7 +75,7 @@ export function ForgotPasswordForm() {
           type="submit"
           variant="primary"
           isLoading={isPending}
-          loadingText="جاري الإرسال..."
+          loadingText="جاري الإرسال…"
           className="w-full"
         >
           إرسال رابط الاستعادة
@@ -77,7 +85,7 @@ export function ForgotPasswordForm() {
       <div className="text-center pt-1">
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-muted-foreground hover:text-accent transition-colors"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-muted-foreground hover:text-accent-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
           <ArrowRight className="size-4" aria-hidden="true" />
           <span>العودة لتسجيل الدخول</span>

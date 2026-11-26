@@ -16,7 +16,7 @@ export function Footer() {
 
   return (
     <footer className="border-t border-border bg-card/60 backdrop-blur-xs transition-colors">
-      <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:py-8 space-y-5">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">
             <p className="text-sm font-bold text-foreground">
@@ -30,10 +30,10 @@ export function Footer() {
           <div className="flex flex-wrap items-center gap-2.5">
             <a
               href={adminContact.phoneLink}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border-strong bg-elevated px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong bg-elevated px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
-              <Phone className="size-3.5 text-accent shrink-0" aria-hidden="true" />
-              <span dir="ltr" className="tabular-nums font-mono">
+              <Phone className="size-3.5 text-accent-text shrink-0" aria-hidden="true" />
+              <span dir="ltr" className="tabular-nums">
                 {formatPhoneNumber(adminContact.phone)}
               </span>
             </a>
@@ -42,7 +42,7 @@ export function Footer() {
               href={adminContact.whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-action px-3 py-2 text-xs font-semibold text-on-action transition-opacity hover:opacity-90"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-action px-3.5 py-2 text-xs font-semibold text-on-action transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
               <WhatsAppIcon className="size-3.5" aria-hidden="true" />
               <span>واتساب الإدارة</span>
@@ -52,7 +52,7 @@ export function Footer() {
               href={clientAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border bg-elevated px-3 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground hover:border-accent"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-elevated px-3.5 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
               <span>تصفح الدليل العام</span>
               <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
@@ -64,13 +64,13 @@ export function Footer() {
           <p>
             © <span dir="ltr" className="tabular-nums">{currentYear}</span> {APP_NAME} — محافظة السويس
           </p>
-          <p>
-            <span>تم التطوير بواسطة </span>
+          <p className="flex flex-wrap items-center justify-center gap-1">
+            <span>تم التطوير بواسطة</span>
             <a
               href={DEVELOPER_WEBSITE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-accent transition-colors hover:underline underline-offset-4"
+              className="inline-flex min-h-11 items-center rounded-md px-1 font-bold text-accent-text transition-colors hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
               aria-label={`الموقع الشخصي للمطور ${DEVELOPER_NAME} (يفتح في نافذة جديدة)`}
             >
               <span dir="ltr">{DEVELOPER_NAME}</span>

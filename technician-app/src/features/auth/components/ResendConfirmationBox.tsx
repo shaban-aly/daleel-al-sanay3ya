@@ -88,9 +88,9 @@ export function ResendConfirmationBox({
             onClick={handleResend}
             disabled={cooldown > 0}
             isLoading={isPending}
-            loadingText="جاري الإرسال..."
+            loadingText="جاري الإرسال…"
             icon={<MailCheck className="size-4" />}
-            className="min-h-10 px-3.5 py-2 text-xs sm:text-sm shrink-0"
+            className="min-h-11 px-3.5 py-2 text-xs sm:text-sm shrink-0"
           >
             {cooldown > 0 ? (
               <span>
@@ -110,7 +110,7 @@ export function ResendConfirmationBox({
               href={webmailProvider.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs sm:text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 shrink-0"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs sm:text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
               <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
               <span>
@@ -124,7 +124,7 @@ export function ResendConfirmationBox({
       {feedback.error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 p-2.5 text-xs font-semibold text-danger"
+          className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 p-2.5 text-xs font-semibold text-danger-text"
         >
           <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{feedback.error}</span>
@@ -137,7 +137,7 @@ export function ResendConfirmationBox({
           className="flex items-start gap-2 rounded-lg border border-action/40 bg-action/15 p-2.5 text-xs font-semibold text-foreground"
         >
           <CheckCircle2
-            className="size-4 shrink-0 mt-0.5 text-action"
+            className="size-4 shrink-0 mt-0.5 text-action-text"
             aria-hidden="true"
           />
           <span>{feedback.success}</span>

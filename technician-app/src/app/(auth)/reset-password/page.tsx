@@ -44,7 +44,7 @@ export default async function ResetPasswordPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
+    <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12 my-auto">
       <ResetPasswordForm
         sessionStatus={sessionStatus}
         blockedReason={blockedReason}

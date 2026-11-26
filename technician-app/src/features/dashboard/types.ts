@@ -78,13 +78,40 @@ export interface DailyStatRow {
   views_count: number;
   call_clicks: number;
   whatsapp_clicks: number;
+  last_view_at: string | null;
+  last_call_at: string | null;
+  last_whatsapp_at: string | null;
+}
+
+export interface EngagementPeriodCounts {
+  views: number;
+  calls: number;
+  whatsapp: number;
+  contacts: number;
+}
+
+export interface EngagementPeakDay {
+  stat_date: string;
+  views: number;
+  contacts: number;
 }
 
 export interface EngagementSummary {
   views30d: number;
   calls30d: number;
   whatsapp30d: number;
+  contactClicks30d: number;
   total30d: number;
+  dailySeries: DailyStatRow[];
+  today: DailyStatRow;
+  yesterday: DailyStatRow;
+  last7d: EngagementPeriodCounts;
+  prev7d: EngagementPeriodCounts;
+  peakDay: EngagementPeakDay | null;
+  lastViewAt: string | null;
+  lastCallAt: string | null;
+  lastWhatsappAt: string | null;
+  showFullAnalytics: boolean;
 }
 
 export interface PublicReviewItem {
@@ -114,6 +141,13 @@ export interface VisibilitySummary {
   actionLabel?: string;
 }
 
+export interface ActivePlanSummary {
+  planCode: PlanCode | null;
+  label: string;
+  sublabel: string | null;
+  isTrial: boolean;
+}
+
 export interface DashboardData {
   profile: TechnicianProfile;
   categories: DashboardCategoryOption[];
@@ -124,6 +158,7 @@ export interface DashboardData {
   engagement: EngagementSummary;
   reviews: PublicReviewItem[];
   visibility: VisibilitySummary;
+  currentPlan: ActivePlanSummary;
 }
 
 export interface ProfileUpdateActionState {
@@ -143,6 +178,9 @@ export interface ProfileUpdateActionState {
 export interface ReuploadIdCardActionState {
   error?: string;
   success?: string;
+  fieldErrors?: {
+    idCard?: string;
+  };
 }
 
 export interface RenewalRequestActionState {
