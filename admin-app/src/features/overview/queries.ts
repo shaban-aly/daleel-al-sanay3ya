@@ -1,5 +1,4 @@
-import { verifyAdminAccess } from "@/features/auth/queries";
-import { fetchExcludedClientUserIds } from "@/features/users/queries";
+import { getCachedAdminAccess } from "@/features/auth/queries";
 import type { OverviewMetrics } from "./types";
 
 const EMPTY_METRICS: OverviewMetrics = {
@@ -16,7 +15,7 @@ const EMPTY_METRICS: OverviewMetrics = {
  * جلب المقاييس والإحصائيات للوحة الإدارة بكفاءة وبشكل متوازٍ
  */
 export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
-  const access = await verifyAdminAccess();
+  const access = await getCachedAdminAccess();
   if (!access.ok) {
     return EMPTY_METRICS;
   }
@@ -33,7 +32,6 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       newMessagesRes,
       totalClientsRes,
       publishedReviewsRes,
-      excludedClientsRes,
     ] = await Promise.all([
       // 1) طلبات التوثيق المعلقة
       supabase
@@ -68,20 +66,16 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
         .select("id", { count: "exact", head: true })
         .eq("status", "new"),
 
-      // 6) إجمالي العملاء الفعليين غير المحذوفين (مطابق لتعريف stats.total في قسم العملاء)
+      // 6) إجمالي العملاء المسجلين غير المحذوفين
       supabase
         .from("client_profiles")
-        .select("user_id")
-        .eq("is_deleted", false)
-        .limit(10000),
+        .select("user_id", { count: "exact", head: true })
+        .eq("is_deleted", false),
 
       // 7) التقييمات المنشورة للعملاء غير المحظورين وغير المحذوفين عبر View الدليل العام
       supabase
         .from("public_technician_reviews")
         .select("id", { count: "exact", head: true }),
-
-      // 8) معرفات حسابات الإدارة والصنايعية المستبعدة (Fail-Closed)
-      fetchExcludedClientUserIds(supabase),
     ]);
 
     if (pendingVerificationsRes.error) {
@@ -127,20 +121,13 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       );
     }
 
-    const totalClients =
-      !totalClientsRes.error && !excludedClientsRes.error
-        ? ((totalClientsRes.data ?? []) as { user_id: string }[]).filter(
-            (row) => !excludedClientsRes.excludedIds.has(row.user_id)
-          ).length
-        : 0;
-
     return {
       pendingVerifications: pendingVerificationsRes.count ?? 0,
       pendingReceipts: pendingReceiptsRes.count ?? 0,
       activeTechnicians: activeTechRes.count ?? 0,
       expiredSubscriptions: expiredSubsRes.count ?? 0,
       newMessages: newMessagesRes.count ?? 0,
-      totalClients,
+      totalClients: totalClientsRes.count ?? 0,
       publishedReviews: publishedReviewsRes.count ?? 0,
     };
   } catch (error) {

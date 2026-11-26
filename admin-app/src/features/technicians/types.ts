@@ -1,8 +1,6 @@
-export interface TechnicianActionResult<T = unknown> {
-  success: boolean;
-  error?: string;
-  data?: T;
-}
+import type { ActionResult } from "@/lib/actions";
+
+export type TechnicianActionResult<T = void> = ActionResult<T>;
 
 export interface CreateAdminTechnicianInput {
   fullName: string;

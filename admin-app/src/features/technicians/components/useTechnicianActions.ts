@@ -14,6 +14,24 @@ export interface FeedbackState {
   message: string;
 }
 
+function computeSubscriptionState(endsAt: string | null): {
+  daysRemaining: number | null;
+  isActive: boolean;
+} {
+  if (!endsAt) {
+    return { daysRemaining: null, isActive: false };
+  }
+  const end = new Date(endsAt).getTime();
+  if (Number.isNaN(end)) {
+    return { daysRemaining: null, isActive: false };
+  }
+  const diffMs = end - Date.now();
+  return {
+    daysRemaining: Math.ceil(diffMs / (1000 * 60 * 60 * 24)),
+    isActive: diffMs > 0,
+  };
+}
+
 export function useTechnicianActions(
   initialTechnicians: TechnicianListItem[]
 ) {
@@ -46,6 +64,8 @@ export function useTechnicianActions(
       const res = await approveTechnicianAction(tech.id);
       if (res.success) {
         const newEndsAt = res.data?.subscription_ends_at || null;
+        const { daysRemaining, isActive } = computeSubscriptionState(newEndsAt);
+        const hadExistingSubscription = Boolean(tech.subscription_ends_at);
         setTechnicians((prev) =>
           prev.map((item) =>
             item.id === tech.id
@@ -54,15 +74,17 @@ export function useTechnicianActions(
                   verification_status: "approved",
                   rejection_reason: null,
                   subscription_ends_at: newEndsAt,
-                  days_remaining: newEndsAt ? 30 : item.days_remaining,
-                  is_subscription_active: true,
+                  days_remaining: daysRemaining,
+                  is_subscription_active: isActive,
                 }
               : item
           )
         );
         setFeedback({
           type: "success",
-          message: `تم اعتماد وتوثيق الصنايعي (${tech.full_name}) بنجاح ومنحه 30 يوماً فترة تجريبية مجانية.`,
+          message: hadExistingSubscription
+            ? `تم اعتماد وتوثيق الصنايعي (${tech.full_name}) بنجاح.`
+            : `تم اعتماد وتوثيق الصنايعي (${tech.full_name}) بنجاح ومنحه 30 يوماً فترة تجريبية مجانية.`,
         });
         onSuccessCallback?.();
       } else {
@@ -134,17 +156,15 @@ export function useTechnicianActions(
       const res = await manualExtendSubscriptionAction(tech.id, days);
       if (res.success && res.data) {
         const newEndsAt = res.data.subscription_ends_at;
-        const diffDays = Math.ceil(
-          (new Date(newEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
-        );
+        const { daysRemaining, isActive } = computeSubscriptionState(newEndsAt);
         setTechnicians((prev) =>
           prev.map((item) =>
             item.id === tech.id
               ? {
                   ...item,
                   subscription_ends_at: newEndsAt,
-                  days_remaining: diffDays,
-                  is_subscription_active: true,
+                  days_remaining: daysRemaining,
+                  is_subscription_active: isActive,
                 }
               : item
           )
@@ -157,7 +177,7 @@ export function useTechnicianActions(
       } else {
         setFeedback({
           type: "error",
-          message: res.error || "فشل تمديد الاشتراك",
+          message: (!res.success ? res.error : null) || "فشل تمديد الاشتراك",
         });
       }
     } catch {
@@ -191,7 +211,8 @@ export function useTechnicianActions(
       } else {
         setFeedback({
           type: "error",
-          message: res.error || "فشل تغيير حالة تفعيل الحساب",
+          message:
+            (!res.success ? res.error : null) || "فشل تغيير حالة تفعيل الحساب",
         });
       }
     } catch {

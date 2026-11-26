@@ -1,3 +1,5 @@
+import type { ActionResult } from "@/lib/actions";
+
 export type ClientAuthProvider = "email" | "google";
 
 export type ClientUserFilter =
@@ -48,8 +50,4 @@ export interface FetchAdminClientUsersResult {
   pageSize: number;
 }
 
-export interface UserActionResult<T = unknown> {
-  success: boolean;
-  error?: string;
-  data?: T;
-}
+export type UserActionResult<T = void> = ActionResult<T>;

@@ -1,4 +1,4 @@
-import { uploadAdminAvatarAction } from "@/features/technicians/management-actions";
+import { sanitizeStoragePath } from "./actions";
 
 export interface StorageClientLike {
   storage: {
@@ -155,8 +155,8 @@ export async function compressImageForUpload(file: File): Promise<CompressionRes
       };
     }
 
-    // 7. فحص الحجم النهائي بعد الضغط
-    if (compressedFile.size > 500 * 1024) {
+    // 7. فحص الحجم النهائي بعد الضغط (أقل من 400KB وفق معايير المشروع)
+    if (compressedFile.size > 400 * 1024) {
       return {
         ok: false,
         error: "حجم الصورة كبير جداً حتى بعد الضغط، يرجى اختيار صورة أخرى",
@@ -172,13 +172,6 @@ export async function compressImageForUpload(file: File): Promise<CompressionRes
 }
 
 /**
- * دالة مساعدة متوافقة خلفياً
- */
-export async function compressImage(file: File): Promise<CompressionResult> {
-  return compressImageForUpload(file);
-}
-
-/**
  * توليد رابط موقع ومؤقت لقراءة الملفات الحساسة من Private Buckets (id-cards, receipts)
  */
 export async function getSignedUrl(
@@ -187,9 +180,11 @@ export async function getSignedUrl(
   expiresIn: number = 300,
   client?: StorageClientLike
 ): Promise<string | null> {
-  if (!path || !client) return null;
+  if (!client) return null;
+  const safePath = sanitizeStoragePath(path);
+  if (!safePath) return null;
   try {
-    const { data, error } = await client.storage.from(bucket).createSignedUrl(path, expiresIn);
+    const { data, error } = await client.storage.from(bucket).createSignedUrl(safePath, expiresIn);
     if (error || !data?.signedUrl) return null;
     return data.signedUrl;
   } catch {
@@ -208,31 +203,4 @@ export function buildAvatarUrl(path: string | null | undefined): string | null {
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   if (!baseUrl) return null;
   return `${baseUrl}/storage/v1/object/public/avatars/${path.replace(/^\//, "")}`;
-}
-
-/**
- * رفع الصورة الشخصية للصنايعي المدار إدارياً عبر Server Action بصلاحية الأدمن الكاملة
- * لتجنب مشاكل CORS وفشل الاتصال على المتصفحات وأجهزة الموبايل
- */
-export async function uploadAdminAvatar(file: File): Promise<UploadResult> {
-  try {
-    const compRes = await compressImageForUpload(file);
-    if (!compRes.ok) {
-      return { ok: false, error: compRes.error };
-    }
-
-    const formData = new FormData();
-    formData.append("file", compRes.file);
-
-    const res = await uploadAdminAvatarAction(formData);
-    if (!res.success) {
-      return { ok: false, error: res.error || "فشل رفع الصورة" };
-    }
-
-    return { ok: true, filePath: res.filePath! };
-  } catch (err: unknown) {
-    const errorMsg =
-      err instanceof Error ? err.message : "حدث خطأ غير متوقع أثناء رفع الصورة الشخصية";
-    return { ok: false, error: errorMsg };
-  }
 }

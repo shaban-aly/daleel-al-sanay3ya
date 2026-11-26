@@ -9,8 +9,13 @@ export async function proxy(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // إذا لم يتم تهيئة متغيرات البيئة، تخطي لتجنب تعطل التطبيق أثناء الإعداد
   if (!supabaseUrl || !supabaseAnonKey) {
+    if (process.env.NODE_ENV === "production") {
+      return applyNoCacheHeaders(
+        new NextResponse("Service Unavailable", { status: 503 })
+      );
+    }
+    // إذا لم يتم تهيئة متغيرات البيئة، تخطي لتجنب تعطل التطبيق أثناء الإعداد المحلي
     return applyNoCacheHeaders(supabaseResponse);
   }
 

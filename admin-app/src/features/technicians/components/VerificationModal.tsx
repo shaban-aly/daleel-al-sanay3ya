@@ -69,7 +69,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           setFetchResult({
             key: idCardKey,
             url: null,
-            error: res.error || "تعذر تحميل صورة البطاقة",
+            error: (!res.success ? res.error : null) || "تعذر تحميل صورة البطاقة",
           });
         }
       })

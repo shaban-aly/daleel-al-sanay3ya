@@ -2,18 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
+import { mapMutationError } from "@/lib/actions";
+import { resolveTaxonomyTechniciansTags } from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
-import { extractCategoryInput, slugify } from "./action-helpers";
+import {
+  extractCategoryInput,
+  resolveValidatedTaxonomyBase,
+  validateTaxonomyId,
+} from "./action-helpers";
 import type { CategoryInput, AreaInput, ActionResult } from "./types";
 
 export type { CategoryInput, AreaInput, ActionResult };
-
-/**
- * توليد slug صالح للروابط ويدعم الحروف العربية والإنجليزية والأرقام
- */
-export async function generateSlug(text: string): Promise<string> {
-  return slugify(text);
-}
 
 /**
  * إضافة مهنة جديدة
@@ -23,19 +22,15 @@ export async function createCategory(
 ): Promise<ActionResult> {
   try {
     const data = extractCategoryInput(input);
-
-    if (!data.name || data.name.length < 2) {
-      return { success: false, error: "اسم المهنة مطلوب ويجب ألا يقل عن حرفين." };
+    const baseValidation = resolveValidatedTaxonomyBase(
+      data.name,
+      data.slug,
+      "المهنة"
+    );
+    if (!baseValidation.ok) {
+      return { success: false, error: baseValidation.error };
     }
-
-    const resolvedSlug = data.slug ? slugify(data.slug) : slugify(data.name);
-
-    if (!resolvedSlug) {
-      return {
-        success: false,
-        error: "تعذر توليد معرّف الرابط (Slug)، يُرجى إدخاله يدوياً.",
-      };
-    }
+    const resolvedSlug = baseValidation.slug;
 
     const access = await verifyAdminAccess();
     if (!access.ok) {
@@ -50,22 +45,22 @@ export async function createCategory(
       plural_title: data.plural_title,
       short_name: data.short_name,
       sort_order: data.sort_order,
-      is_active: data.is_active,
+      is_active: data.is_active ?? true,
     });
 
     if (error) {
       console.error("Error creating category:", error);
-      if (error.code === "23505") {
-        return {
-          success: false,
-          error:
+      return {
+        success: false,
+        error: mapMutationError(error, "فشلت إضافة المهنة.", {
+          "23505":
             "اسم المهنة أو الرابط اللطيف (Slug) مستخدم بالفعل. يُرجى اختيار اسم أو معرّف فريد.",
-        };
-      }
-      return { success: false, error: error.message || "فشلت إضافة المهنة." };
+        }),
+      };
     }
 
     revalidatePath("/taxonomy");
+    revalidatePath("/technicians");
     await revalidateClientTags([
       "taxonomy:categories",
       "home:featured",
@@ -86,28 +81,47 @@ export async function updateCategory(
   input: FormData | CategoryInput
 ): Promise<ActionResult> {
   try {
-    if (!id) {
-      return { success: false, error: "معرّف المهنة غير صحيح." };
+    const idCheck = validateTaxonomyId(id, "المهنة");
+    if (!idCheck.ok) {
+      return { success: false, error: idCheck.error };
     }
+    const validId = idCheck.id;
 
     const data = extractCategoryInput(input);
-
-    if (!data.name || data.name.length < 2) {
-      return { success: false, error: "اسم المهنة مطلوب ويجب ألا يقل عن حرفين." };
+    const baseValidation = resolveValidatedTaxonomyBase(
+      data.name,
+      data.slug,
+      "المهنة"
+    );
+    if (!baseValidation.ok) {
+      return { success: false, error: baseValidation.error };
     }
-
-    const resolvedSlug = data.slug ? slugify(data.slug) : slugify(data.name);
-
-    if (!resolvedSlug) {
-      return { success: false, error: "معرّف الرابط (Slug) مطلوب." };
-    }
+    const resolvedSlug = baseValidation.slug;
 
     const access = await verifyAdminAccess();
     if (!access.ok) {
       return { success: false, error: access.error };
     }
 
-    const { error } = await access.supabase
+    const { data: existing, error: fetchError } = await access.supabase
+      .from("categories")
+      .select("slug")
+      .eq("id", validId)
+      .maybeSingle();
+
+    if (fetchError) {
+      console.error("Error fetching category before update:", fetchError);
+      return {
+        success: false,
+        error: mapMutationError(fetchError, "تعذر التحقق من بيانات المهنة."),
+      };
+    }
+
+    if (!existing) {
+      return { success: false, error: "المهنة غير موجودة." };
+    }
+
+    const { data: updated, error } = await access.supabase
       .from("categories")
       .update({
         name: data.name,
@@ -117,27 +131,43 @@ export async function updateCategory(
         plural_title: data.plural_title,
         short_name: data.short_name,
         sort_order: data.sort_order,
+        ...(data.is_active !== undefined ? { is_active: data.is_active } : {}),
       })
-      .eq("id", id);
+      .eq("id", validId)
+      .select("id, slug")
+      .maybeSingle();
 
     if (error) {
       console.error("Error updating category:", error);
-      if (error.code === "23505") {
-        return {
-          success: false,
-          error:
+      return {
+        success: false,
+        error: mapMutationError(error, "فشل تعديل المهنة.", {
+          "23505":
             "اسم المهنة أو الرابط اللطيف (Slug) مستخدم بالفعل في مهنة أخرى.",
-        };
-      }
-      return { success: false, error: error.message || "فشل تعديل المهنة." };
+        }),
+      };
+    }
+
+    if (!updated) {
+      return { success: false, error: "المهنة غير موجودة." };
     }
 
     revalidatePath("/taxonomy");
-    await revalidateClientTags([
+    revalidatePath("/technicians");
+
+    const oldSlug = existing.slug;
+    const baseTags = [
       "taxonomy:categories",
-      "home:featured",
-      `category:${resolvedSlug}`,
-    ]);
+      `category:${updated.slug}`,
+      ...(oldSlug && oldSlug !== updated.slug ? [`category:${oldSlug}`] : []),
+    ];
+    const tags = await resolveTaxonomyTechniciansTags(
+      access.supabase,
+      "category_id",
+      validId,
+      baseTags
+    );
+    await revalidateClientTags(tags);
     return { success: true };
   } catch (err) {
     console.error("Unexpected error in updateCategory:", err);
@@ -153,39 +183,74 @@ export async function toggleCategoryActive(
   currentStatus: boolean
 ): Promise<ActionResult> {
   try {
-    if (!id) {
-      return { success: false, error: "معرّف المهنة غير صحيح." };
+    if (typeof currentStatus !== "boolean") {
+      return { success: false, error: "الحالة الحالية غير صالحة." };
     }
+
+    const idCheck = validateTaxonomyId(id, "المهنة");
+    if (!idCheck.ok) {
+      return { success: false, error: idCheck.error };
+    }
+    const validId = idCheck.id;
 
     const access = await verifyAdminAccess();
     if (!access.ok) {
       return { success: false, error: access.error };
     }
 
-    const { data: cat } = await access.supabase
-      .from("categories")
-      .select("slug")
-      .eq("id", id)
-      .maybeSingle();
-
-    const { error } = await access.supabase
+    const { data, error } = await access.supabase
       .from("categories")
       .update({ is_active: !currentStatus })
-      .eq("id", id);
+      .eq("id", validId)
+      .eq("is_active", currentStatus)
+      .select("id, slug")
+      .maybeSingle();
 
     if (error) {
       console.error("Error toggling category status:", error);
       return {
         success: false,
-        error: error.message || "فشل تغيير حالة المهنة.",
+        error: mapMutationError(error, "فشل تغيير حالة المهنة."),
+      };
+    }
+
+    if (!data) {
+      const { data: existing, error: lookupError } = await access.supabase
+        .from("categories")
+        .select("id, is_active")
+        .eq("id", validId)
+        .maybeSingle();
+
+      if (lookupError) {
+        console.error(
+          "Error fetching category after empty toggle:",
+          lookupError
+        );
+        return {
+          success: false,
+          error: mapMutationError(lookupError, "فشل تغيير حالة المهنة."),
+        };
+      }
+
+      if (!existing) {
+        return { success: false, error: "المهنة غير موجودة." };
+      }
+
+      return {
+        success: false,
+        error: "تم تحديث الحالة مسبقاً، يرجى تحديث الصفحة.",
       };
     }
 
     revalidatePath("/taxonomy");
-    const tags = ["taxonomy:categories", "home:featured"];
-    if (cat?.slug) {
-      tags.push(`category:${cat.slug}`);
-    }
+    revalidatePath("/technicians");
+
+    const tags = await resolveTaxonomyTechniciansTags(
+      access.supabase,
+      "category_id",
+      validId,
+      ["taxonomy:categories", `category:${data.slug}`]
+    );
     await revalidateClientTags(tags);
     return { success: true };
   } catch (err) {

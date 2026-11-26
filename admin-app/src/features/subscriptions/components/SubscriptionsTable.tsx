@@ -7,6 +7,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
+import { formatEgyptianWhatsAppUrl } from "@/lib/utils";
 import type { SubscriptionRequestItem } from "../types";
 
 export interface SubscriptionsTableProps {
@@ -61,7 +62,9 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
           </thead>
           <tbody className="divide-y divide-border text-sm">
             {requests.map((req) => {
-              const whatsappUrl = `https://wa.me/20${req.technician_whatsapp.replace(/^[0+]/, "")}`;
+              const whatsappUrl = formatEgyptianWhatsAppUrl(
+                req.technician_whatsapp ?? ""
+              );
 
               return (
                 <tr
@@ -89,15 +92,19 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                           <span dir="ltr" className="tabular-nums font-mono">{req.technician_phone}</span>
-                          <span>•</span>
-                          <a
-                            href={whatsappUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-action hover:underline font-semibold"
-                          >
-                            واتساب
-                          </a>
+                          {whatsappUrl && (
+                            <>
+                              <span>•</span>
+                              <a
+                                href={whatsappUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-action hover:underline font-semibold"
+                              >
+                                واتساب
+                              </a>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>

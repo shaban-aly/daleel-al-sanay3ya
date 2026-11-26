@@ -113,7 +113,9 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
     setFeedback(null);
     try {
       const res = await updateContactMessageAction({ id, status, adminNote });
-      if (res.success && res.data) {
+      if (!res.success) {
+        setFeedback({ type: "error", message: res.error || "تعذر حفظ التعديلات" });
+      } else if (res.data) {
         const updated = res.data;
         setMessages((prev) =>
           prev.map((item) => (item.id === id ? { ...item, ...updated } : item))
@@ -121,7 +123,7 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
         setFeedback({ type: "success", message: "تم تحديث حالة الرسالة والملاحظة بنجاح." });
         closeModal();
       } else {
-        setFeedback({ type: "error", message: res.error || "تعذر حفظ التعديلات" });
+        setFeedback({ type: "error", message: "تعذر حفظ التعديلات" });
       }
     } catch {
       setFeedback({ type: "error", message: "حدث خطأ غير متوقع أثناء حفظ التعديلات" });

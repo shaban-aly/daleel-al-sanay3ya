@@ -1,4 +1,4 @@
-import { verifyAdminAccess } from "@/features/auth/queries";
+import { getCachedAdminAccess } from "@/features/auth/queries";
 import type { Category, Area } from "./types";
 
 export type { Category, Area };
@@ -8,7 +8,7 @@ export type { Category, Area };
  * مع جلب الأعمدة الصريحة وحظر تام لـ SELECT *
  */
 export async function fetchCategories(): Promise<Category[]> {
-  const access = await verifyAdminAccess();
+  const access = await getCachedAdminAccess();
   if (!access.ok) {
     return [];
   }
@@ -35,7 +35,7 @@ export async function fetchCategories(): Promise<Category[]> {
  * مع جلب الأعمدة الصريحة وحظر تام لـ SELECT *
  */
 export async function fetchAreas(): Promise<Area[]> {
-  const access = await verifyAdminAccess();
+  const access = await getCachedAdminAccess();
   if (!access.ok) {
     return [];
   }

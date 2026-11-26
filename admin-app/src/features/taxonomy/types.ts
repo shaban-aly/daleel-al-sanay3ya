@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import type { ActionResult } from "@/lib/actions";
 import {
   Wrench,
   Zap,
@@ -13,6 +14,8 @@ import {
   Tv,
   Layers,
 } from "lucide-react";
+
+export type { ActionResult };
 
 /**
  * بيانات المهنة المرجعية
@@ -64,15 +67,6 @@ export interface AreaInput {
   slug?: string;
   sort_order?: number;
   is_active?: boolean;
-}
-
-/**
- * نتيجة تنفيذ عمليات الخادم (Server Actions)
- */
-export interface ActionResult<T = unknown> {
-  success: boolean;
-  error?: string;
-  data?: T;
 }
 
 /**

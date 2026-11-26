@@ -1,120 +1,90 @@
 import type { AdminSupabaseClient } from "@/features/auth/queries";
-import { chunkArray } from "@/lib/utils";
+import {
+  buildTechnicianCacheTags,
+  extractRelationSlug,
+} from "@/lib/cache-tags";
 
 export const MAX_BAN_REASON_LENGTH = 500;
-export const IN_BATCH_SIZE = 100;
 export const SOFT_PURGE_REASON = "تم حذف الحساب وتطهير بياناته إدارياً";
 export const SOFT_PURGE_NAME = "مستخدم محذوف";
 
 export const NON_CLIENT_ACTION_ERROR =
   "لا يمكن تطبيق إجراءات العملاء على حساب إداري أو حساب صنايعي";
 
-export function isMissingRpcError(error: {
-  code?: string;
-  message?: string;
-}): boolean {
-  if (error.code === "PGRST202" || error.code === "42883") return true;
-  const msg = (error.message ?? "").toLowerCase();
-  return (
-    msg.includes("could not find the function") ||
-    (msg.includes("function") && msg.includes("does not exist"))
-  );
-}
-
-export async function isNonClientAccount(
+/**
+ * تحديد سبب فشل التحديث عندما لا يعود سجل العميل من الاستعلام
+ */
+export async function resolveMissingOrDeletedClientError(
   supabase: AdminSupabaseClient,
-  userId: string
-): Promise<boolean> {
-  const [adminRes, techRes] = await Promise.all([
-    supabase
-      .from("admin_users")
-      .select("user_id")
-      .eq("user_id", userId)
-      .limit(1)
-      .maybeSingle(),
-    supabase
-      .from("technicians")
-      .select("id")
-      .eq("user_id", userId)
-      .limit(1)
-      .maybeSingle(),
-  ]);
+  userId: string,
+  expectedBanned?: boolean
+): Promise<string> {
+  const { data: existing, error } = await supabase
+    .from("client_profiles")
+    .select("is_deleted, is_banned")
+    .eq("user_id", userId)
+    .maybeSingle();
 
-  if (adminRes.error) {
-    console.error("Error checking admin_users:", adminRes.error.message);
-    throw new Error(adminRes.error.message);
-  }
-  if (techRes.error) {
-    console.error("Error checking technicians:", techRes.error.message);
-    throw new Error(techRes.error.message);
+  if (error) {
+    console.error("Error checking client profile state:", error.message);
+    return "تعذر التحقق من بيانات العميل، يرجى المحاولة مرة أخرى";
   }
 
-  return Boolean(adminRes.data || techRes.data);
+  if (!existing) {
+    return "ملف العميل غير موجود";
+  }
+
+  if (existing.is_deleted) {
+    return "لا يمكن تعديل حساب تم حذفه وتطهيره بالفعل";
+  }
+
+  if (expectedBanned === false && existing.is_banned) {
+    return "هذا الحساب محظور بالفعل";
+  }
+
+  if (expectedBanned === true && !existing.is_banned) {
+    return "هذا الحساب غير محظور حالياً";
+  }
+
+  return "تعذر تحديث بيانات العميل، يرجى المحاولة مرة أخرى";
 }
 
+/**
+ * تجميع وسوم الكاش المتأثرة بتقييمات العميل المنشورة عبر استعلام متداخل واحد
+ */
 export async function collectClientReviewRevalidationTags(
   supabase: AdminSupabaseClient,
   userId: string
 ): Promise<string[]> {
-  const { data: reviews } = await supabase
+  const { data: reviews, error } = await supabase
     .from("technician_reviews")
-    .select("technician_id")
+    .select("technician_id, technicians(categories(slug))")
     .eq("user_id", userId)
     .eq("status", "published")
     .limit(1000);
 
-  const techIds = Array.from(
-    new Set((reviews ?? []).map((r) => r.technician_id).filter(Boolean))
-  );
+  if (error) {
+    console.error(
+      "Error collecting client review revalidation tags:",
+      error.message
+    );
+    return ["home:featured"];
+  }
 
-  if (techIds.length === 0) {
+  if (!reviews || reviews.length === 0) {
     return [];
   }
 
-  const techBatches = await Promise.all(
-    chunkArray(techIds, IN_BATCH_SIZE).map((batch) =>
-      supabase
-        .from("technicians")
-        .select("id, category_id")
-        .in("id", batch)
-        .limit(IN_BATCH_SIZE)
-    )
-  );
-
-  const categoryIds = Array.from(
-    new Set(
-      techBatches
-        .flatMap((res) => res.data ?? [])
-        .map((t) => t.category_id)
-        .filter(Boolean)
-    )
-  );
-
-  const categorySlugs = new Set<string>();
-  if (categoryIds.length > 0) {
-    const catBatches = await Promise.all(
-      chunkArray(categoryIds, IN_BATCH_SIZE).map((batch) =>
-        supabase
-          .from("categories")
-          .select("slug")
-          .in("id", batch)
-          .limit(IN_BATCH_SIZE)
-      )
+  const tags = new Set<string>();
+  for (const row of reviews) {
+    const techTags = buildTechnicianCacheTags(
+      row.technician_id ?? "",
+      extractRelationSlug(row.technicians),
+      { includeListings: true, includeCategoriesTaxonomy: false }
     );
-
-    for (const res of catBatches) {
-      for (const cat of res.data ?? []) {
-        if (cat.slug) categorySlugs.add(cat.slug);
-      }
+    for (const tag of techTags) {
+      tags.add(tag);
     }
-  }
-
-  const tags = new Set<string>(["home:featured"]);
-  for (const techId of techIds) {
-    tags.add(`technician:${techId}`);
-  }
-  for (const slug of categorySlugs) {
-    tags.add(`category:${slug}`);
   }
 
   return Array.from(tags);

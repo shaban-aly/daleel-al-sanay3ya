@@ -2,23 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
-import { getSignedUrl } from "@/lib/storage";
+import {
+  isValidPositiveInt,
+  mapMutationError,
+  sanitizeStoragePath,
+} from "@/lib/actions";
+import {
+  buildTechnicianCacheTags,
+  extractRelationSlug,
+} from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
+import { getSignedUrl } from "@/lib/storage";
+import { isValidUuid } from "@/lib/utils";
 import type { SubscriptionActionResult } from "./types";
 
-function getSubscriptionCategorySlug(req: unknown): string | null {
-  if (!req || typeof req !== "object") return null;
-  const technicians = (req as { technicians?: unknown }).technicians;
-  const tech = Array.isArray(technicians) ? technicians[0] : technicians;
-  if (!tech || typeof tech !== "object") return null;
-
-  const categories = (tech as { categories?: unknown }).categories;
-  const cat = Array.isArray(categories) ? categories[0] : categories;
-  if (!cat || typeof cat !== "object") return null;
-
-  const slug = (cat as { slug?: unknown }).slug;
-  return typeof slug === "string" ? slug : null;
-}
+const MAX_NOTE_LENGTH = 1000;
 
 /**
  * اعتماد وقبول طلب إيصال السداد وتمديد اشتراك الصنايعي ذرياً عبر RPC
@@ -29,14 +27,22 @@ export async function approveSubscriptionRequestAction(
   adminNote?: string
 ): Promise<SubscriptionActionResult<{ subscription_ends_at: string | null }>> {
   try {
-    if (!requestId) {
-      return { success: false, error: "معرف الطلب مطلوب" };
+    if (!requestId || !isValidUuid(requestId)) {
+      return { success: false, error: "معرف الطلب غير صالح" };
     }
 
-    if (days <= 0 || days > 365) {
+    if (!isValidPositiveInt(days, 1, 365)) {
       return {
         success: false,
-        error: "مدة التمديد يجب أن تكون بين يوم واحد وسنة كحد أقصى",
+        error: "مدة التمديد يجب أن تكون عدداً صحيحاً بين 1 و 365 يوماً",
+      };
+    }
+
+    const trimmedNote = adminNote?.trim() || null;
+    if (trimmedNote && trimmedNote.length > MAX_NOTE_LENGTH) {
+      return {
+        success: false,
+        error: `ملاحظة الإدارة يجب ألا تتجاوز ${MAX_NOTE_LENGTH} حرف`,
       };
     }
 
@@ -45,18 +51,12 @@ export async function approveSubscriptionRequestAction(
       return { success: false, error: access.error };
     }
 
-    const { data: req } = await access.supabase
-      .from("subscription_requests")
-      .select("technician_id, technicians(categories(slug))")
-      .eq("id", requestId)
-      .maybeSingle();
-
     const { data, error } = await access.supabase.rpc(
       "approve_subscription_request",
       {
         p_request_id: requestId,
         p_days: days,
-        p_admin_note: adminNote?.trim() || null,
+        p_admin_note: trimmedNote,
       }
     );
 
@@ -64,7 +64,7 @@ export async function approveSubscriptionRequestAction(
       console.error("Error approving subscription request:", error.message);
       return {
         success: false,
-        error: `فشل قبول الطلب: ${error.message}`,
+        error: mapMutationError(error, "فشل قبول الطلب"),
       };
     }
 
@@ -72,14 +72,29 @@ export async function approveSubscriptionRequestAction(
     revalidatePath("/technicians");
     revalidatePath("/");
 
-    const tags = ["home:featured", "taxonomy:categories"];
-    if (req?.technician_id) {
-      tags.push(`technician:${req.technician_id}`);
+    const { data: req, error: reqError } = await access.supabase
+      .from("subscription_requests")
+      .select("technician_id, technicians(categories(slug))")
+      .eq("id", requestId)
+      .maybeSingle();
+
+    if (reqError) {
+      console.error(
+        "Error fetching subscription request metadata:",
+        reqError.message
+      );
     }
-    const categorySlug = getSubscriptionCategorySlug(req);
-    if (categorySlug) {
-      tags.push(`category:${categorySlug}`);
-    }
+
+    const techRecord = req
+      ? Array.isArray(req.technicians)
+        ? req.technicians[0]
+        : req.technicians
+      : null;
+    const categorySlug = extractRelationSlug(techRecord);
+    const tags = buildTechnicianCacheTags(
+      !reqError && req?.technician_id ? req.technician_id : "",
+      !reqError ? categorySlug : null
+    );
     await revalidateClientTags(tags);
 
     return {
@@ -103,8 +118,8 @@ export async function rejectSubscriptionRequestAction(
   adminNote: string
 ): Promise<SubscriptionActionResult<void>> {
   try {
-    if (!requestId) {
-      return { success: false, error: "معرف الطلب مطلوب" };
+    if (!requestId || !isValidUuid(requestId)) {
+      return { success: false, error: "معرف الطلب غير صالح" };
     }
 
     const trimmedNote = adminNote?.trim();
@@ -112,6 +127,13 @@ export async function rejectSubscriptionRequestAction(
       return {
         success: false,
         error: "يجب كتابة سبب الرفض لتوضيحه للصنايعي",
+      };
+    }
+
+    if (trimmedNote.length > MAX_NOTE_LENGTH) {
+      return {
+        success: false,
+        error: `سبب الرفض يجب ألا يتجاوز ${MAX_NOTE_LENGTH} حرف`,
       };
     }
 
@@ -129,7 +151,7 @@ export async function rejectSubscriptionRequestAction(
       console.error("Error rejecting subscription request:", error.message);
       return {
         success: false,
-        error: `فشل رفض الطلب: ${error.message}`,
+        error: mapMutationError(error, "فشل رفض الطلب"),
       };
     }
 
@@ -154,8 +176,9 @@ export async function getSignedReceiptUrlAction(
   receiptPath: string
 ): Promise<SubscriptionActionResult<string>> {
   try {
-    if (!receiptPath) {
-      return { success: false, error: "مسار ملف الإيصال غير متوفر" };
+    const safePath = sanitizeStoragePath(receiptPath);
+    if (!safePath) {
+      return { success: false, error: "مسار ملف الإيصال غير صالح" };
     }
 
     const access = await verifyAdminAccess();
@@ -163,7 +186,7 @@ export async function getSignedReceiptUrlAction(
       return { success: false, error: access.error };
     }
 
-    const url = await getSignedUrl("receipts", receiptPath, 300, access.supabase);
+    const url = await getSignedUrl("receipts", safePath, 300, access.supabase);
     if (!url) {
       return {
         success: false,

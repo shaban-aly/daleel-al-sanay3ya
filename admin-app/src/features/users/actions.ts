@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
+import { mapMutationError } from "@/lib/actions";
 import { revalidateClientTags } from "@/lib/revalidate-client";
 import { isValidUuid } from "@/lib/utils";
 import {
   MAX_BAN_REASON_LENGTH,
-  NON_CLIENT_ACTION_ERROR,
   collectClientReviewRevalidationTags,
-  isNonClientAccount,
+  resolveMissingOrDeletedClientError,
 } from "./action-helpers";
 import type { UserActionResult } from "./types";
 
@@ -51,39 +51,38 @@ export async function banClientUserAction(input: {
       return { success: false, error: access.error };
     }
 
-    if (await isNonClientAccount(access.supabase, userId)) {
-      return { success: false, error: NON_CLIENT_ACTION_ERROR };
-    }
-
-    const { data: existing, error: fetchError } = await access.supabase
-      .from("client_profiles")
-      .select("user_id, is_deleted")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (fetchError || !existing) {
-      return { success: false, error: "ملف العميل غير موجود" };
-    }
-    if (existing.is_deleted) {
-      return { success: false, error: "لا يمكن تعديل حساب تم حذفه وتطهيره بالفعل" };
-    }
-
     const bannedAt = new Date().toISOString();
-    const { error: updateError } = await access.supabase
+    const { data: updated, error: updateError } = await access.supabase
       .from("client_profiles")
       .update({
         is_banned: true,
         banned_reason: trimmedReason,
         banned_at: bannedAt,
       })
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .eq("is_deleted", false)
+      .eq("is_banned", false)
+      .select("user_id")
+      .maybeSingle();
 
     if (updateError) {
       console.error("Error banning client user:", updateError.message);
       return {
         success: false,
-        error: "تعذر حظر العميل، يرجى المحاولة مرة أخرى",
+        error: mapMutationError(
+          updateError,
+          "تعذر حظر العميل، يرجى المحاولة مرة أخرى"
+        ),
       };
+    }
+
+    if (!updated) {
+      const missingOrDeletedError = await resolveMissingOrDeletedClientError(
+        access.supabase,
+        userId,
+        false
+      );
+      return { success: false, error: missingOrDeletedError };
     }
 
     const tags = await collectClientReviewRevalidationTags(
@@ -139,38 +138,37 @@ export async function unbanClientUserAction(userId: string): Promise<
       return { success: false, error: access.error };
     }
 
-    if (await isNonClientAccount(access.supabase, cleanId)) {
-      return { success: false, error: NON_CLIENT_ACTION_ERROR };
-    }
-
-    const { data: existing, error: fetchError } = await access.supabase
-      .from("client_profiles")
-      .select("user_id, is_deleted")
-      .eq("user_id", cleanId)
-      .maybeSingle();
-
-    if (fetchError || !existing) {
-      return { success: false, error: "ملف العميل غير موجود" };
-    }
-    if (existing.is_deleted) {
-      return { success: false, error: "لا يمكن فك حظر حساب تم حذفه وتطهيره" };
-    }
-
-    const { error: updateError } = await access.supabase
+    const { data: updated, error: updateError } = await access.supabase
       .from("client_profiles")
       .update({
         is_banned: false,
         banned_reason: null,
         banned_at: null,
       })
-      .eq("user_id", cleanId);
+      .eq("user_id", cleanId)
+      .eq("is_deleted", false)
+      .eq("is_banned", true)
+      .select("user_id")
+      .maybeSingle();
 
     if (updateError) {
       console.error("Error unbanning client user:", updateError.message);
       return {
         success: false,
-        error: "تعذر فك حظر العميل، يرجى المحاولة مرة أخرى",
+        error: mapMutationError(
+          updateError,
+          "تعذر فك حظر العميل، يرجى المحاولة مرة أخرى"
+        ),
       };
+    }
+
+    if (!updated) {
+      const missingOrDeletedError = await resolveMissingOrDeletedClientError(
+        access.supabase,
+        cleanId,
+        true
+      );
+      return { success: false, error: missingOrDeletedError };
     }
 
     const tags = await collectClientReviewRevalidationTags(

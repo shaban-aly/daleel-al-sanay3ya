@@ -1,3 +1,5 @@
+import type { ActionResult } from "@/lib/actions";
+
 export type SubscriptionRequestStatus = "pending" | "approved" | "rejected";
 
 export type SubscriptionTabType = "all" | SubscriptionRequestStatus;
@@ -25,8 +27,4 @@ export interface SubscriptionRequestItem {
   subscription_ends_at: string | null;
 }
 
-export interface SubscriptionActionResult<T = unknown> {
-  success: boolean;
-  error?: string;
-  data?: T;
-}
+export type SubscriptionActionResult<T = void> = ActionResult<T>;

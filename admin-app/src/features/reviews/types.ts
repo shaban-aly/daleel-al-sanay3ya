@@ -1,3 +1,5 @@
+import type { ActionResult } from "@/lib/actions";
+
 export type ReviewStatus = "published" | "hidden";
 
 export type ReviewStatusFilter = "all" | "published" | "hidden";
@@ -44,8 +46,4 @@ export interface FetchAdminReviewsResult {
   pageSize: number;
 }
 
-export interface ReviewActionResult<T = unknown> {
-  success: boolean;
-  error?: string;
-  data?: T;
-}
+export type ReviewActionResult<T = void> = ActionResult<T>;

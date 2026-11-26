@@ -1,9 +1,15 @@
-import { verifyAdminAccess } from "@/features/auth/queries";
+import { getCachedAdminAccess } from "@/features/auth/queries";
 import { buildAvatarUrl } from "@/lib/storage";
 import type {
   SubscriptionRequestItem,
   SubscriptionRequestStatus,
 } from "./types";
+
+const VALID_SUBSCRIPTION_STATUSES = new Set<string>([
+  "pending",
+  "approved",
+  "rejected",
+]);
 
 interface RawCategory {
   name: string;
@@ -45,7 +51,11 @@ interface RawSubscriptionRow {
 export async function fetchSubscriptionRequests(
   status?: string
 ): Promise<SubscriptionRequestItem[]> {
-  const access = await verifyAdminAccess();
+  if (status && status !== "all" && !VALID_SUBSCRIPTION_STATUSES.has(status)) {
+    return [];
+  }
+
+  const access = await getCachedAdminAccess();
   if (!access.ok) {
     return [];
   }
@@ -81,6 +91,7 @@ export async function fetchSubscriptionRequests(
     `
     )
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(1000);
 
   if (status && status !== "all") {

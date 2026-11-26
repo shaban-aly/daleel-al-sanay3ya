@@ -2,8 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
+import { mapMutationError } from "@/lib/actions";
+import { resolveTaxonomyTechniciansTags } from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
-import { extractAreaInput, slugify } from "./action-helpers";
+import {
+  extractBaseTaxonomyInput,
+  resolveValidatedTaxonomyBase,
+  validateTaxonomyId,
+} from "./action-helpers";
 import type { AreaInput, ActionResult } from "./types";
 
 /**
@@ -13,23 +19,16 @@ export async function createArea(
   input: FormData | AreaInput
 ): Promise<ActionResult> {
   try {
-    const data = extractAreaInput(input);
-
-    if (!data.name || data.name.length < 2) {
-      return {
-        success: false,
-        error: "اسم المنطقة مطلوب ويجب ألا يقل عن حرفين.",
-      };
+    const data = extractBaseTaxonomyInput(input);
+    const baseValidation = resolveValidatedTaxonomyBase(
+      data.name,
+      data.slug,
+      "المنطقة"
+    );
+    if (!baseValidation.ok) {
+      return { success: false, error: baseValidation.error };
     }
-
-    const resolvedSlug = data.slug ? slugify(data.slug) : slugify(data.name);
-
-    if (!resolvedSlug) {
-      return {
-        success: false,
-        error: "تعذر توليد معرّف الرابط (Slug)، يُرجى إدخاله يدوياً.",
-      };
-    }
+    const resolvedSlug = baseValidation.slug;
 
     const access = await verifyAdminAccess();
     if (!access.ok) {
@@ -40,22 +39,22 @@ export async function createArea(
       name: data.name,
       slug: resolvedSlug,
       sort_order: data.sort_order,
-      is_active: data.is_active,
+      is_active: data.is_active ?? true,
     });
 
     if (error) {
       console.error("Error creating area:", error);
-      if (error.code === "23505") {
-        return {
-          success: false,
-          error:
+      return {
+        success: false,
+        error: mapMutationError(error, "فشلت إضافة المنطقة.", {
+          "23505":
             "اسم المنطقة أو الرابط اللطيف (Slug) مستخدم بالفعل. يُرجى اختيار اسم أو معرّف فريد.",
-        };
-      }
-      return { success: false, error: error.message || "فشلت إضافة المنطقة." };
+        }),
+      };
     }
 
     revalidatePath("/taxonomy");
+    revalidatePath("/technicians");
     await revalidateClientTags(["taxonomy:areas"]);
     return { success: true };
   } catch (err) {
@@ -72,53 +71,64 @@ export async function updateArea(
   input: FormData | AreaInput
 ): Promise<ActionResult> {
   try {
-    if (!id) {
-      return { success: false, error: "معرّف المنطقة غير صحيح." };
+    const idCheck = validateTaxonomyId(id, "المنطقة");
+    if (!idCheck.ok) {
+      return { success: false, error: idCheck.error };
     }
+    const validId = idCheck.id;
 
-    const data = extractAreaInput(input);
-
-    if (!data.name || data.name.length < 2) {
-      return {
-        success: false,
-        error: "اسم المنطقة مطلوب ويجب ألا يقل عن حرفين.",
-      };
+    const data = extractBaseTaxonomyInput(input);
+    const baseValidation = resolveValidatedTaxonomyBase(
+      data.name,
+      data.slug,
+      "المنطقة"
+    );
+    if (!baseValidation.ok) {
+      return { success: false, error: baseValidation.error };
     }
-
-    const resolvedSlug = data.slug ? slugify(data.slug) : slugify(data.name);
-
-    if (!resolvedSlug) {
-      return { success: false, error: "معرّف الرابط (Slug) مطلوب." };
-    }
+    const resolvedSlug = baseValidation.slug;
 
     const access = await verifyAdminAccess();
     if (!access.ok) {
       return { success: false, error: access.error };
     }
 
-    const { error } = await access.supabase
+    const { data: updated, error } = await access.supabase
       .from("areas")
       .update({
         name: data.name,
         slug: resolvedSlug,
         sort_order: data.sort_order,
+        ...(data.is_active !== undefined ? { is_active: data.is_active } : {}),
       })
-      .eq("id", id);
+      .eq("id", validId)
+      .select("id")
+      .maybeSingle();
 
     if (error) {
       console.error("Error updating area:", error);
-      if (error.code === "23505") {
-        return {
-          success: false,
-          error:
+      return {
+        success: false,
+        error: mapMutationError(error, "فشل تعديل المنطقة.", {
+          "23505":
             "اسم المنطقة أو الرابط اللطيف (Slug) مستخدم بالفعل في منطقة أخرى.",
-        };
-      }
-      return { success: false, error: error.message || "فشل تعديل المنطقة." };
+        }),
+      };
+    }
+
+    if (!updated) {
+      return { success: false, error: "المنطقة غير موجودة." };
     }
 
     revalidatePath("/taxonomy");
-    await revalidateClientTags(["taxonomy:areas"]);
+    revalidatePath("/technicians");
+    const tags = await resolveTaxonomyTechniciansTags(
+      access.supabase,
+      "area_id",
+      validId,
+      ["taxonomy:areas"]
+    );
+    await revalidateClientTags(tags);
     return { success: true };
   } catch (err) {
     console.error("Unexpected error in updateArea:", err);
@@ -134,30 +144,71 @@ export async function toggleAreaActive(
   currentStatus: boolean
 ): Promise<ActionResult> {
   try {
-    if (!id) {
-      return { success: false, error: "معرّف المنطقة غير صحيح." };
+    if (typeof currentStatus !== "boolean") {
+      return { success: false, error: "الحالة الحالية غير صالحة." };
     }
+
+    const idCheck = validateTaxonomyId(id, "المنطقة");
+    if (!idCheck.ok) {
+      return { success: false, error: idCheck.error };
+    }
+    const validId = idCheck.id;
 
     const access = await verifyAdminAccess();
     if (!access.ok) {
       return { success: false, error: access.error };
     }
 
-    const { error } = await access.supabase
+    const { data, error } = await access.supabase
       .from("areas")
       .update({ is_active: !currentStatus })
-      .eq("id", id);
+      .eq("id", validId)
+      .eq("is_active", currentStatus)
+      .select("id")
+      .maybeSingle();
 
     if (error) {
       console.error("Error toggling area status:", error);
       return {
         success: false,
-        error: error.message || "فشل تغيير حالة المنطقة.",
+        error: mapMutationError(error, "فشل تغيير حالة المنطقة."),
+      };
+    }
+
+    if (!data) {
+      const { data: existing, error: lookupError } = await access.supabase
+        .from("areas")
+        .select("id, is_active")
+        .eq("id", validId)
+        .maybeSingle();
+
+      if (lookupError) {
+        console.error("Error fetching area after empty toggle:", lookupError);
+        return {
+          success: false,
+          error: mapMutationError(lookupError, "فشل تغيير حالة المنطقة."),
+        };
+      }
+
+      if (!existing) {
+        return { success: false, error: "المنطقة غير موجودة." };
+      }
+
+      return {
+        success: false,
+        error: "تم تحديث الحالة مسبقاً، يرجى تحديث الصفحة.",
       };
     }
 
     revalidatePath("/taxonomy");
-    await revalidateClientTags(["taxonomy:areas"]);
+    revalidatePath("/technicians");
+    const tags = await resolveTaxonomyTechniciansTags(
+      access.supabase,
+      "area_id",
+      validId,
+      ["taxonomy:areas"]
+    );
+    await revalidateClientTags(tags);
     return { success: true };
   } catch (err) {
     console.error("Unexpected error in toggleAreaActive:", err);

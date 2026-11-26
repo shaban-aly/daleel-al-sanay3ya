@@ -3,7 +3,8 @@
 import * as React from "react";
 import { UserPlus, AlertCircle, Sparkles } from "lucide-react";
 import { Modal, Button, Input, Textarea } from "@/components/ui";
-import { uploadAdminAvatar, validateImageFile } from "@/lib/storage";
+import { validateImageFile } from "@/lib/storage";
+import { uploadAdminAvatar } from "../avatar-upload";
 import { createTechnicianByAdminAction } from "../management-actions";
 import { AvatarUploadField } from "./AvatarUploadField";
 import { SubscriptionDaysPicker } from "./SubscriptionDaysPicker";

@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
+import { mapMutationError } from "@/lib/actions";
+import { isValidUuid } from "@/lib/utils";
 import type { ContactMessageStatus, MessageActionResult } from "./types";
 
 const VALID_STATUSES: ReadonlyArray<ContactMessageStatus> = [
@@ -29,9 +31,9 @@ export async function updateContactMessageAction(input: {
   }>
 > {
   try {
-    const id = input.id?.trim();
-    if (!id) {
-      return { success: false, error: "معرف الرسالة مطلوب" };
+    const id = typeof input.id === "string" ? input.id.trim() : "";
+    if (!id || !isValidUuid(id)) {
+      return { success: false, error: "معرف الرسالة غير صالح" };
     }
 
     if (!VALID_STATUSES.includes(input.status)) {
@@ -72,7 +74,7 @@ export async function updateContactMessageAction(input: {
       console.error("Error updating contact message:", error.message);
       return {
         success: false,
-        error: `تعذر تحديث الرسالة: ${error.message}`,
+        error: mapMutationError(error, "تعذر تحديث الرسالة"),
       };
     }
 
@@ -108,9 +110,9 @@ export async function deleteContactMessageAction(
   id: string
 ): Promise<MessageActionResult<void>> {
   try {
-    const cleanId = id?.trim();
-    if (!cleanId) {
-      return { success: false, error: "معرف الرسالة مطلوب" };
+    const cleanId = typeof id === "string" ? id.trim() : "";
+    if (!cleanId || !isValidUuid(cleanId)) {
+      return { success: false, error: "معرف الرسالة غير صالح" };
     }
 
     const access = await verifyAdminAccess();
@@ -118,16 +120,25 @@ export async function deleteContactMessageAction(
       return { success: false, error: access.error };
     }
 
-    const { error } = await access.supabase
+    const { data, error } = await access.supabase
       .from("contact_messages")
       .delete()
-      .eq("id", cleanId);
+      .eq("id", cleanId)
+      .select("id")
+      .maybeSingle();
 
     if (error) {
       console.error("Error deleting contact message:", error.message);
       return {
         success: false,
-        error: `تعذر حذف الرسالة: ${error.message}`,
+        error: mapMutationError(error, "تعذر حذف الرسالة"),
+      };
+    }
+
+    if (!data) {
+      return {
+        success: false,
+        error: "الرسالة غير موجودة أو تم حذفها بالفعل",
       };
     }
 

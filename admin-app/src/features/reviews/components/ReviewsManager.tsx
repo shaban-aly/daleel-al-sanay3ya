@@ -144,7 +144,7 @@ export const ReviewsManager: React.FC<ReviewsManagerProps> = ({
         if (inModal) handleCloseModal();
         router.refresh();
       } else {
-        const errMsg = res.error || "تعذر تحديث حالة التقييم";
+        const errMsg = (!res.success ? res.error : undefined) || "تعذر تحديث حالة التقييم";
         if (inModal) setModalError(errMsg);
         else setFeedback({ type: "error", message: errMsg });
       }
@@ -172,7 +172,7 @@ export const ReviewsManager: React.FC<ReviewsManagerProps> = ({
         setFeedback({ type: "success", message: "تم حفظ ملاحظة الإدارة بنجاح." });
         router.refresh();
       } else {
-        setModalError(res.error || "تعذر حفظ الملاحظة");
+        setModalError((!res.success ? res.error : undefined) || "تعذر حفظ الملاحظة");
       }
     } catch {
       setModalError("حدث خطأ غير متوقع أثناء حفظ الملاحظة");

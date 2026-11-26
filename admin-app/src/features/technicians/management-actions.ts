@@ -2,31 +2,80 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
+import {
+  isValidPositiveInt,
+  mapMutationError,
+  sanitizeStoragePath,
+} from "@/lib/actions";
+import {
+  buildTechnicianCacheTags,
+  resolveTechnicianCategorySlug,
+} from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
-import { sanitizePhoneNumber, sanitizeWhatsappNumber } from "@/lib/utils";
-import { getCategorySlug } from "./action-helpers";
+import {
+  isValidUuid,
+  sanitizePhoneNumber,
+  sanitizeWhatsappNumber,
+} from "@/lib/utils";
 import type {
   CreateAdminTechnicianInput,
   TechnicianActionResult,
 } from "./types";
 
+const AVATAR_PATH_REGEX =
+  /^(admin-managed\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-zA-Z0-9._-]+)\.(jpg|jpeg|png|webp)$/i;
+
+const MIME_TO_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+function matchesImageMagicBytes(buffer: Buffer, mimeType: string): boolean {
+  switch (mimeType) {
+    case "image/jpeg":
+      return (
+        buffer.length >= 3 &&
+        buffer[0] === 0xff &&
+        buffer[1] === 0xd8 &&
+        buffer[2] === 0xff
+      );
+    case "image/png":
+      return (
+        buffer.length >= 4 &&
+        buffer[0] === 0x89 &&
+        buffer[1] === 0x50 &&
+        buffer[2] === 0x4e &&
+        buffer[3] === 0x47
+      );
+    case "image/webp":
+      return (
+        buffer.length >= 12 &&
+        buffer.toString("ascii", 0, 4) === "RIFF" &&
+        buffer.toString("ascii", 8, 12) === "WEBP"
+      );
+    default:
+      return false;
+  }
+}
+
 /**
- * تمديد اشتراك الصنايعي يدوياً مع فحص استباقي لمنع التمديد المزدوج
- * إذا كان هناك طلب إيصال معلق، يُلزم الأدمن باعتماده من قسم الاشتراكات
+ * تمديد اشتراك الصنايعي يدوياً بشكل ذري عبر RPC
+ * إذا كان هناك طلب إيصال معلق، يرفض التمديد ويُلزم الأدمن باعتماده من قسم الاشتراكات
  */
 export async function manualExtendSubscriptionAction(
   technicianId: string,
   days: number = 30
 ): Promise<TechnicianActionResult<{ subscription_ends_at: string }>> {
   try {
-    if (!technicianId) {
-      return { success: false, error: "معرف الصنايعي مطلوب" };
+    if (!technicianId || !isValidUuid(technicianId)) {
+      return { success: false, error: "معرف الصنايعي غير صالح" };
     }
 
-    if (days <= 0 || days > 365) {
+    if (!isValidPositiveInt(days, 1, 365)) {
       return {
         success: false,
-        error: "عدد أيام التمديد يجب أن يكون بين 1 و 365 يوماً",
+        error: "عدد أيام التمديد يجب أن يكون عدداً صحيحاً بين 1 و 365 يوماً",
       };
     }
 
@@ -35,34 +84,6 @@ export async function manualExtendSubscriptionAction(
       return { success: false, error: access.error };
     }
 
-    // 1) فحص استباقي: هل يوجد طلب إيصال معلق لهذا الصنايعي؟
-    const { data: pendingRequests, error: checkError } = await access.supabase
-      .from("subscription_requests")
-      .select("id")
-      .eq("technician_id", technicianId)
-      .eq("status", "pending")
-      .limit(1);
-
-    if (checkError) {
-      console.error(
-        "Error checking pending subscription requests:",
-        checkError.message
-      );
-      return {
-        success: false,
-        error: "فشل التحقق من طلبات التجديد المعلقة للصنايعي",
-      };
-    }
-
-    if (pendingRequests && pendingRequests.length > 0) {
-      return {
-        success: false,
-        error:
-          "يوجد طلب إيصال معلق لهذا الصنايعي. يرجى مراجعة واعتماد الإيصال من قسم الاشتراكات بدلاً من التمديد اليدوي.",
-      };
-    }
-
-    // 2) تنفيذ RPC التمديد
     const { data: newEnd, error: rpcError } = await access.supabase.rpc(
       "extend_technician_subscription",
       {
@@ -78,25 +99,31 @@ export async function manualExtendSubscriptionAction(
       );
       return {
         success: false,
-        error: `فشل تمديد الاشتراك: ${rpcError.message}`,
+        error: mapMutationError(rpcError, "فشل تمديد الاشتراك", {
+          "Pending subscription request exists":
+            "يوجد طلب إيصال معلق لهذا الصنايعي. يرجى مراجعة واعتماد الإيصال من قسم الاشتراكات بدلاً من التمديد اليدوي.",
+        }),
       };
     }
 
     revalidatePath("/technicians");
-    const { data: tech } = await access.supabase
-      .from("technicians")
-      .select("category_id, categories(slug)")
-      .eq("id", technicianId)
-      .maybeSingle();
-    const categorySlug = getCategorySlug(tech);
-    const tags = [
-      "technician:" + technicianId,
-      "home:featured",
-      "taxonomy:categories",
-    ];
-    if (categorySlug) {
-      tags.push(`category:${categorySlug}`);
-    }
+    revalidatePath("/subscriptions");
+    revalidatePath("/");
+
+    const techMeta = await resolveTechnicianCategorySlug(
+      access.supabase,
+      technicianId
+    );
+    const includeGlobalLists =
+      Boolean(techMeta.error) || techMeta.verificationStatus === "approved";
+    const tags = buildTechnicianCacheTags(
+      technicianId,
+      includeGlobalLists ? techMeta.categorySlug : null,
+      {
+        includeListings: includeGlobalLists,
+        includeCategoriesTaxonomy: includeGlobalLists,
+      }
+    );
     await revalidateClientTags(tags);
 
     return {
@@ -125,12 +152,14 @@ export async function createTechnicianByAdminAction(
       return { success: false, error: "الاسم الكامل مطلوب (حرفان على الأقل)" };
     }
 
-    if (!formData.categoryId?.trim()) {
-      return { success: false, error: "يرجى اختيار المهنة" };
+    const categoryId = formData.categoryId?.trim() || "";
+    if (!categoryId || !isValidUuid(categoryId)) {
+      return { success: false, error: "يرجى اختيار مهنة صالحة" };
     }
 
-    if (!formData.areaId?.trim()) {
-      return { success: false, error: "يرجى اختيار المنطقة" };
+    const areaId = formData.areaId?.trim() || "";
+    if (!areaId || !isValidUuid(areaId)) {
+      return { success: false, error: "يرجى اختيار منطقة صالحة" };
     }
 
     const cleanPhone = sanitizePhoneNumber(formData.phone || "");
@@ -155,11 +184,21 @@ export async function createTechnicianByAdminAction(
         ? formData.subscriptionDays
         : 30;
 
-    if (subscriptionDays < 0 || subscriptionDays > 365) {
+    if (!isValidPositiveInt(subscriptionDays, 0, 365)) {
       return {
         success: false,
-        error: "فترة الاشتراك يجب أن تكون بين 0 و 365 يوماً",
+        error: "فترة الاشتراك يجب أن تكون عدداً صحيحاً بين 0 و 365 يوماً",
       };
+    }
+
+    let safeAvatarUrl: string | null = null;
+    const trimmedAvatar = formData.avatarUrl?.trim();
+    if (trimmedAvatar) {
+      const sanitized = sanitizeStoragePath(trimmedAvatar);
+      if (!sanitized || !AVATAR_PATH_REGEX.test(sanitized)) {
+        return { success: false, error: "مسار الصورة الشخصية غير صالح" };
+      }
+      safeAvatarUrl = sanitized;
     }
 
     const access = await verifyAdminAccess();
@@ -171,12 +210,12 @@ export async function createTechnicianByAdminAction(
       "admin_create_technician",
       {
         p_full_name: fullName,
-        p_category_id: formData.categoryId,
-        p_area_id: formData.areaId,
+        p_category_id: categoryId,
+        p_area_id: areaId,
         p_phone: cleanPhone,
         p_whatsapp: cleanWhatsapp,
         p_bio: formData.bio?.trim() || null,
-        p_avatar_url: formData.avatarUrl?.trim() || null,
+        p_avatar_url: safeAvatarUrl,
         p_subscription_days: subscriptionDays,
       }
     );
@@ -185,26 +224,31 @@ export async function createTechnicianByAdminAction(
       console.error("Error creating admin-managed technician:", error.message);
       return {
         success: false,
-        error: `فشل إنشاء حساب الصنايعي: ${error.message}`,
+        error: mapMutationError(error, "فشل إنشاء حساب الصنايعي"),
       };
     }
 
     revalidatePath("/technicians");
     revalidatePath("/");
 
-    const { data: cat } = await access.supabase
+    const { data: cat, error: catError } = await access.supabase
       .from("categories")
       .select("slug")
-      .eq("id", formData.categoryId)
+      .eq("id", categoryId)
       .maybeSingle();
-    const tags = [
-      "technician:" + (newId as string),
-      "home:featured",
-      "taxonomy:categories",
-    ];
-    if (cat?.slug) {
-      tags.push(`category:${cat.slug}`);
+
+    if (catError) {
+      console.error(
+        "Error resolving category slug for new technician:",
+        catError.message
+      );
     }
+
+    const tags = buildTechnicianCacheTags(
+      newId as string,
+      cat?.slug ?? null,
+      { includeListings: true, includeCategoriesTaxonomy: true }
+    );
     await revalidateClientTags(tags);
 
     return {
@@ -226,50 +270,66 @@ export async function createTechnicianByAdminAction(
  */
 export async function uploadAdminAvatarAction(
   formData: FormData
-): Promise<{ success: boolean; filePath?: string; error?: string }> {
+): Promise<TechnicianActionResult<{ filePath: string }>> {
   try {
-    // 1) التحقق من الجلسة وصلاحيات الإدارة
     const access = await verifyAdminAccess();
     if (!access.ok) {
       return { success: false, error: access.error };
     }
 
-    // 2) استخراج ملف الصورة والتحقق منه
-    const file = formData.get("file") as File | null;
-    if (!file || file.size <= 0) {
+    const rawFile = formData.get("file");
+    if (!(rawFile instanceof File) || rawFile.size <= 0) {
       return { success: false, error: "ملف الصورة مفقود أو غير صالح" };
     }
 
-    // 3) سقف أمان الحجم في الخادم (1MB)
-    if (file.size > 1024 * 1024) {
-      return { success: false, error: "حجم الصورة يتجاوز الحد المسموح به" };
+    if (rawFile.size > 400 * 1024) {
+      return {
+        success: false,
+        error: "حجم الصورة يتجاوز الحد المسموح به (400 كيلوبايت)",
+      };
     }
 
-    // 4) توليد مسار فريد للملف
-    const uuid = crypto.randomUUID();
-    const ext = file.type === "image/webp" ? "webp" : "jpg";
-    const filePath = `admin-managed/${uuid}.${ext}`;
+    const mimeType = rawFile.type.toLowerCase();
+    const ext = MIME_TO_EXT[mimeType];
+    if (!ext) {
+      return {
+        success: false,
+        error: "صيغة الصورة غير مدعومة، يُسمح بـ JPG أو PNG أو WebP فقط",
+      };
+    }
 
-    // 5) تحويل الملف إلى Buffer ورفعه إلى مخزن avatars
-    const arrayBuffer = await file.arrayBuffer();
+    const arrayBuffer = await rawFile.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+
+    if (!matchesImageMagicBytes(buffer, mimeType)) {
+      return {
+        success: false,
+        error: "محتوى الملف لا يتطابق مع صيغة الصورة المسموح بها",
+      };
+    }
+
+    const uuid = crypto.randomUUID();
+    const filePath = `admin-managed/${uuid}.${ext}`;
 
     const { error: uploadError } = await access.supabase.storage
       .from("avatars")
       .upload(filePath, buffer, {
-        contentType: file.type || "image/jpeg",
+        contentType: mimeType,
         upsert: true,
         cacheControl: "31536000",
       });
 
     if (uploadError) {
-      return { success: false, error: `فشل رفع الصورة: ${uploadError.message}` };
+      console.error("Error uploading admin avatar:", uploadError.message);
+      return { success: false, error: "فشل رفع الصورة إلى الخادم" };
     }
 
-    return { success: true, filePath };
+    return { success: true, data: { filePath } };
   } catch (err: unknown) {
-    const msg =
-      err instanceof Error ? err.message : "حدث خطأ غير متوقع أثناء رفع الصورة";
-    return { success: false, error: msg };
+    console.error("Exception in uploadAdminAvatarAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء رفع الصورة",
+    };
   }
 }

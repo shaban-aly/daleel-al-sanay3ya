@@ -1,11 +1,11 @@
-import { verifyAdminAccess } from "@/features/auth/queries";
+import { getCachedAdminAccess } from "@/features/auth/queries";
 import type { ContactMessageItem } from "./types";
 
 /**
  * جلب رسائل التواصل الواردة مرتبة من الأحدث للأقدم
  */
 export async function fetchContactMessages(): Promise<ContactMessageItem[]> {
-  const access = await verifyAdminAccess();
+  const access = await getCachedAdminAccess();
   if (!access.ok) {
     return [];
   }

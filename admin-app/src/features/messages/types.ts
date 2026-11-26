@@ -1,3 +1,5 @@
+import type { ActionResult } from "@/lib/actions";
+
 export type ContactMessageStatus = "new" | "read" | "replied" | "archived";
 
 export type MessageTabType = "all" | ContactMessageStatus;
@@ -15,8 +17,4 @@ export interface ContactMessageItem {
   created_at: string;
 }
 
-export interface MessageActionResult<T = unknown> {
-  success: boolean;
-  error?: string;
-  data?: T;
-}
+export type MessageActionResult<T = void> = ActionResult<T>;

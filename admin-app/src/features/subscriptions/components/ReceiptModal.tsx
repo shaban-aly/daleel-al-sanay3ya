@@ -76,7 +76,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           setFetchResult({
             key: receiptKey,
             url: null,
-            error: res.error || "تعذر تحميل صورة الإيصال",
+            error: (!res.success ? res.error : null) || "تعذر تحميل صورة الإيصال",
           });
         }
       })

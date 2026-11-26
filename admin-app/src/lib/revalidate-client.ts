@@ -21,7 +21,15 @@ export async function revalidateClientTags(tags: string[]): Promise<void> {
     return;
   }
 
-  const baseUrl = (process.env.CLIENT_APP_URL || "http://localhost:3000").replace(
+  const configuredUrl = process.env.CLIENT_APP_URL?.trim();
+  if (process.env.NODE_ENV === "production" && !configuredUrl) {
+    console.warn(
+      "[revalidateClientTags] CLIENT_APP_URL is not configured in production. Skipping client cache revalidation."
+    );
+    return;
+  }
+
+  const baseUrl = (configuredUrl || "http://localhost:3000").replace(
     /\/$/,
     ""
   );

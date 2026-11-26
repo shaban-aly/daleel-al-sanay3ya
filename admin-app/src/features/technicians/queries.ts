@@ -1,7 +1,13 @@
-import { verifyAdminAccess } from "@/features/auth/queries";
+import { getCachedAdminAccess } from "@/features/auth/queries";
 import { getSignedUrl, buildAvatarUrl } from "@/lib/storage";
 
 export type VerificationStatus = "pending" | "approved" | "rejected";
+
+const VALID_VERIFICATION_STATUSES = new Set<string>([
+  "pending",
+  "approved",
+  "rejected",
+]);
 
 export interface TechnicianListItem {
   id: string;
@@ -41,6 +47,9 @@ export function calculateDaysRemaining(endsAt: string | null): {
     return { daysRemaining: null, isActive: false };
   }
   const end = new Date(endsAt).getTime();
+  if (Number.isNaN(end)) {
+    return { daysRemaining: null, isActive: false };
+  }
   const now = Date.now();
   const diffMs = end - now;
   const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
@@ -89,7 +98,11 @@ interface RawTechnicianRow {
 export async function fetchTechnicians(
   status?: string
 ): Promise<TechnicianListItem[]> {
-  const access = await verifyAdminAccess();
+  if (status && status !== "all" && !VALID_VERIFICATION_STATUSES.has(status)) {
+    return [];
+  }
+
+  const access = await getCachedAdminAccess();
   if (!access.ok) {
     return [];
   }
@@ -126,6 +139,7 @@ export async function fetchTechnicians(
     `
     )
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(1000);
 
   if (status && status !== "all") {
@@ -192,7 +206,7 @@ export async function getTechnicianIdCardUrl(
   idCardPath: string | null
 ): Promise<string | null> {
   if (!idCardPath) return null;
-  const access = await verifyAdminAccess();
+  const access = await getCachedAdminAccess();
   if (!access.ok) return null;
   return getSignedUrl("id-cards", idCardPath, 300, access.supabase);
 }

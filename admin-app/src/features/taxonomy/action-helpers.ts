@@ -1,4 +1,19 @@
+import { isValidUuid } from "@/lib/utils";
 import type { CategoryInput, AreaInput } from "./types";
+
+export interface BaseTaxonomyInput {
+  name: string;
+  slug: string;
+  sort_order: number;
+  is_active: boolean | undefined;
+}
+
+export interface ExtractedCategoryInput extends BaseTaxonomyInput {
+  icon: string | null;
+  technician_title: string | null;
+  plural_title: string | null;
+  short_name: string | null;
+}
 
 /**
  * توليد slug صالح للروابط ويدعم الحروف العربية والإنجليزية والأرقام
@@ -14,104 +29,119 @@ export function slugify(text: string): string {
     .replace(/^-|-$/g, "");
 }
 
-/**
- * دالة مساعدة لاستخراج وتنظيف مدخلات المهنة
- */
-export function extractCategoryInput(input: FormData | CategoryInput) {
-  if (input instanceof FormData) {
-    const rawName = (input.get("name") as string)?.trim() || "";
-    const rawSlug = (input.get("slug") as string)?.trim() || "";
-    const rawIcon = (input.get("icon") as string)?.trim() || null;
-    const rawTechTitle =
-      (input.get("technician_title") as string)?.trim() || null;
-    const rawPluralTitle =
-      (input.get("plural_title") as string)?.trim() || null;
-    const rawShortName =
-      (input.get("short_name") as string)?.trim() || null;
-    const rawOrder = input.get("sort_order");
-    const rawIsActive = input.get("is_active");
+function getTrimmedString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
 
-    const sort_order =
-      rawOrder !== null && rawOrder !== undefined && rawOrder !== ""
-        ? Number(rawOrder)
-        : 0;
+function getNullableString(value: unknown): string | null {
+  const trimmed = getTrimmedString(value);
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * استخراج وتنظيف الحقول المشتركة بين المهن والمناطق من FormData أو كائن الإدخال
+ */
+export function extractBaseTaxonomyInput(
+  input: FormData | AreaInput
+): BaseTaxonomyInput {
+  if (input instanceof FormData) {
+    const rawOrder = getTrimmedString(input.get("sort_order"));
+    const parsedOrder = rawOrder ? Number(rawOrder) : 0;
+    const sort_order = Number.isInteger(parsedOrder) ? parsedOrder : 0;
+
+    const rawIsActive = input.get("is_active");
     const is_active =
-      rawIsActive !== null
+      typeof rawIsActive === "string"
         ? rawIsActive === "true" || rawIsActive === "on"
-        : true;
+        : undefined;
 
     return {
-      name: rawName,
-      slug: rawSlug,
-      icon: rawIcon,
-      technician_title: rawTechTitle,
-      plural_title: rawPluralTitle,
-      short_name: rawShortName,
-      sort_order: isNaN(sort_order) ? 0 : sort_order,
+      name: getTrimmedString(input.get("name")),
+      slug: getTrimmedString(input.get("slug")),
+      sort_order,
       is_active,
     };
   }
 
-  const name = input.name?.trim() || "";
-  const slug = input.slug?.trim() || "";
-  const icon = input.icon?.trim() || null;
-  const technician_title = input.technician_title?.trim() || null;
-  const plural_title = input.plural_title?.trim() || null;
-  const short_name = input.short_name?.trim() || null;
   const sort_order =
-    typeof input.sort_order === "number" && !isNaN(input.sort_order)
+    typeof input.sort_order === "number" && Number.isInteger(input.sort_order)
       ? input.sort_order
       : 0;
+
   const is_active =
-    input.is_active !== undefined ? Boolean(input.is_active) : true;
+    typeof input.is_active === "boolean" ? input.is_active : undefined;
 
   return {
-    name,
-    slug,
-    icon,
-    technician_title,
-    plural_title,
-    short_name,
+    name: getTrimmedString(input.name),
+    slug: getTrimmedString(input.slug),
     sort_order,
     is_active,
   };
 }
 
 /**
- * دالة مساعدة لاستخراج وتنظيف مدخلات المنطقة
+ * دالة مساعدة لاستخراج وتنظيف مدخلات المهنة
  */
-export function extractAreaInput(input: FormData | AreaInput) {
+export function extractCategoryInput(
+  input: FormData | CategoryInput
+): ExtractedCategoryInput {
+  const base = extractBaseTaxonomyInput(input);
+
   if (input instanceof FormData) {
-    const rawName = (input.get("name") as string)?.trim() || "";
-    const rawSlug = (input.get("slug") as string)?.trim() || "";
-    const rawOrder = input.get("sort_order");
-    const rawIsActive = input.get("is_active");
-
-    const sort_order =
-      rawOrder !== null && rawOrder !== undefined && rawOrder !== ""
-        ? Number(rawOrder)
-        : 0;
-    const is_active =
-      rawIsActive !== null
-        ? rawIsActive === "true" || rawIsActive === "on"
-        : true;
-
     return {
-      name: rawName,
-      slug: rawSlug,
-      sort_order: isNaN(sort_order) ? 0 : sort_order,
-      is_active,
+      ...base,
+      icon: getNullableString(input.get("icon")),
+      technician_title: getNullableString(input.get("technician_title")),
+      plural_title: getNullableString(input.get("plural_title")),
+      short_name: getNullableString(input.get("short_name")),
     };
   }
 
-  const name = input.name?.trim() || "";
-  const slug = input.slug?.trim() || "";
-  const sort_order =
-    typeof input.sort_order === "number" && !isNaN(input.sort_order)
-      ? input.sort_order
-      : 0;
-  const is_active =
-    input.is_active !== undefined ? Boolean(input.is_active) : true;
+  return {
+    ...base,
+    icon: getNullableString(input.icon),
+    technician_title: getNullableString(input.technician_title),
+    plural_title: getNullableString(input.plural_title),
+    short_name: getNullableString(input.short_name),
+  };
+}
 
-  return { name, slug, sort_order, is_active };
+/**
+ * التحقق من صحة معرّف UUID للمهنة أو المنطقة
+ */
+export function validateTaxonomyId(
+  id: string,
+  entityLabel: string
+): { ok: true; id: string } | { ok: false; error: string } {
+  const cleanId = typeof id === "string" ? id.trim() : "";
+  if (!cleanId || !isValidUuid(cleanId)) {
+    return { ok: false, error: `معرّف ${entityLabel} غير صحيح.` };
+  }
+  return { ok: true, id: cleanId };
+}
+
+/**
+ * التحقق من اسم التصنيف وتوليد الـ slug المعتمد
+ */
+export function resolveValidatedTaxonomyBase(
+  name: string,
+  slug: string,
+  entityLabel: string
+): { ok: true; slug: string } | { ok: false; error: string } {
+  if (!name || name.length < 2) {
+    return {
+      ok: false,
+      error: `اسم ${entityLabel} مطلوب ويجب ألا يقل عن حرفين.`,
+    };
+  }
+
+  const resolvedSlug = slug ? slugify(slug) : slugify(name);
+  if (!resolvedSlug) {
+    return {
+      ok: false,
+      error: "تعذر توليد معرّف الرابط (Slug)، يُرجى إدخاله يدوياً.",
+    };
+  }
+
+  return { ok: true, slug: resolvedSlug };
 }

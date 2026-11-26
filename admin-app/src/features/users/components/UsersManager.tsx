@@ -143,7 +143,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ initialData }) => {
         handleCloseModal();
         router.refresh();
       } else {
-        setModalError(res.error || "تعذر حظر العميل");
+        setModalError((!res.success ? res.error : undefined) || "تعذر حظر العميل");
       }
     } catch {
       setModalError("حدث خطأ غير متوقع أثناء حظر العميل");
@@ -171,7 +171,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ initialData }) => {
         handleCloseModal();
         router.refresh();
       } else {
-        setModalError(res.error || "تعذر فك حظر العميل");
+        setModalError((!res.success ? res.error : undefined) || "تعذر فك حظر العميل");
       }
     } catch {
       setModalError("حدث خطأ غير متوقع أثناء فك الحظر");
@@ -199,7 +199,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ initialData }) => {
         handleCloseModal();
         router.refresh();
       } else {
-        setModalError(res.error || "تعذر حذف وتطهير الحساب");
+        setModalError((!res.success ? res.error : undefined) || "تعذر حذف وتطهير الحساب");
       }
     } catch {
       setModalError("حدث خطأ غير متوقع أثناء تطهير الحساب");

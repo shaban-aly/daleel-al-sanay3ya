@@ -2,10 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
-import { getSignedUrl } from "@/lib/storage";
+import { mapMutationError, sanitizeStoragePath } from "@/lib/actions";
+import {
+  buildTechnicianCacheTags,
+  extractRelationSlug,
+  resolveTechnicianCategorySlug,
+} from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
-import { getCategorySlug } from "./action-helpers";
+import { getSignedUrl } from "@/lib/storage";
+import { isValidUuid } from "@/lib/utils";
 import type { TechnicianActionResult } from "./types";
+
+const MAX_REASON_LENGTH = 500;
 
 /**
  * قبول واعتماد بطاقة الصنايعي مع منح 30 يوماً فترة تجريبية مجانية لأول مرة (ذرياً عبر RPC)
@@ -14,20 +22,14 @@ export async function approveTechnicianAction(
   id: string
 ): Promise<TechnicianActionResult<{ subscription_ends_at: string | null }>> {
   try {
-    if (!id) {
-      return { success: false, error: "معرف الصنايعي مطلوب" };
+    if (!id || !isValidUuid(id)) {
+      return { success: false, error: "معرف الصنايعي غير صالح" };
     }
 
     const access = await verifyAdminAccess();
     if (!access.ok) {
       return { success: false, error: access.error };
     }
-
-    const { data: tech } = await access.supabase
-      .from("technicians")
-      .select("category_id, categories(slug)")
-      .eq("id", id)
-      .maybeSingle();
 
     const { data, error } = await access.supabase.rpc("approve_technician", {
       p_technician_id: id,
@@ -38,16 +40,20 @@ export async function approveTechnicianAction(
       console.error("Error approving technician:", error.message);
       return {
         success: false,
-        error: `فشل اعتماد الصنايعي: ${error.message}`,
+        error: mapMutationError(error, "فشل اعتماد الصنايعي"),
       };
     }
 
     revalidatePath("/technicians");
-    const categorySlug = getCategorySlug(tech);
-    const tags = ["technician:" + id, "home:featured", "taxonomy:categories"];
-    if (categorySlug) {
-      tags.push(`category:${categorySlug}`);
-    }
+    revalidatePath("/subscriptions");
+    revalidatePath("/");
+
+    const techMeta = await resolveTechnicianCategorySlug(access.supabase, id);
+    const tags = buildTechnicianCacheTags(
+      id,
+      techMeta.error ? null : techMeta.categorySlug,
+      { includeListings: true, includeCategoriesTaxonomy: true }
+    );
     await revalidateClientTags(tags);
 
     return {
@@ -71,8 +77,8 @@ export async function rejectTechnicianAction(
   reason: string
 ): Promise<TechnicianActionResult<void>> {
   try {
-    if (!id) {
-      return { success: false, error: "معرف الصنايعي مطلوب" };
+    if (!id || !isValidUuid(id)) {
+      return { success: false, error: "معرف الصنايعي غير صالح" };
     }
 
     const trimmedReason = reason?.trim();
@@ -83,43 +89,58 @@ export async function rejectTechnicianAction(
       };
     }
 
+    if (trimmedReason.length > MAX_REASON_LENGTH) {
+      return {
+        success: false,
+        error: `سبب الرفض يجب ألا يتجاوز ${MAX_REASON_LENGTH} حرف`,
+      };
+    }
+
     const access = await verifyAdminAccess();
     if (!access.ok) {
       return { success: false, error: access.error };
     }
 
-    const { data: tech } = await access.supabase
-      .from("technicians")
-      .select("verification_status, category_id, categories(slug)")
-      .eq("id", id)
-      .maybeSingle();
+    const techMeta = await resolveTechnicianCategorySlug(access.supabase, id);
 
-    const { error } = await access.supabase
+    const { data, error } = await access.supabase
       .from("technicians")
       .update({
         verification_status: "rejected",
         rejection_reason: trimmedReason,
       })
-      .eq("id", id);
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
 
     if (error) {
       console.error("Error rejecting technician:", error.message);
       return {
         success: false,
-        error: `فشل رفض طلب الصنايعي: ${error.message}`,
+        error: mapMutationError(error, "فشل رفض طلب الصنايعي"),
       };
     }
 
-    revalidatePath("/technicians");
-    const tags = [`technician:${id}`];
-    if (tech?.verification_status === "approved") {
-      tags.push("home:featured", "taxonomy:categories");
-      const categorySlug = getCategorySlug(tech);
-      if (categorySlug) {
-        tags.push(`category:${categorySlug}`);
-      }
+    if (!data) {
+      return { success: false, error: "الصنايعي غير موجود" };
     }
+
+    revalidatePath("/technicians");
+    revalidatePath("/subscriptions");
+    revalidatePath("/");
+
+    const includeGlobalLists =
+      Boolean(techMeta.error) || techMeta.verificationStatus === "approved";
+    const tags = buildTechnicianCacheTags(
+      id,
+      includeGlobalLists ? techMeta.categorySlug : null,
+      {
+        includeListings: includeGlobalLists,
+        includeCategoriesTaxonomy: includeGlobalLists,
+      }
+    );
     await revalidateClientTags(tags);
+
     return { success: true };
   } catch (err) {
     console.error("Exception in rejectTechnicianAction:", err);
@@ -138,8 +159,12 @@ export async function toggleTechnicianActiveAction(
   currentStatus: boolean
 ): Promise<TechnicianActionResult<{ is_active: boolean }>> {
   try {
-    if (!id) {
-      return { success: false, error: "معرف الصنايعي مطلوب" };
+    if (typeof currentStatus !== "boolean") {
+      return { success: false, error: "الحالة الحالية غير صالحة" };
+    }
+
+    if (!id || !isValidUuid(id)) {
+      return { success: false, error: "معرف الصنايعي غير صالح" };
     }
 
     const access = await verifyAdminAccess();
@@ -148,30 +173,62 @@ export async function toggleTechnicianActiveAction(
     }
 
     const nextStatus = !currentStatus;
-    const { error } = await access.supabase
+    const { data, error } = await access.supabase
       .from("technicians")
       .update({ is_active: nextStatus })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("is_active", currentStatus)
+      .select("id, verification_status, categories(slug)")
+      .maybeSingle();
 
     if (error) {
       console.error("Error toggling technician status:", error.message);
       return {
         success: false,
-        error: `فشل تغيير حالة تفعيل الصنايعي: ${error.message}`,
+        error: mapMutationError(error, "فشل تغيير حالة تفعيل الصنايعي"),
+      };
+    }
+
+    if (!data) {
+      const { data: existing, error: lookupError } = await access.supabase
+        .from("technicians")
+        .select("id, is_active")
+        .eq("id", id)
+        .maybeSingle();
+
+      if (lookupError) {
+        console.error(
+          "Error checking technician existence after toggle conflict:",
+          lookupError.message
+        );
+        return {
+          success: false,
+          error: mapMutationError(lookupError, "فشل التحقق من حالة الصنايعي"),
+        };
+      }
+
+      if (!existing) {
+        return { success: false, error: "الصنايعي غير موجود" };
+      }
+
+      return {
+        success: false,
+        error: "تم تحديث حالة الصنايعي مسبقاً، يرجى تحديث الصفحة",
       };
     }
 
     revalidatePath("/technicians");
-    const { data: tech } = await access.supabase
-      .from("technicians")
-      .select("category_id, categories(slug)")
-      .eq("id", id)
-      .maybeSingle();
-    const categorySlug = getCategorySlug(tech);
-    const tags = ["technician:" + id, "home:featured", "taxonomy:categories"];
-    if (categorySlug) {
-      tags.push(`category:${categorySlug}`);
-    }
+    revalidatePath("/subscriptions");
+    revalidatePath("/");
+
+    const isApproved = data.verification_status === "approved";
+    const categorySlug = isApproved
+      ? extractRelationSlug(data.categories)
+      : null;
+    const tags = buildTechnicianCacheTags(id, categorySlug, {
+      includeListings: isApproved,
+      includeCategoriesTaxonomy: isApproved,
+    });
     await revalidateClientTags(tags);
 
     return { success: true, data: { is_active: nextStatus } };
@@ -191,8 +248,9 @@ export async function getSignedIdCardUrlAction(
   idCardPath: string | null
 ): Promise<TechnicianActionResult<string>> {
   try {
-    if (!idCardPath) {
-      return { success: false, error: "مسار صورة البطاقة غير متوفر" };
+    const safePath = sanitizeStoragePath(idCardPath);
+    if (!safePath) {
+      return { success: false, error: "مسار صورة البطاقة غير صالح" };
     }
 
     const access = await verifyAdminAccess();
@@ -200,7 +258,7 @@ export async function getSignedIdCardUrlAction(
       return { success: false, error: access.error };
     }
 
-    const url = await getSignedUrl("id-cards", idCardPath, 300, access.supabase);
+    const url = await getSignedUrl("id-cards", safePath, 300, access.supabase);
     if (!url) {
       return {
         success: false,

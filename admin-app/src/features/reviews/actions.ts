@@ -2,13 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
+import { mapMutationError } from "@/lib/actions";
+import {
+  buildTechnicianCacheTags,
+  extractRelationSlug,
+} from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
 import { isValidUuid } from "@/lib/utils";
 import {
   MAX_REASON_LENGTH,
   VALID_REVIEW_STATUSES,
-  buildReviewCacheTags,
-  resolveTechnicianCategorySlug,
 } from "./action-helpers";
 import type { ReviewActionResult, ReviewStatus } from "./types";
 
@@ -86,14 +89,19 @@ export async function toggleReviewVisibilityAction(input: {
       .from("technician_reviews")
       .update(updatePayload)
       .eq("id", reviewId)
-      .select("id, technician_id, status, hidden_reason, admin_note, updated_at")
+      .select(
+        "id, technician_id, status, hidden_reason, admin_note, updated_at, technicians(categories(slug))"
+      )
       .maybeSingle();
 
     if (error) {
       console.error("Error toggling review visibility:", error.message);
       return {
         success: false,
-        error: "تعذر تحديث حالة التقييم، يرجى المحاولة مرة أخرى",
+        error: mapMutationError(
+          error,
+          "تعذر تحديث حالة التقييم، يرجى المحاولة مرة أخرى"
+        ),
       };
     }
 
@@ -101,12 +109,12 @@ export async function toggleReviewVisibilityAction(input: {
       return { success: false, error: "التقييم غير موجود أو تم حذفه" };
     }
 
-    const categorySlug = await resolveTechnicianCategorySlug(
-      access.supabase,
-      data.technician_id
-    );
+    const categorySlug = extractRelationSlug(data.technicians);
     await revalidateClientTags(
-      buildReviewCacheTags(data.technician_id, categorySlug)
+      buildTechnicianCacheTags(data.technician_id, categorySlug, {
+        includeListings: true,
+        includeCategoriesTaxonomy: false,
+      })
     );
 
     revalidatePath("/reviews");
@@ -178,7 +186,10 @@ export async function updateReviewNoteAction(input: {
       console.error("Error updating review admin note:", error.message);
       return {
         success: false,
-        error: "تعذر حفظ الملاحظة، يرجى المحاولة مرة أخرى",
+        error: mapMutationError(
+          error,
+          "تعذر حفظ الملاحظة، يرجى المحاولة مرة أخرى"
+        ),
       };
     }
 
@@ -224,42 +235,37 @@ export async function deleteReviewAdminAction(
       return { success: false, error: access.error };
     }
 
-    const { data: existingReview, error: fetchError } = await access.supabase
-      .from("technician_reviews")
-      .select("id, technician_id")
-      .eq("id", cleanId)
-      .maybeSingle();
-
-    if (fetchError) {
-      console.error("Error fetching review before delete:", fetchError.message);
-      return { success: false, error: "تعذر العثور على التقييم" };
-    }
-
-    if (!existingReview) {
-      return { success: false, error: "التقييم غير موجود أو تم حذفه بالفعل" };
-    }
-
-    const categorySlug = await resolveTechnicianCategorySlug(
-      access.supabase,
-      existingReview.technician_id
-    );
-
-    const { error: deleteError } = await access.supabase
+    const { data: deletedReview, error: deleteError } = await access.supabase
       .from("technician_reviews")
       .delete()
-      .eq("id", cleanId);
+      .eq("id", cleanId)
+      .select("id, technician_id, status, technicians(categories(slug))")
+      .maybeSingle();
 
     if (deleteError) {
       console.error("Error deleting review:", deleteError.message);
       return {
         success: false,
-        error: "تعذر حذف التقييم، يرجى المحاولة مرة أخرى",
+        error: mapMutationError(
+          deleteError,
+          "تعذر حذف التقييم، يرجى المحاولة مرة أخرى"
+        ),
       };
     }
 
-    await revalidateClientTags(
-      buildReviewCacheTags(existingReview.technician_id, categorySlug)
-    );
+    if (!deletedReview) {
+      return { success: false, error: "التقييم غير موجود أو تم حذفه بالفعل" };
+    }
+
+    if (deletedReview.status === "published") {
+      const categorySlug = extractRelationSlug(deletedReview.technicians);
+      await revalidateClientTags(
+        buildTechnicianCacheTags(deletedReview.technician_id, categorySlug, {
+          includeListings: true,
+          includeCategoriesTaxonomy: false,
+        })
+      );
+    }
 
     revalidatePath("/reviews");
     revalidatePath("/");

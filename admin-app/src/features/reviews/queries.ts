@@ -1,5 +1,4 @@
-import { verifyAdminAccess } from "@/features/auth/queries";
-import { chunkArray } from "@/lib/utils";
+import { getCachedAdminAccess } from "@/features/auth/queries";
 import type {
   AdminReviewItem,
   FetchAdminReviewsParams,
@@ -9,13 +8,19 @@ import type {
 } from "./types";
 
 const PAGE_SIZE = 15;
-const QUERY_LIMIT = 500;
-const IN_BATCH_SIZE = 100;
+const MAX_PAGE = 100_000;
+const MAX_QUERY_LENGTH = 200;
 
-interface RawReviewRow {
+interface AdminReviewRpcRow {
   id: string;
   technician_id: string;
+  technician_name: string | null;
+  category_slug: string | null;
   user_id: string;
+  reviewer_name: string | null;
+  reviewer_email: string | null;
+  reviewer_is_banned: boolean | null;
+  reviewer_is_deleted: boolean | null;
   rating: number;
   comment: string | null;
   status: ReviewStatus;
@@ -23,25 +28,7 @@ interface RawReviewRow {
   admin_note: string | null;
   created_at: string;
   updated_at: string;
-}
-
-interface RawTechnicianRow {
-  id: string;
-  full_name: string;
-  category_id: string;
-}
-
-interface RawCategoryRow {
-  id: string;
-  slug: string;
-}
-
-interface RawClientProfileRow {
-  user_id: string;
-  full_name: string;
-  email: string;
-  is_banned: boolean;
-  is_deleted: boolean;
+  total_count: number | string;
 }
 
 const EMPTY_RESULT: FetchAdminReviewsResult = {
@@ -52,182 +39,113 @@ const EMPTY_RESULT: FetchAdminReviewsResult = {
   pageSize: PAGE_SIZE,
 };
 
+function mapRpcRow(row: AdminReviewRpcRow): AdminReviewItem {
+  return {
+    id: row.id,
+    technician_id: row.technician_id,
+    technician_name: row.technician_name ?? "صنايعي غير معروف",
+    category_slug: row.category_slug ?? null,
+    user_id: row.user_id,
+    reviewer_name: row.reviewer_name ?? "عميل غير معروف",
+    reviewer_email: row.reviewer_email ?? "",
+    reviewer_is_banned: Boolean(row.reviewer_is_banned),
+    reviewer_is_deleted: Boolean(row.reviewer_is_deleted),
+    rating: Number(row.rating),
+    comment: row.comment ?? null,
+    status: row.status,
+    hidden_reason: row.hidden_reason ?? null,
+    admin_note: row.admin_note ?? null,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
 /**
- * جلب قائمة التقييمات للوحة الإدارة مع بيانات الصنايعية والعملاء والإحصائيات والفلاتر
+ * جلب قائمة التقييمات للوحة الإدارة عبر دالة RPC موحدة وإحصائيات متوازية
  */
 export async function fetchAdminReviews(
   params: FetchAdminReviewsParams = {}
 ): Promise<FetchAdminReviewsResult> {
   try {
-    const access = await verifyAdminAccess();
+    const access = await getCachedAdminAccess();
     if (!access.ok) {
       return EMPTY_RESULT;
     }
 
     const supabase = access.supabase;
 
-    const { data: rawReviews, error: reviewsError } = await supabase
-      .from("technician_reviews")
-      .select(
-        "id, technician_id, user_id, rating, comment, status, hidden_reason, admin_note, created_at, updated_at"
-      )
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(QUERY_LIMIT);
+    const rawPage = Number(params.page);
+    const requestedPage =
+      Number.isInteger(rawPage) && rawPage >= 1
+        ? Math.min(rawPage, MAX_PAGE)
+        : 1;
 
-    if (reviewsError) {
-      console.error("Error fetching admin reviews:", reviewsError.message);
-      return EMPTY_RESULT;
-    }
-
-    const reviewRows = (rawReviews ?? []) as RawReviewRow[];
-    if (reviewRows.length === 0) {
-      return EMPTY_RESULT;
-    }
-
-    const techIds = Array.from(new Set(reviewRows.map((r) => r.technician_id)));
-    const userIds = Array.from(new Set(reviewRows.map((r) => r.user_id)));
-
-    const [techBatches, profileBatches] = await Promise.all([
-      Promise.all(
-        chunkArray(techIds, IN_BATCH_SIZE).map((batch) =>
-          supabase
-            .from("technicians")
-            .select("id, full_name, category_id")
-            .in("id", batch)
-            .limit(IN_BATCH_SIZE)
-        )
-      ),
-      Promise.all(
-        chunkArray(userIds, IN_BATCH_SIZE).map((batch) =>
-          supabase
-            .from("client_profiles")
-            .select("user_id, full_name, email, is_banned, is_deleted")
-            .in("user_id", batch)
-            .limit(IN_BATCH_SIZE)
-        )
-      ),
-    ]);
-
-    const techRows: RawTechnicianRow[] = [];
-    for (const res of techBatches) {
-      if (res.error) {
-        console.error("Error fetching technicians for reviews:", res.error.message);
-        continue;
-      }
-      techRows.push(...((res.data ?? []) as RawTechnicianRow[]));
-    }
-
-    const categoryIds = Array.from(
-      new Set(techRows.map((t) => t.category_id).filter(Boolean))
-    );
-
-    const catMap = new Map<string, string>();
-    if (categoryIds.length > 0) {
-      const catBatches = await Promise.all(
-        chunkArray(categoryIds, IN_BATCH_SIZE).map((batch) =>
-          supabase
-            .from("categories")
-            .select("id, slug")
-            .in("id", batch)
-            .limit(IN_BATCH_SIZE)
-        )
-      );
-      for (const res of catBatches) {
-        if (res.error) {
-          console.error("Error fetching categories for reviews:", res.error.message);
-          continue;
-        }
-        for (const cat of (res.data ?? []) as RawCategoryRow[]) {
-          catMap.set(cat.id, cat.slug);
-        }
-      }
-    }
-
-    const techMap = new Map<string, { full_name: string; category_slug: string | null }>();
-    for (const tech of techRows) {
-      techMap.set(tech.id, {
-        full_name: tech.full_name,
-        category_slug: catMap.get(tech.category_id) ?? null,
-      });
-    }
-
-    const profileMap = new Map<string, RawClientProfileRow>();
-    for (const res of profileBatches) {
-      if (res.error) {
-        console.error(
-          "Error fetching client profiles for reviews:",
-          res.error.message
-        );
-        continue;
-      }
-      for (const profile of (res.data ?? []) as RawClientProfileRow[]) {
-        profileMap.set(profile.user_id, profile);
-      }
-    }
-
-    const allItems: AdminReviewItem[] = reviewRows.map((row) => {
-      const tech = techMap.get(row.technician_id);
-      const profile = profileMap.get(row.user_id);
-
-      return {
-        id: row.id,
-        technician_id: row.technician_id,
-        technician_name: tech?.full_name ?? "صنايعي غير معروف",
-        category_slug: tech?.category_slug ?? null,
-        user_id: row.user_id,
-        reviewer_name: profile?.full_name ?? "عميل غير معروف",
-        reviewer_email: profile?.email ?? "",
-        reviewer_is_banned: Boolean(profile?.is_banned),
-        reviewer_is_deleted: Boolean(profile?.is_deleted),
-        rating: row.rating,
-        comment: row.comment,
-        status: row.status,
-        hidden_reason: row.hidden_reason,
-        admin_note: row.admin_note,
-        created_at: row.created_at,
-        updated_at: row.updated_at,
-      };
-    });
-
-    const stats: ReviewsStats = {
-      total: allItems.length,
-      published: allItems.filter((item) => item.status === "published").length,
-      hidden: allItems.filter((item) => item.status === "hidden").length,
-    };
-
-    const statusFilter =
+    const statusFilter: ReviewStatus | null =
       params.status === "published" || params.status === "hidden"
         ? params.status
-        : "all";
+        : null;
+
     const ratingNumber = Number(params.rating);
     const ratingFilter =
       Number.isInteger(ratingNumber) && ratingNumber >= 1 && ratingNumber <= 5
         ? ratingNumber
         : null;
-    const queryTerm = params.q?.trim().toLowerCase() ?? "";
 
-    const filtered = allItems.filter((item) => {
-      if (statusFilter !== "all" && item.status !== statusFilter) return false;
-      if (ratingFilter !== null && item.rating !== ratingFilter) return false;
-      if (!queryTerm) return true;
+    const queryTerm = params.q?.trim().slice(0, MAX_QUERY_LENGTH) || null;
 
-      return (
-        item.reviewer_name.toLowerCase().includes(queryTerm) ||
-        item.reviewer_email.toLowerCase().includes(queryTerm) ||
-        item.technician_name.toLowerCase().includes(queryTerm) ||
-        (item.comment ?? "").toLowerCase().includes(queryTerm)
+    const [publishedRes, hiddenRes, rpcRes] = await Promise.all([
+      supabase
+        .from("technician_reviews")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "published"),
+      supabase
+        .from("technician_reviews")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "hidden"),
+      supabase.rpc("admin_list_reviews", {
+        p_status: statusFilter,
+        p_rating: ratingFilter,
+        p_q: queryTerm,
+        p_limit: PAGE_SIZE,
+        p_offset: (requestedPage - 1) * PAGE_SIZE,
+      }),
+    ]);
+
+    if (publishedRes.error) {
+      console.error(
+        "Error counting published reviews:",
+        publishedRes.error.message
       );
-    });
+    }
+    if (hiddenRes.error) {
+      console.error("Error counting hidden reviews:", hiddenRes.error.message);
+    }
 
-    const totalFiltered = filtered.length;
+    const publishedCount = publishedRes.count ?? 0;
+    const hiddenCount = hiddenRes.count ?? 0;
+    const stats: ReviewsStats = {
+      total: publishedCount + hiddenCount,
+      published: publishedCount,
+      hidden: hiddenCount,
+    };
+
+    if (rpcRes.error) {
+      console.error("Error fetching admin reviews:", rpcRes.error.message);
+      return {
+        ...EMPTY_RESULT,
+        stats,
+      };
+    }
+
+    const rows = (rpcRes.data ?? []) as AdminReviewRpcRow[];
+    const totalFiltered =
+      rows.length > 0 ? Number(rows[0]?.total_count ?? 0) : 0;
     const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
-    const requestedPage = Number(params.page) || 1;
-    const currentPage = Math.max(1, Math.min(requestedPage, totalPages));
-    const startIdx = (currentPage - 1) * PAGE_SIZE;
+    const currentPage =
+      totalFiltered === 0 ? 1 : Math.min(requestedPage, totalPages);
 
     return {
-      reviews: filtered.slice(startIdx, startIdx + PAGE_SIZE),
+      reviews: rows.map(mapRpcRow),
       stats,
       totalFiltered,
       currentPage,
