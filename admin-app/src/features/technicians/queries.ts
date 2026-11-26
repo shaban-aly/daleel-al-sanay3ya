@@ -1,7 +1,8 @@
 import { getCachedAdminAccess } from "@/features/auth/queries";
 import { getSignedUrl, buildAvatarUrl } from "@/lib/storage";
+import type { TechnicianListItem, VerificationStatus } from "./types";
 
-export type VerificationStatus = "pending" | "approved" | "rejected";
+export type { TechnicianListItem, VerificationStatus } from "./types";
 
 const VALID_VERIFICATION_STATUSES = new Set<string>([
   "pending",
@@ -9,32 +10,7 @@ const VALID_VERIFICATION_STATUSES = new Set<string>([
   "rejected",
 ]);
 
-export interface TechnicianListItem {
-  id: string;
-  user_id: string | null;
-  full_name: string;
-  category_id: string;
-  category_name: string;
-  category_slug: string | null;
-  category_sort_order: number;
-  area_id: string;
-  area_name: string;
-  area_slug: string | null;
-  phone: string;
-  whatsapp: string;
-  bio: string | null;
-  avatar_url: string | null;
-  full_avatar_url: string | null;
-  id_card_path: string | null;
-  verification_status: VerificationStatus;
-  rejection_reason: string | null;
-  subscription_ends_at: string | null;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-  days_remaining: number | null;
-  is_subscription_active: boolean;
-}
+const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
 
 /**
  * دالة مساعدة لحساب الأيام المتبقية وحالة الاشتراك
@@ -82,23 +58,39 @@ interface RawTechnicianRow {
   avatar_url: string | null;
   id_card_path: string | null;
   verification_status: VerificationStatus;
+  is_verified: boolean;
   rejection_reason: string | null;
   subscription_ends_at: string | null;
+  last_expiry_reminder_at: string | null;
   is_active: boolean;
+  reviews_count: number;
   created_at: string;
   updated_at: string;
   categories: RawCategory | RawCategory[] | null;
   areas: RawArea | RawArea[] | null;
 }
 
+interface RawTechnicianStatsRow {
+  technician_id: string;
+  views_30d: number | string | null;
+  contact_clicks_30d: number | string | null;
+  total_views: number | string | null;
+  total_contact_clicks: number | string | null;
+}
+
 /**
- * استعلام جدول technicians مع ربط المهن والمناطق وترتيب تنازلي
- * يدعم التصفية حسب حالة التوثيق: pending, approved, rejected, all
+ * استعلام جدول technicians مع ربط المهن والمناطق وإحصائيات التفاعل والإيصالات المعلقة
+ * يدعم التصفية حسب الحالة: pending, approved, rejected, expiring, all
  */
 export async function fetchTechnicians(
   status?: string
 ): Promise<TechnicianListItem[]> {
-  if (status && status !== "all" && !VALID_VERIFICATION_STATUSES.has(status)) {
+  if (
+    status &&
+    status !== "all" &&
+    status !== "expiring" &&
+    !VALID_VERIFICATION_STATUSES.has(status)
+  ) {
     return [];
   }
 
@@ -107,7 +99,11 @@ export async function fetchTechnicians(
     return [];
   }
 
-  let query = access.supabase
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const fiveDaysIso = new Date(now + FIVE_DAYS_MS).toISOString();
+
+  let techQuery = access.supabase
     .from("technicians")
     .select(
       `
@@ -122,9 +118,12 @@ export async function fetchTechnicians(
       avatar_url,
       id_card_path,
       verification_status,
+      is_verified,
       rejection_reason,
       subscription_ends_at,
+      last_expiry_reminder_at,
       is_active,
+      reviews_count,
       created_at,
       updated_at,
       categories (
@@ -142,20 +141,76 @@ export async function fetchTechnicians(
     .order("id", { ascending: false })
     .limit(1000);
 
-  if (status && status !== "all") {
-    query = query.eq("verification_status", status);
+  if (status === "expiring") {
+    techQuery = techQuery
+      .eq("verification_status", "approved")
+      .eq("is_active", true)
+      .gt("subscription_ends_at", nowIso)
+      .lte("subscription_ends_at", fiveDaysIso);
+  } else if (status && status !== "all") {
+    techQuery = techQuery.eq("verification_status", status);
   }
 
-  const { data, error } = await query;
+  const [techRes, statsRes, pendingReceiptsRes] = await Promise.all([
+    techQuery,
+    access.supabase.rpc("admin_list_technician_stats"),
+    access.supabase
+      .from("subscription_requests")
+      .select("technician_id")
+      .eq("status", "pending")
+      .limit(1000),
+  ]);
 
-  if (error) {
-    console.error("Error fetching technicians:", error.message);
+  if (techRes.error) {
+    console.error("Error fetching technicians:", techRes.error.message);
     return [];
   }
 
-  if (!data) return [];
+  if (statsRes.error) {
+    console.error("Error fetching technician stats:", statsRes.error.message);
+  }
 
-  const rawRows = data as unknown as RawTechnicianRow[];
+  if (pendingReceiptsRes.error) {
+    console.error(
+      "Error fetching pending subscription receipts:",
+      pendingReceiptsRes.error.message
+    );
+  }
+
+  if (!techRes.data) return [];
+
+  const statsMap = new Map<
+    string,
+    {
+      views_30d: number;
+      contact_clicks_30d: number;
+      total_views: number;
+      total_contact_clicks: number;
+    }
+  >();
+
+  if (Array.isArray(statsRes.data)) {
+    for (const row of statsRes.data as RawTechnicianStatsRow[]) {
+      if (!row?.technician_id) continue;
+      statsMap.set(row.technician_id, {
+        views_30d: Number(row.views_30d ?? 0) || 0,
+        contact_clicks_30d: Number(row.contact_clicks_30d ?? 0) || 0,
+        total_views: Number(row.total_views ?? 0) || 0,
+        total_contact_clicks: Number(row.total_contact_clicks ?? 0) || 0,
+      });
+    }
+  }
+
+  const pendingTechIds = new Set<string>();
+  if (Array.isArray(pendingReceiptsRes.data)) {
+    for (const row of pendingReceiptsRes.data) {
+      if (row?.technician_id) {
+        pendingTechIds.add(row.technician_id);
+      }
+    }
+  }
+
+  const rawRows = techRes.data as unknown as RawTechnicianRow[];
 
   return rawRows.map((item) => {
     const rawCat = Array.isArray(item.categories)
@@ -168,6 +223,7 @@ export async function fetchTechnicians(
     const { daysRemaining, isActive } = calculateDaysRemaining(
       item.subscription_ends_at
     );
+    const stats = statsMap.get(item.id);
 
     return {
       id: item.id,
@@ -187,9 +243,17 @@ export async function fetchTechnicians(
       full_avatar_url: buildAvatarUrl(item.avatar_url),
       id_card_path: item.id_card_path,
       verification_status: item.verification_status,
+      is_verified: Boolean(item.is_verified),
       rejection_reason: item.rejection_reason,
       subscription_ends_at: item.subscription_ends_at,
+      last_expiry_reminder_at: item.last_expiry_reminder_at ?? null,
+      has_pending_receipt: pendingTechIds.has(item.id),
       is_active: item.is_active,
+      reviews_count: Number(item.reviews_count ?? 0) || 0,
+      views_30d: stats?.views_30d ?? 0,
+      contact_clicks_30d: stats?.contact_clicks_30d ?? 0,
+      total_views: stats?.total_views ?? 0,
+      total_contact_clicks: stats?.total_contact_clicks ?? 0,
       created_at: item.created_at,
       updated_at: item.updated_at,
       days_remaining: daysRemaining,

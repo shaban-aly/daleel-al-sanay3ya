@@ -9,6 +9,7 @@ import {
 import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
 import { formatEgyptianWhatsAppUrl } from "@/lib/utils";
 import type { SubscriptionRequestItem } from "../types";
+import { getSubscriptionPlanLabel } from "../utils";
 
 export interface SubscriptionsTableProps {
   requests: SubscriptionRequestItem[];
@@ -54,6 +55,7 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
             <tr className="border-b border-border bg-elevated/50 text-xs font-bold text-muted-foreground">
               <th scope="col" className="py-3 px-4">الصنايعي</th>
               <th scope="col" className="py-3 px-4">المهنة والمنطقة</th>
+              <th scope="col" className="py-3 px-4">الباقة المطلوبة</th>
               <th scope="col" className="py-3 px-4">تاريخ الرفع</th>
               <th scope="col" className="py-3 px-4">الحالة</th>
               <th scope="col" className="py-3 px-4">ملاحظات</th>
@@ -117,6 +119,30 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {req.area_name}
+                    </div>
+                  </td>
+
+                  {/* الباقة المطلوبة */}
+                  <td className="py-3 px-4 text-xs">
+                    <div className="font-semibold text-foreground">
+                      {getSubscriptionPlanLabel(req.plan_code, req.requested_days)}
+                    </div>
+                    <div className="text-muted-foreground mt-0.5">
+                      {req.expected_amount_egp !== null ? (
+                        <>
+                          <span dir="ltr" className="tabular-nums font-mono font-bold text-action">
+                            {req.expected_amount_egp.toLocaleString("en-US")}
+                          </span>{" "}
+                          ج.م
+                        </>
+                      ) : (
+                        <span>
+                          <span dir="ltr" className="tabular-nums font-mono">
+                            {req.requested_days ?? 30}
+                          </span>{" "}
+                          يوم
+                        </span>
+                      )}
                     </div>
                   </td>
 
@@ -222,6 +248,20 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
                 <Calendar className="size-3" aria-hidden="true" />
                 <span dir="ltr" className="tabular-nums font-mono">{formatDate(req.created_at)}</span>
               </span>
+            </div>
+
+            <div className="text-xs flex items-center justify-between bg-elevated px-2.5 py-1.5 rounded-lg border border-border">
+              <span className="font-semibold text-foreground">
+                {getSubscriptionPlanLabel(req.plan_code, req.requested_days)}
+              </span>
+              {req.expected_amount_egp !== null && (
+                <span className="font-bold text-action">
+                  <span dir="ltr" className="tabular-nums font-mono">
+                    {req.expected_amount_egp.toLocaleString("en-US")}
+                  </span>{" "}
+                  ج.م
+                </span>
+              )}
             </div>
 
             {req.note && (

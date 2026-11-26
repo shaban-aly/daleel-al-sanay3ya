@@ -273,3 +273,109 @@ export async function getSignedIdCardUrlAction(
     };
   }
 }
+
+/**
+ * تبديل شارة التوثيق اليدوي (موثق / غير موثق) لصنايعي محدد عبر RPC
+ * يبطل وسوم الفني والمهنة والرئيسية فقط دون المساس بـ taxonomy:categories أو taxonomy:areas
+ */
+export async function toggleTechnicianVerifiedAction(
+  technicianId: string,
+  nextVerified: boolean
+): Promise<TechnicianActionResult<{ is_verified: boolean }>> {
+  try {
+    const validId = parseValidUuid(technicianId);
+    if (!validId) {
+      return { success: false, error: "معرف الصنايعي غير صالح" };
+    }
+
+    if (typeof nextVerified !== "boolean") {
+      return { success: false, error: "قيمة حالة التوثيق غير صالحة" };
+    }
+
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    const { error } = await access.supabase.rpc("admin_set_technician_verified", {
+      p_technician_id: validId,
+      p_is_verified: nextVerified,
+    });
+
+    if (error) {
+      console.error("Error setting technician verified flag:", error.message);
+      return {
+        success: false,
+        error: mapMutationError(error, "فشل تحديث شارة التوثيق"),
+      };
+    }
+
+    revalidatePath("/technicians");
+    revalidatePath("/");
+
+    const techMeta = await resolveTechnicianCategorySlug(
+      access.supabase,
+      validId
+    );
+    if (techMeta.error || techMeta.verificationStatus === "approved") {
+      const tags = buildTechnicianCacheTags(
+        validId,
+        techMeta.error ? null : techMeta.categorySlug,
+        { includeListings: true, includeCategoriesTaxonomy: false }
+      );
+      await revalidateClientTags(tags);
+    }
+
+    return { success: true, data: { is_verified: nextVerified } };
+  } catch (err) {
+    console.error("Exception in toggleTechnicianVerifiedAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء تحديث شارة التوثيق",
+    };
+  }
+}
+
+/**
+ * تسجيل تاريخ ووقت إرسال تذكير انتهاء الاشتراك عبر واتساب
+ */
+export async function markExpiryRemindedAction(
+  technicianId: string
+): Promise<TechnicianActionResult<{ last_expiry_reminder_at: string }>> {
+  try {
+    const validId = parseValidUuid(technicianId);
+    if (!validId) {
+      return { success: false, error: "معرف الصنايعي غير صالح" };
+    }
+
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    const { error } = await access.supabase.rpc("admin_mark_expiry_reminded", {
+      p_technician_id: validId,
+    });
+
+    if (error) {
+      console.error("Error marking expiry reminder:", error.message);
+      return {
+        success: false,
+        error: mapMutationError(error, "فشل تسجيل تذكير انتهاء الاشتراك"),
+      };
+    }
+
+    revalidatePath("/technicians");
+
+    return {
+      success: true,
+      data: { last_expiry_reminder_at: new Date().toISOString() },
+    };
+  } catch (err) {
+    console.error("Exception in markExpiryRemindedAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء تسجيل التذكير",
+    };
+  }
+}

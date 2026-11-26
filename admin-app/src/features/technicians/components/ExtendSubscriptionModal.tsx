@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Modal, Button } from "@/components/ui";
 import { Calendar, AlertCircle, Clock } from "lucide-react";
-import type { TechnicianListItem } from "../queries";
+import type { TechnicianListItem } from "../types";
 
 export interface ExtendSubscriptionModalProps {
   isOpen: boolean;
@@ -12,6 +13,13 @@ export interface ExtendSubscriptionModalProps {
   onConfirmExtend: (tech: TechnicianListItem, days: number) => Promise<void>;
   isProcessing: boolean;
 }
+
+const DURATION_OPTIONS: ReadonlyArray<{ days: number; label: string }> = [
+  { days: 30, label: "شهر" },
+  { days: 90, label: "3 أشهر" },
+  { days: 180, label: "6 أشهر" },
+  { days: 365, label: "سنة" },
+];
 
 function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "بدون اشتراك سابق";
@@ -37,16 +45,11 @@ function calculateProjectedEndDate(
   return formatDate(newDate.toISOString());
 }
 
-export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = ({
-  isOpen,
-  onClose,
-  technician,
-  onConfirmExtend,
-  isProcessing,
-}) => {
+export const ExtendSubscriptionModal: React.FC<
+  ExtendSubscriptionModalProps
+> = ({ isOpen, onClose, technician, onConfirmExtend, isProcessing }) => {
   const [selectedDays, setSelectedDays] = React.useState<number>(30);
 
-  // إعادة ضبط الأيام الافتراضية عند فتح المودال
   const [prevResetKey, setPrevResetKey] = React.useState<string | null>(null);
   const resetKey = isOpen && technician ? technician.id : null;
   if (resetKey !== prevResetKey) {
@@ -80,6 +83,7 @@ export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = (
   );
 
   const handleConfirm = async () => {
+    if (technician.has_pending_receipt) return;
     await onConfirmExtend(technician, selectedDays);
   };
 
@@ -109,16 +113,49 @@ export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = (
             type="button"
             variant="action"
             onClick={handleConfirm}
+            disabled={isProcessing || technician.has_pending_receipt}
             isLoading={isProcessing}
             loadingText="جاري التمديد…"
             icon={<Clock className="size-4 shrink-0" aria-hidden="true" />}
           >
-            تأكيد التمديد (+<span dir="ltr" className="tabular-nums font-mono">{selectedDays}</span> يوم)
+            تأكيد التمديد (+
+            <span dir="ltr" className="tabular-nums font-mono">
+              {selectedDays}
+            </span>{" "}
+            يوم)
           </Button>
         </div>
       }
     >
       <div className="space-y-4 py-1 text-sm text-foreground">
+        {technician.has_pending_receipt && (
+          <div
+            role="alert"
+            className="bg-danger/10 border border-danger/30 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-foreground"
+          >
+            <AlertCircle
+              className="size-4 text-danger shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div className="space-y-1">
+              <p className="font-bold text-danger">
+                يوجد طلب إيصال سداد قيد المراجعة لهذا الصنايعي!
+              </p>
+              <p className="leading-relaxed text-muted-foreground">
+                التمديد اليدوي معطّل لمنع التكرار. يرجى مراجعة واعتماد الإيصال
+                من{" "}
+                <Link
+                  href="/subscriptions?tab=pending"
+                  className="font-bold text-accent underline"
+                >
+                  قسم الاشتراكات والإيصالات
+                </Link>
+                .
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* ملخص بيانات الصنايعي */}
         <div className="bg-card border border-border rounded-xl p-4 space-y-2">
           <div className="flex justify-between items-center text-xs text-muted-foreground pb-2 border-b border-border">
@@ -155,47 +192,46 @@ export const ExtendSubscriptionModal: React.FC<ExtendSubscriptionModalProps> = (
           <label className="block text-xs font-bold text-foreground">
             اختر مدة التمديد:
           </label>
-          <div className="grid grid-cols-3 gap-2">
-            {[30, 60, 90].map((days) => {
-              const isSelected = selectedDays === days;
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {DURATION_OPTIONS.map((opt) => {
+              const isSelected = selectedDays === opt.days;
               return (
                 <button
-                  key={days}
+                  key={opt.days}
                   type="button"
-                  onClick={() => setSelectedDays(days)}
-                  disabled={isProcessing}
-                  className={`min-h-11 py-2 px-3 text-center rounded-xl text-xs font-bold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+                  onClick={() => setSelectedDays(opt.days)}
+                  disabled={isProcessing || technician.has_pending_receipt}
+                  className={`min-h-11 py-2 px-2.5 text-center rounded-xl text-xs font-bold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
                     isSelected
                       ? "bg-accent text-on-accent border-accent shadow-xs"
                       : "bg-card text-foreground border-border hover:bg-elevated"
                   }`}
                 >
-                  {days === 30 ? (
-                    <>
-                      شهر (<span dir="ltr" className="tabular-nums font-mono">30</span> يوم)
-                    </>
-                  ) : days === 60 ? (
-                    <>
-                      شهران (<span dir="ltr" className="tabular-nums font-mono">60</span> يوم)
-                    </>
-                  ) : (
-                    <>
-                      3 أشهر (<span dir="ltr" className="tabular-nums font-mono">90</span> يوم)
-                    </>
-                  )}
+                  {opt.label} (
+                  <span dir="ltr" className="tabular-nums font-mono">
+                    {opt.days}
+                  </span>{" "}
+                  يوم)
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* تنبيه منع التمديد المزدوج */}
-        <div className="bg-elevated border border-border-strong rounded-xl p-3 flex items-start gap-2.5 text-xs text-muted-foreground">
-          <AlertCircle className="size-4 text-warning shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="leading-relaxed">
-            <strong className="text-foreground">تنبيه هام:</strong> إذا كان لدى الصنايعي طلب إيصال دفع قيد المراجعة في قسم الاشتراكات، سيتم منع التمديد اليدوي وإلزامك باعتماد الإيصال من هناك لتوثيق المعاملة المالية.
-          </p>
-        </div>
+        {!technician.has_pending_receipt && (
+          <div className="bg-elevated border border-border-strong rounded-xl p-3 flex items-start gap-2.5 text-xs text-muted-foreground">
+            <AlertCircle
+              className="size-4 text-warning shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <p className="leading-relaxed">
+              <strong className="text-foreground">تنبيه هام:</strong> إذا كان لدى
+              الصنايعي طلب إيصال دفع قيد المراجعة في قسم الاشتراكات، سيتم منع
+              التمديد اليدوي وإلزامك باعتماد الإيصال من هناك لتوثيق المعاملة
+              المالية.
+            </p>
+          </div>
+        )}
       </div>
     </Modal>
   );

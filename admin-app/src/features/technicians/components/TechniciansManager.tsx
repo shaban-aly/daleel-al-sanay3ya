@@ -9,10 +9,18 @@ import { TechniciansTable } from "./TechniciansTable";
 import { VerificationModal } from "./VerificationModal";
 import { ExtendSubscriptionModal } from "./ExtendSubscriptionModal";
 import { AddTechnicianModal } from "./AddTechnicianModal";
+import { TechnicianEngagementModal } from "./TechnicianEngagementModal";
+import { ConfirmDeleteUnclaimedModal } from "./ConfirmDeleteUnclaimedModal";
+import { ExpiringWarningBanner } from "./ExpiringWarningBanner";
 import { TechnicianStatsTabs, type TabType } from "./TechnicianStatsTabs";
 import { TechnicianFeedbackBanner } from "./TechnicianFeedbackBanner";
 import { useTechnicianActions } from "./useTechnicianActions";
-import type { TechnicianListItem } from "../queries";
+import type { TechnicianListItem } from "../types";
+import {
+  computeDuplicatePhoneIds,
+  isSameCairoDay,
+  isTechnicianExpiringSoon,
+} from "../utils";
 import type { Category, Area } from "@/features/taxonomy";
 
 export interface TechniciansManagerProps {
@@ -22,6 +30,13 @@ export interface TechniciansManagerProps {
 }
 
 const PAGE_SIZE = 15;
+const VALID_TABS: readonly string[] = [
+  "all",
+  "pending",
+  "approved",
+  "rejected",
+  "expiring",
+];
 
 export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   initialTechnicians,
@@ -41,9 +56,7 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
 
   const rawTab = getParam("tab");
   const activeTab: TabType = (
-    ["all", "pending", "approved", "rejected"].includes(rawTab)
-      ? rawTab
-      : "all"
+    VALID_TABS.includes(rawTab) ? rawTab : "all"
   ) as TabType;
 
   const urlQ = getParam("q");
@@ -58,6 +71,9 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
     handleReject,
     handleExtendSubscription,
     handleToggleActive,
+    handleToggleVerified,
+    handleMarkExpiryReminded,
+    handleDeleteUnclaimed,
   } = useTechnicianActions(initialTechnicians);
 
   // مزامنة حالة البحث مع الرابط (URL State)
@@ -77,38 +93,57 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   }, [searchQuery, urlQ, setParams]);
 
   // استنتاج الصنايعي المحدد للمودالات عبر المعرف في الرابط
-  const verificationModalTech = React.useMemo<TechnicianListItem | null>(() => {
-    if (activeModal === "verify" && activeId) {
-      return technicians.find((t) => t.id === activeId) || null;
-    }
-    return null;
-  }, [activeModal, activeId, technicians]);
+  const activeTech = React.useMemo<TechnicianListItem | null>(() => {
+    if (!activeId) return null;
+    return technicians.find((t) => t.id === activeId) || null;
+  }, [activeId, technicians]);
 
-  const extendModalTech = React.useMemo<TechnicianListItem | null>(() => {
-    if (activeModal === "extend" && activeId) {
-      return technicians.find((t) => t.id === activeId) || null;
-    }
-    return null;
-  }, [activeModal, activeId, technicians]);
-
+  const verificationModalTech = activeModal === "verify" ? activeTech : null;
+  const extendModalTech = activeModal === "extend" ? activeTech : null;
+  const engagementModalTech = activeModal === "engagement" ? activeTech : null;
+  const deleteModalTech =
+    activeModal === "delete" && activeTech?.user_id === null ? activeTech : null;
   const isAddModalOpen = activeModal === "add";
 
-  // إحصائيات التبويبات
-  const counts = React.useMemo(() => {
-    return {
+  // إحصائيات التبويبات والأرقام المكررة والتذكيرات
+  const counts = React.useMemo(
+    () => ({
       all: technicians.length,
-      pending: technicians.filter((t) => t.verification_status === "pending").length,
-      approved: technicians.filter((t) => t.verification_status === "approved").length,
-      rejected: technicians.filter((t) => t.verification_status === "rejected").length,
-    };
-  }, [technicians]);
+      pending: technicians.filter((t) => t.verification_status === "pending")
+        .length,
+      approved: technicians.filter((t) => t.verification_status === "approved")
+        .length,
+      rejected: technicians.filter((t) => t.verification_status === "rejected")
+        .length,
+      expiring: technicians.filter(isTechnicianExpiringSoon).length,
+    }),
+    [technicians]
+  );
+
+  const duplicatePhoneIds = React.useMemo(
+    () => computeDuplicatePhoneIds(technicians),
+    [technicians]
+  );
+
+  const remindedTodayCount = React.useMemo(
+    () =>
+      technicians.filter((t) => isSameCairoDay(t.last_expiry_reminder_at))
+        .length,
+    [technicians]
+  );
 
   // تصفية البيانات بحسب التبويب والبحث
   const filteredTechnicians = React.useMemo(() => {
     return technicians.filter((tech) => {
-      if (activeTab !== "all" && tech.verification_status !== activeTab) {
+      if (activeTab === "expiring") {
+        if (!isTechnicianExpiringSoon(tech)) return false;
+      } else if (
+        activeTab !== "all" &&
+        tech.verification_status !== activeTab
+      ) {
         return false;
       }
+
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase().trim();
       return (
@@ -147,7 +182,6 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* رسالة التنبيه الإدارية */}
       <TechnicianFeedbackBanner
         feedback={feedback}
         onClose={() => setFeedback(null)}
@@ -184,16 +218,28 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
         </div>
       </div>
 
+      {/* تنبيه الحد اليومي لرسائل واتساب في تبويب قارب على الانتهاء */}
+      {activeTab === "expiring" && (
+        <ExpiringWarningBanner
+          expiringCount={counts.expiring}
+          remindedTodayCount={remindedTodayCount}
+        />
+      )}
+
       {/* جدول / كروت الصنايعية */}
       <TechniciansTable
         technicians={paginatedTechnicians}
+        duplicatePhoneIds={duplicatePhoneIds}
         onOpenVerification={(tech) => openModal("verify", tech.id)}
+        onOpenEngagement={(tech) => openModal("engagement", tech.id)}
         onOpenExtend={(tech) => openModal("extend", tech.id)}
         onToggleActive={handleToggleActive}
+        onToggleVerified={handleToggleVerified}
+        onMarkExpiryReminded={handleMarkExpiryReminded}
+        onOpenDeleteUnclaimed={(tech) => openModal("delete", tech.id)}
         isProcessing={isProcessing}
       />
 
-      {/* باجنيشن الانتقال بين الصفحات */}
       <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
@@ -203,17 +249,16 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
         showFirstLast={true}
       />
 
-      {/* نافذة فحص البطاقة والتوثيق */}
       <VerificationModal
         isOpen={activeModal === "verify" && Boolean(verificationModalTech)}
         onClose={closeModal}
         technician={verificationModalTech}
         onApprove={(tech) => handleApprove(tech, closeModal)}
         onReject={(tech, reason) => handleReject(tech, reason, closeModal)}
+        onToggleVerified={handleToggleVerified}
         isProcessing={isProcessing}
       />
 
-      {/* نافذة تمديد الاشتراك */}
       <ExtendSubscriptionModal
         isOpen={activeModal === "extend" && Boolean(extendModalTech)}
         onClose={closeModal}
@@ -224,7 +269,20 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
         isProcessing={isProcessing}
       />
 
-      {/* نافذة إضافة صنايعي جديد إدارياً */}
+      <TechnicianEngagementModal
+        isOpen={activeModal === "engagement" && Boolean(engagementModalTech)}
+        onClose={closeModal}
+        technician={engagementModalTech}
+      />
+
+      <ConfirmDeleteUnclaimedModal
+        isOpen={activeModal === "delete" && Boolean(deleteModalTech)}
+        onClose={closeModal}
+        technician={deleteModalTech}
+        onConfirmDelete={(tech) => handleDeleteUnclaimed(tech, closeModal)}
+        isProcessing={isProcessing}
+      />
+
       <AddTechnicianModal
         isOpen={isAddModalOpen}
         onClose={closeModal}

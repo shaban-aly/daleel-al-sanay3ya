@@ -11,6 +11,13 @@ export interface SubscriptionDaysPickerProps {
   disabled?: boolean;
 }
 
+const PRESET_DAYS: ReadonlyArray<{ days: number; label: string }> = [
+  { days: 30, label: "شهر" },
+  { days: 90, label: "3 أشهر" },
+  { days: 180, label: "6 أشهر" },
+  { days: 365, label: "سنة" },
+];
+
 export const SubscriptionDaysPicker: React.FC<SubscriptionDaysPickerProps> = ({
   subscriptionDays,
   customDays,
@@ -26,23 +33,24 @@ export const SubscriptionDaysPicker: React.FC<SubscriptionDaysPickerProps> = ({
       >
         مدة تفعيل الاشتراك الأولية
       </label>
-      <div className="grid grid-cols-3 gap-2">
-        {[30, 60, 90].map((d) => (
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {PRESET_DAYS.map((preset) => (
           <button
-            key={d}
+            key={preset.days}
             type="button"
-            onClick={() => onSelectDays(d)}
+            onClick={() => onSelectDays(preset.days)}
             disabled={disabled}
-            className={`min-h-11 py-2 px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-              subscriptionDays === d && !customDays
+            className={`min-h-11 py-2 px-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+              subscriptionDays === preset.days && !customDays
                 ? "bg-accent text-on-accent border-accent"
                 : "bg-elevated text-muted-foreground hover:text-foreground border-border"
             }`}
           >
-            <span dir="ltr" className="tabular-nums">
-              {d}
-            </span>{" "}
-            يوماً
+            {preset.label} (
+            <span dir="ltr" className="tabular-nums font-mono">
+              {preset.days}
+            </span>
+            )
           </button>
         ))}
       </div>

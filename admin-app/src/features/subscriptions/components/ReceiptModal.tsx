@@ -2,16 +2,10 @@
 
 import * as React from "react";
 import { Modal, Button, Badge, Textarea } from "@/components/ui";
-import {
-  Receipt,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  ExternalLink,
-  Loader2,
-} from "lucide-react";
+import { Receipt, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
 import type { SubscriptionRequestItem } from "../types";
-import { getSignedReceiptUrlAction } from "../actions";
+import { ReceiptPlanSummary } from "./ReceiptPlanSummary";
+import { ReceiptImagePreview } from "./ReceiptImagePreview";
 
 export interface ReceiptModalProps {
   isOpen: boolean;
@@ -19,7 +13,7 @@ export interface ReceiptModalProps {
   request: SubscriptionRequestItem | null;
   onApprove: (
     req: SubscriptionRequestItem,
-    days: number,
+    days: number | null,
     adminNote?: string
   ) => Promise<void>;
   onReject: (req: SubscriptionRequestItem, adminNote: string) => Promise<void>;
@@ -38,75 +32,41 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   modalError,
   onClearError,
 }) => {
-  const [fetchResult, setFetchResult] = React.useState<{
-    key: string;
-    url: string | null;
-    error: string | null;
-  } | null>(null);
-
   const [adminNote, setAdminNote] = React.useState("");
-  const [rejectError, setRejectError] = React.useState<string | null>(null);
-  const [pendingAction, setPendingAction] = React.useState<"approve" | "reject" | null>(null);
+  const [overrideDays, setOverrideDays] = React.useState<number | null>(null);
+  const [noteError, setNoteError] = React.useState<string | null>(null);
+  const [pendingAction, setPendingAction] = React.useState<
+    "approve" | "reject" | null
+  >(null);
 
-  const receiptKey =
-    isOpen && request?.receipt_path
-      ? `${request.id}:${request.receipt_path}`
-      : null;
   const resetKey = isOpen && request ? request.id : null;
   const [prevResetKey, setPrevResetKey] = React.useState<string | null>(null);
   if (resetKey !== prevResetKey) {
     setPrevResetKey(resetKey);
     setAdminNote("");
-    setRejectError(null);
+    setOverrideDays(null);
+    setNoteError(null);
     setPendingAction(null);
   }
-
-  const isCurrentImage = Boolean(receiptKey && fetchResult?.key === receiptKey);
-  const imageUrl = isCurrentImage ? (fetchResult?.url ?? null) : null;
-  const imageError = isCurrentImage ? (fetchResult?.error ?? null) : null;
-  const isLoadingImage = Boolean(receiptKey && !isCurrentImage);
-
-  // جلب رابط صورة الإيصال المؤقت والموقع عند فتح النافذة
-  React.useEffect(() => {
-    if (!receiptKey || !request?.receipt_path) return;
-
-    let isMounted = true;
-    getSignedReceiptUrlAction(request.receipt_path)
-      .then((res) => {
-        if (!isMounted) return;
-        if (res.success && res.data) {
-          setFetchResult({ key: receiptKey, url: res.data, error: null });
-        } else {
-          setFetchResult({
-            key: receiptKey,
-            url: null,
-            error: (!res.success ? res.error : null) || "تعذر تحميل صورة الإيصال",
-          });
-        }
-      })
-      .catch(() => {
-        if (!isMounted) return;
-        setFetchResult({
-          key: receiptKey,
-          url: null,
-          error: "حدث خطأ أثناء تحميل صورة الإيصال",
-        });
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [receiptKey, request?.receipt_path]);
 
   if (!request) return null;
 
   const isPending = request.status === "pending";
+  const effectiveDays = overrideDays ?? request.requested_days ?? 30;
+  const isOverriding =
+    overrideDays !== null && overrideDays !== request.requested_days;
 
   const handleApprove = async () => {
-    setRejectError(null);
+    if (isOverriding && !adminNote.trim()) {
+      setNoteError(
+        "يجب كتابة ملاحظة الإدارة عند تعديل مدة الاشتراك عن الباقة المطلوبة"
+      );
+      return;
+    }
+    setNoteError(null);
     setPendingAction("approve");
     try {
-      await onApprove(request, 30, adminNote.trim() || undefined);
+      await onApprove(request, overrideDays, adminNote.trim() || undefined);
     } finally {
       setPendingAction(null);
     }
@@ -114,10 +74,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
   const handleReject = async () => {
     if (!adminNote.trim()) {
-      setRejectError("يجب كتابة سبب الرفض لتوضيحه للصنايعي");
+      setNoteError("يجب كتابة سبب الرفض لتوضيحه للصنايعي");
       return;
     }
-    setRejectError(null);
+    setNoteError(null);
     setPendingAction("reject");
     try {
       await onReject(request, adminNote.trim());
@@ -175,7 +135,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 icon={<CheckCircle2 className="size-4" aria-hidden="true" />}
                 className="w-full sm:w-auto"
               >
-                قبول وتمديد 30 يوم
+                قبول وتمديد{" "}
+                <span dir="ltr" className="tabular-nums">
+                  {effectiveDays}
+                </span>{" "}
+                يوم
               </Button>
             </div>
           )}
@@ -216,78 +180,82 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           </div>
 
           <div className="flex items-center gap-4 text-muted-foreground flex-wrap pt-1 border-t border-border">
-            <span>الهاتف: <span dir="ltr" className="font-semibold text-foreground tabular-nums">{request.technician_phone}</span></span>
+            <span>
+              الهاتف:{" "}
+              <span dir="ltr" className="font-semibold text-foreground tabular-nums">
+                {request.technician_phone}
+              </span>
+            </span>
             {request.subscription_ends_at && (
-              <span>نهاية الاشتراك الحالي: <span dir="ltr" className="font-semibold text-foreground tabular-nums">{request.subscription_ends_at.slice(0, 10)}</span></span>
+              <span>
+                نهاية الاشتراك الحالي:{" "}
+                <span dir="ltr" className="font-semibold text-foreground tabular-nums">
+                  {request.subscription_ends_at.slice(0, 10)}
+                </span>
+              </span>
             )}
           </div>
 
           {request.note && (
             <div className="bg-card border border-border p-2 rounded-lg text-foreground mt-1">
-              <span className="font-bold text-muted-foreground">ملاحظة الصنايعي المرفقة: </span>
+              <span className="font-bold text-muted-foreground">
+                ملاحظة الصنايعي المرفقة:{" "}
+              </span>
               {request.note}
             </div>
           )}
         </div>
 
+        {/* ملخص الباقة المطلوبة وخيارات تعديل المدة */}
+        <ReceiptPlanSummary
+          planCode={request.plan_code}
+          requestedDays={request.requested_days}
+          expectedAmountEgp={request.expected_amount_egp}
+          isPending={isPending}
+          selectedDays={overrideDays}
+          onSelectDays={(days) => {
+            setOverrideDays(days);
+            if (noteError) setNoteError(null);
+            if (modalError) onClearError?.();
+          }}
+          disabled={isProcessing}
+        />
+
         {/* عرض صورة الإيصال */}
-        <div className="relative border-2 border-dashed border-border-strong rounded-xl bg-elevated/40 min-h-56 flex flex-col items-center justify-center p-3 overflow-hidden">
-          {isLoadingImage && (
-            <div className="flex flex-col items-center gap-2 text-muted-foreground py-8">
-              <Loader2 className="size-8 animate-spin text-accent" aria-hidden="true" />
-              <p className="text-xs">جاري تحميل صورة الإيصال بأمان...</p>
-            </div>
-          )}
+        {isOpen && request.receipt_path && (
+          <ReceiptImagePreview
+            requestId={request.id}
+            receiptPath={request.receipt_path}
+          />
+        )}
 
-          {imageError && !isLoadingImage && (
-            <div className="flex flex-col items-center gap-2 text-danger py-6 text-center">
-              <AlertCircle className="size-8" aria-hidden="true" />
-              <p className="text-xs font-bold">{imageError}</p>
-            </div>
-          )}
-
-          {imageUrl && !isLoadingImage && (
-            <div className="space-y-2 w-full flex flex-col items-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={imageUrl}
-                alt="إيصال السداد"
-                className="max-h-72 w-auto max-w-full rounded-lg object-contain border border-border shadow-xs"
-              />
-              <a
-                href={imageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline pt-1"
-              >
-                <span>فتح الصورة بالحجم الكامل في نافذة جديدة</span>
-                <ExternalLink className="size-3.5" aria-hidden="true" />
-              </a>
-            </div>
-          )}
-        </div>
-
-        {/* حقل ملاحظة الأدمن إذا كان الطلب قيد المراجعة */}
+        {/* حقل ملاحظة الأدمن */}
         {isPending ? (
           <div className="pt-1 min-w-0">
             <Textarea
               id="admin-receipt-note"
-              label="ملاحظة الإدارة (إلزامية في حالة الرفض، واختيارية للقبول):"
+              label={
+                isOverriding
+                  ? "ملاحظة الإدارة (إلزامية لتعديل المدة عن الباقة):"
+                  : "ملاحظة الإدارة (إلزامية عند الرفض أو تعديل المدة):"
+              }
               value={adminNote}
               onChange={(e) => {
                 setAdminNote(e.target.value);
-                if (rejectError) setRejectError(null);
+                if (noteError) setNoteError(null);
                 if (modalError) onClearError?.();
               }}
               rows={2}
-              placeholder="مثال: تم التأكد من التحويل بنجاح، أو: صورة الإيصال غير واضحة..."
-              error={rejectError || undefined}
+              placeholder="مثال: تم التأكد من التحويل، أو: تعديل المدة لمطابقة المبلغ المحول..."
+              error={noteError || undefined}
             />
           </div>
         ) : (
           request.admin_note && (
             <div className="bg-elevated border border-border p-3 rounded-xl text-xs space-y-1">
-              <span className="font-bold text-foreground">ملاحظة المراجعة السابقة: </span>
+              <span className="font-bold text-foreground">
+                ملاحظة المراجعة السابقة:{" "}
+              </span>
               <p className="text-muted-foreground">{request.admin_note}</p>
             </div>
           )

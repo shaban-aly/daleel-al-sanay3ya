@@ -1,11 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { Users, Clock, CheckCircle2, XCircle } from "lucide-react";
-import type { VerificationStatus } from "../queries";
+import {
+  Users,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+} from "lucide-react";
+import type { VerificationStatus } from "../types";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui";
 
-export type TabType = "all" | VerificationStatus;
+export type TabType = "all" | VerificationStatus | "expiring";
 
 export interface TechnicianStatsTabsProps {
   activeTab: TabType;
@@ -15,6 +21,7 @@ export interface TechnicianStatsTabsProps {
     pending: number;
     approved: number;
     rejected: number;
+    expiring: number;
   };
 }
 
@@ -23,7 +30,12 @@ export const TechnicianStatsTabs: React.FC<TechnicianStatsTabsProps> = ({
   onTabChange,
   counts,
 }) => {
-  const tabs: { id: TabType; label: string; count: number; icon: React.ReactNode }[] = [
+  const tabs: {
+    id: TabType;
+    label: string;
+    count: number;
+    icon: React.ReactNode;
+  }[] = [
     {
       id: "all",
       label: "الكل",
@@ -38,9 +50,22 @@ export const TechnicianStatsTabs: React.FC<TechnicianStatsTabsProps> = ({
     },
     {
       id: "approved",
-      label: "الموثقون",
+      label: "المعتمدون",
       count: counts.approved,
-      icon: <CheckCircle2 className="size-4 shrink-0 text-action" aria-hidden="true" />,
+      icon: (
+        <CheckCircle2 className="size-4 shrink-0 text-action" aria-hidden="true" />
+      ),
+    },
+    {
+      id: "expiring",
+      label: "قارب على الانتهاء",
+      count: counts.expiring,
+      icon: (
+        <AlertTriangle
+          className="size-4 shrink-0 text-warning"
+          aria-hidden="true"
+        />
+      ),
     },
     {
       id: "rejected",

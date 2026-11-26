@@ -1,13 +1,18 @@
 "use client";
 
 import * as React from "react";
-import type { TechnicianListItem } from "../queries";
+import type { TechnicianListItem } from "../types";
 import {
   approveTechnicianAction,
+  markExpiryRemindedAction,
   rejectTechnicianAction,
   toggleTechnicianActiveAction,
+  toggleTechnicianVerifiedAction,
 } from "../actions";
-import { manualExtendSubscriptionAction } from "../management-actions";
+import {
+  deleteUnclaimedTechnicianAction,
+  manualExtendSubscriptionAction,
+} from "../management-actions";
 
 export interface FeedbackState {
   type: "success" | "error";
@@ -83,8 +88,8 @@ export function useTechnicianActions(
         setFeedback({
           type: "success",
           message: grantedTrial
-            ? `تم اعتماد وتوثيق الصنايعي (${tech.full_name}) بنجاح ومنحه 30 يوماً فترة تجريبية مجانية.`
-            : `تم اعتماد وتوثيق الصنايعي (${tech.full_name}) بنجاح.`,
+            ? `تم اعتماد الصنايعي (${tech.full_name}) بنجاح ومنحه 30 يوماً فترة تجريبية مجانية.`
+            : `تم اعتماد الصنايعي (${tech.full_name}) بنجاح.`,
         });
         onSuccessCallback?.();
       } else {
@@ -127,19 +132,19 @@ export function useTechnicianActions(
         );
         setFeedback({
           type: "success",
-          message: `تم رفض توثيق الصنايعي (${tech.full_name}) وتوضيح السبب.`,
+          message: `تم رفض اعتماد الصنايعي (${tech.full_name}) وتوضيح السبب.`,
         });
         onSuccessCallback?.();
       } else {
         setFeedback({
           type: "error",
-          message: res.error || "فشل رفض طلب التوثيق",
+          message: res.error || "فشل رفض طلب الاعتماد",
         });
       }
     } catch {
       setFeedback({
         type: "error",
-        message: "حدث خطأ غير متوقع أثناء رفض طلب التوثيق",
+        message: "حدث خطأ غير متوقع أثناء رفض طلب الاعتماد",
       });
     } finally {
       setIsProcessing(false);
@@ -226,6 +231,98 @@ export function useTechnicianActions(
     }
   };
 
+  const handleToggleVerified = async (tech: TechnicianListItem) => {
+    setIsProcessing(true);
+    setFeedback(null);
+    const nextVerified = !tech.is_verified;
+    try {
+      const res = await toggleTechnicianVerifiedAction(tech.id, nextVerified);
+      if (res.success && res.data) {
+        const confirmed = res.data.is_verified;
+        setTechnicians((prev) =>
+          prev.map((item) =>
+            item.id === tech.id ? { ...item, is_verified: confirmed } : item
+          )
+        );
+        setFeedback({
+          type: "success",
+          message: confirmed
+            ? `تم منح شارة «موثق» للصنايعي (${tech.full_name}) بنجاح.`
+            : `تمت إزالة شارة «موثق» عن الصنايعي (${tech.full_name}).`,
+        });
+      } else {
+        setFeedback({
+          type: "error",
+          message: (!res.success ? res.error : null) || "فشل تحديث شارة التوثيق",
+        });
+      }
+    } catch {
+      setFeedback({
+        type: "error",
+        message: "حدث خطأ غير متوقع أثناء تحديث شارة التوثيق",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleMarkExpiryReminded = async (tech: TechnicianListItem) => {
+    try {
+      const res = await markExpiryRemindedAction(tech.id);
+      if (res.success && res.data) {
+        const stampedAt = res.data.last_expiry_reminder_at;
+        setTechnicians((prev) =>
+          prev.map((item) =>
+            item.id === tech.id
+              ? { ...item, last_expiry_reminder_at: stampedAt }
+              : item
+          )
+        );
+      } else if (!res.success) {
+        setFeedback({
+          type: "error",
+          message: res.error || "تعذر تسجيل حالة التذكير",
+        });
+      }
+    } catch {
+      setFeedback({
+        type: "error",
+        message: "حدث خطأ غير متوقع أثناء تسجيل تذكير انتهاء الاشتراك",
+      });
+    }
+  };
+
+  const handleDeleteUnclaimed = async (
+    tech: TechnicianListItem,
+    onSuccessCallback?: () => void
+  ) => {
+    setIsProcessing(true);
+    setFeedback(null);
+    try {
+      const res = await deleteUnclaimedTechnicianAction(tech.id);
+      if (res.success) {
+        setTechnicians((prev) => prev.filter((item) => item.id !== tech.id));
+        setFeedback({
+          type: "success",
+          message: `تم حذف السجل الإداري للصنايعي (${tech.full_name}) نهائياً.`,
+        });
+        onSuccessCallback?.();
+      } else {
+        setFeedback({
+          type: "error",
+          message: res.error || "فشل حذف حساب الصنايعي",
+        });
+      }
+    } catch {
+      setFeedback({
+        type: "error",
+        message: "حدث خطأ غير متوقع أثناء حذف حساب الصنايعي",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   return {
     technicians,
     isProcessing,
@@ -235,5 +332,8 @@ export function useTechnicianActions(
     handleReject,
     handleExtendSubscription,
     handleToggleActive,
+    handleToggleVerified,
+    handleMarkExpiryReminded,
+    handleDeleteUnclaimed,
   };
 }

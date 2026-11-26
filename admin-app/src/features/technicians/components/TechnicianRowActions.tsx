@@ -1,0 +1,190 @@
+"use client";
+
+import * as React from "react";
+import {
+  ShieldCheck,
+  BadgeCheck,
+  BarChart3,
+  CalendarPlus,
+  Power,
+  BellRing,
+  Trash2,
+} from "lucide-react";
+import type { TechnicianListItem } from "../types";
+import {
+  formatExpiryReminderWhatsAppUrl,
+  isSameCairoDay,
+  isTechnicianExpiringSoon,
+} from "../utils";
+
+export interface TechnicianRowActionsProps {
+  tech: TechnicianListItem;
+  layout?: "table" | "card";
+  onOpenVerification: (tech: TechnicianListItem) => void;
+  onOpenEngagement: (tech: TechnicianListItem) => void;
+  onOpenExtend: (tech: TechnicianListItem) => void;
+  onToggleActive: (tech: TechnicianListItem) => void;
+  onToggleVerified: (tech: TechnicianListItem) => void;
+  onMarkExpiryReminded: (tech: TechnicianListItem) => void;
+  onOpenDeleteUnclaimed: (tech: TechnicianListItem) => void;
+  isProcessing: boolean;
+}
+
+export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
+  tech,
+  layout = "table",
+  onOpenVerification,
+  onOpenEngagement,
+  onOpenExtend,
+  onToggleActive,
+  onToggleVerified,
+  onMarkExpiryReminded,
+  onOpenDeleteUnclaimed,
+  isProcessing,
+}) => {
+  const showExpiryReminder = isTechnicianExpiringSoon(tech);
+  const remindedToday = isSameCairoDay(tech.last_expiry_reminder_at);
+  const reminderUrl = showExpiryReminder
+    ? formatExpiryReminderWhatsAppUrl(tech)
+    : "";
+  const isUnclaimed = tech.user_id === null;
+
+  const btnBase =
+    layout === "table"
+      ? "min-h-10 min-w-10 inline-flex items-center justify-center p-2 rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      : "min-h-11 py-2 px-2.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
+  const showLabels = layout === "card";
+
+  return (
+    <div
+      className={
+        layout === "table"
+          ? "flex items-center justify-end gap-1 flex-wrap"
+          : "grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-border"
+      }
+    >
+      {/* 1) تبديل شارة التوثيق اليدوي (موثق) */}
+      <button
+        type="button"
+        onClick={() => onToggleVerified(tech)}
+        disabled={isProcessing}
+        aria-label={
+          tech.is_verified
+            ? `إزالة شارة موثق عن ${tech.full_name}`
+            : `منح شارة موثق لـ ${tech.full_name}`
+        }
+        title={tech.is_verified ? "موثق — اضغط لإلغاء التوثيق" : "منح شارة موثق"}
+        className={`${btnBase} ${
+          tech.is_verified
+            ? "bg-accent text-on-accent border-accent hover:opacity-90"
+            : "bg-elevated hover:bg-popover border-border text-muted-foreground hover:text-accent"
+        }`}
+      >
+        <BadgeCheck className="size-4 shrink-0" aria-hidden="true" />
+        {showLabels && <span>{tech.is_verified ? "موثق ✓" : "توثيق"}</span>}
+      </button>
+
+      {/* 2) فحص البطاقة والاعتماد */}
+      <button
+        type="button"
+        onClick={() => onOpenVerification(tech)}
+        disabled={isProcessing}
+        aria-label={`فحص ومعاينة بطاقة الصنايعي ${tech.full_name}`}
+        title="فحص ومعاينة البطاقة"
+        className={`${btnBase} bg-elevated hover:bg-popover border-border text-accent hover:border-accent`}
+      >
+        <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+        {showLabels && <span>البطاقة</span>}
+      </button>
+
+      {/* 3) إحصائيات التفاعل */}
+      <button
+        type="button"
+        onClick={() => onOpenEngagement(tech)}
+        disabled={isProcessing}
+        aria-label={`إحصائيات تفاعل الصنايعي ${tech.full_name}`}
+        title="إحصائيات المشاهدات والتواصل"
+        className={`${btnBase} bg-elevated hover:bg-popover border-border text-chart-1 hover:border-chart-1`}
+      >
+        <BarChart3 className="size-4 shrink-0" aria-hidden="true" />
+        {showLabels && <span>الإحصائيات</span>}
+      </button>
+
+      {/* 4) تمديد الاشتراك */}
+      <button
+        type="button"
+        onClick={() => onOpenExtend(tech)}
+        disabled={isProcessing}
+        aria-label={`تمديد اشتراك الصنايعي ${tech.full_name}`}
+        title="تمديد الاشتراك"
+        className={`${btnBase} bg-elevated hover:bg-popover border-border text-action hover:border-action`}
+      >
+        <CalendarPlus className="size-4 shrink-0" aria-hidden="true" />
+        {showLabels && <span>تمديد</span>}
+      </button>
+
+      {/* 5) تذكير انتهاء الاشتراك عبر واتساب */}
+      {showExpiryReminder && reminderUrl && (
+        <a
+          href={reminderUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => onMarkExpiryReminded(tech)}
+          aria-label={`إرسال تذكير تجديد واتساب لـ ${tech.full_name}`}
+          title={
+            remindedToday
+              ? "تم إرسال تذكير اليوم — اضغط لإعادة الإرسال"
+              : "تذكير بانتهاء الاشتراك عبر واتساب"
+          }
+          className={`${btnBase} ${
+            remindedToday
+              ? "bg-action/15 border-action/40 text-action"
+              : "bg-warning/15 border-warning/40 text-warning hover:bg-warning/25"
+          }`}
+        >
+          <BellRing className="size-4 shrink-0" aria-hidden="true" />
+          {showLabels && (
+            <span>{remindedToday ? "تم التذكير" : "تذكير واتساب"}</span>
+          )}
+        </a>
+      )}
+
+      {/* 6) تبديل التفعيل */}
+      <button
+        type="button"
+        onClick={() => onToggleActive(tech)}
+        disabled={isProcessing}
+        aria-label={
+          tech.is_active
+            ? `تعطيل حساب الصنايعي ${tech.full_name}`
+            : `تنشيط حساب الصنايعي ${tech.full_name}`
+        }
+        title={tech.is_active ? "تعطيل الحساب" : "تنشيط الحساب"}
+        className={`${btnBase} ${
+          tech.is_active
+            ? "bg-elevated hover:bg-popover border-border text-muted-foreground hover:text-danger"
+            : "bg-action/10 border-action/30 text-action hover:bg-action/20"
+        }`}
+      >
+        <Power className="size-4 shrink-0" aria-hidden="true" />
+        {showLabels && <span>{tech.is_active ? "تعطيل" : "تنشيط"}</span>}
+      </button>
+
+      {/* 7) حذف نهائي للسجلات المضافة إدارياً فقط (user_id === null) */}
+      {isUnclaimed && (
+        <button
+          type="button"
+          onClick={() => onOpenDeleteUnclaimed(tech)}
+          disabled={isProcessing}
+          aria-label={`حذف السجل الإداري للصنايعي ${tech.full_name}`}
+          title="حذف نهائي (سجل مُضاف إدارياً)"
+          className={`${btnBase} bg-elevated hover:bg-danger/15 border-border text-danger hover:border-danger/40`}
+        >
+          <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+          {showLabels && <span>حذف نهائي</span>}
+        </button>
+      )}
+    </div>
+  );
+};

@@ -13,6 +13,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import type { OverviewMetrics } from "../types";
+import { OverviewEngagementCard } from "./OverviewEngagementCard";
 
 export interface OverviewCardsProps {
   metrics: OverviewMetrics;
@@ -21,10 +22,10 @@ export interface OverviewCardsProps {
 export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
   const cards = [
     {
-      title: "طلبات التوثيق المعلقة",
+      title: "طلبات الاعتماد المعلقة",
       value: metrics.pendingVerifications,
       description: "صنايعية بانتظار مراجعة بيانات البطاقة",
-      href: "/technicians",
+      href: "/technicians?tab=pending",
       icon: ShieldAlert,
       tag: metrics.pendingVerifications > 0 ? "تتطلب إجراء" : "مستقر",
       tagClass:
@@ -37,7 +38,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
       title: "إيصالات الاشتراكات المعلقة",
       value: metrics.pendingReceipts,
       description: "إيصالات دفع مرفوعة بانتظار التحقق",
-      href: "/subscriptions",
+      href: "/subscriptions?tab=pending",
       icon: Receipt,
       tag: metrics.pendingReceipts > 0 ? "تتطلب إجراء" : "مستقر",
       tagClass:
@@ -49,7 +50,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
     {
       title: "الصنايعية النشطون",
       value: metrics.activeTechnicians,
-      description: "حسابات موثقة باشتراك سارٍ معروضة بالدليل",
+      description: "حسابات معتمدة باشتراك سارٍ معروضة بالدليل",
       href: "/technicians",
       icon: Users,
       tag: "نشط",
@@ -127,7 +128,14 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
         })}
       </div>
 
-      {/* 2) بطاقتا إحصائيات العملاء والتقييمات */}
+      {/* 2) بطاقة التفاعل لـ 30 يوماً وبطاقة الاشتراكات القريبة من الانتهاء */}
+      <OverviewEngagementCard
+        totalViews30d={metrics.totalViews30d}
+        totalContactClicks30d={metrics.totalContactClicks30d}
+        expiringSoonCount={metrics.expiringSoonCount}
+      />
+
+      {/* 3) بطاقتا إحصائيات العملاء والتقييمات */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
         <Link
           href="/users"
@@ -182,7 +190,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
             </h2>
           </div>
           <span className="text-[11px] sm:text-xs font-bold text-chart-label">
-            إجمالي الصنايعية الموثقين:{" "}
+            إجمالي الصنايعية المعتمدين:{" "}
             <span dir="ltr" className="tabular-nums">
               {totalSubscribers}
             </span>{" "}

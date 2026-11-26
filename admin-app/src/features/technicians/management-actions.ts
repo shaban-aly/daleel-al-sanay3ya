@@ -366,3 +366,80 @@ export async function uploadAdminAvatarAction(
     };
   }
 }
+
+/**
+ * حذف نهائي محمي لسجل صنايعي مضاف إدارياً فقط (user_id IS NULL)
+ * ينظف الصورة الشخصية من avatars ويبطل وسوم كاش الدليل العام بدقة
+ */
+export async function deleteUnclaimedTechnicianAction(
+  technicianId: string
+): Promise<TechnicianActionResult<void>> {
+  try {
+    const validId = parseValidUuid(technicianId);
+    if (!validId) {
+      return { success: false, error: "معرف الصنايعي غير صالح" };
+    }
+
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    const { data, error } = await access.supabase.rpc(
+      "admin_delete_unclaimed_technician",
+      {
+        p_technician_id: validId,
+      }
+    );
+
+    if (error) {
+      console.error("Error deleting unclaimed technician:", error.message);
+      return {
+        success: false,
+        error: mapMutationError(error, "فشل حذف حساب الصنايعي"),
+      };
+    }
+
+    const payload = (data && typeof data === "object" ? data : {}) as {
+      avatar_url?: unknown;
+      category_slug?: unknown;
+      was_publicly_visible?: unknown;
+    };
+
+    const rawAvatarPath =
+      typeof payload.avatar_url === "string" ? payload.avatar_url : null;
+    const safeAvatarPath = sanitizeStoragePath(rawAvatarPath);
+    if (safeAvatarPath) {
+      const { error: removeError } = await access.supabase.storage
+        .from("avatars")
+        .remove([safeAvatarPath]);
+      if (removeError) {
+        console.error(
+          "Failed to remove deleted technician avatar from storage:",
+          removeError.message
+        );
+      }
+    }
+
+    revalidatePath("/technicians");
+    revalidatePath("/");
+    revalidatePath("/subscriptions");
+    revalidatePath("/reviews");
+
+    const categorySlug =
+      typeof payload.category_slug === "string" ? payload.category_slug : null;
+    const tags = buildTechnicianCacheTags(validId, categorySlug, {
+      includeListings: true,
+      includeCategoriesTaxonomy: Boolean(payload.was_publicly_visible),
+    });
+    await revalidateClientTags(tags);
+
+    return { success: true };
+  } catch (err) {
+    console.error("Exception in deleteUnclaimedTechnicianAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء حذف حساب الصنايعي",
+    };
+  }
+}

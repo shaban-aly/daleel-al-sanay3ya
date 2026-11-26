@@ -36,6 +36,9 @@ interface RawSubscriptionRow {
   user_id: string;
   receipt_path: string;
   note: string | null;
+  plan_code: string | null;
+  requested_days: number | null;
+  expected_amount_egp: number | null;
   status: SubscriptionRequestStatus;
   admin_note: string | null;
   reviewed_by: string | null;
@@ -45,7 +48,7 @@ interface RawSubscriptionRow {
 }
 
 /**
- * استعلام طلبات تجديد الاشتراكات مع بيانات الصنايعي والمهنة والمنطقة
+ * استعلام طلبات تجديد الاشتراكات مع بيانات الصنايعي والمهنة والمنطقة وتفاصيل الباقة
  * الترتيب: created_at DESC مع دعم التصفية بحسب الحالة
  */
 export async function fetchSubscriptionRequests(
@@ -69,6 +72,9 @@ export async function fetchSubscriptionRequests(
       user_id,
       receipt_path,
       note,
+      plan_code,
+      requested_days,
+      expected_amount_egp,
       status,
       admin_note,
       reviewed_by,
@@ -132,6 +138,9 @@ export async function fetchSubscriptionRequests(
       user_id: row.user_id,
       receipt_path: row.receipt_path,
       note: row.note,
+      plan_code: row.plan_code ?? null,
+      requested_days: row.requested_days ?? null,
+      expected_amount_egp: row.expected_amount_egp ?? null,
       status: row.status,
       admin_note: row.admin_note,
       reviewed_by: row.reviewed_by,

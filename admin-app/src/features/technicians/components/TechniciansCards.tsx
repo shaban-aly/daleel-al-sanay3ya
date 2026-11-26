@@ -2,71 +2,52 @@
 
 import * as React from "react";
 import {
-  ShieldCheck,
-  CalendarPlus,
-  Power,
   Phone,
   MessageSquare,
   Sparkles,
+  BadgeCheck,
+  AlertTriangle,
 } from "lucide-react";
 import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
-import type { TechnicianListItem } from "../queries";
+import { formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
+import { TechnicianRowActions } from "./TechnicianRowActions";
+import { TechnicianDaysStatus } from "./TechnicianDaysStatus";
+import type { TechnicianListItem } from "../types";
 
 export interface TechniciansCardsProps {
   technicians: TechnicianListItem[];
+  duplicatePhoneIds: Set<string>;
   onOpenVerification: (tech: TechnicianListItem) => void;
+  onOpenEngagement: (tech: TechnicianListItem) => void;
   onOpenExtend: (tech: TechnicianListItem) => void;
   onToggleActive: (tech: TechnicianListItem) => void;
+  onToggleVerified: (tech: TechnicianListItem) => void;
+  onMarkExpiryReminded: (tech: TechnicianListItem) => void;
+  onOpenDeleteUnclaimed: (tech: TechnicianListItem) => void;
   isProcessing: boolean;
-}
-
-function formatDaysRemaining(tech: TechnicianListItem) {
-  if (!tech.subscription_ends_at) {
-    return { label: "بدون اشتراك", isWarning: true };
-  }
-
-  const days = tech.days_remaining;
-  if (days === null || days <= 0) {
-    return { label: "منتهي الصلاحية", isWarning: true };
-  }
-
-  if (days <= 7) {
-    return {
-      label: (
-        <span>
-          متبقي <span dir="ltr" className="tabular-nums font-mono">{days}</span> يوم (أوشك)
-        </span>
-      ),
-      isWarning: true,
-    };
-  }
-
-  return {
-    label: (
-      <span>
-        متبقي <span dir="ltr" className="tabular-nums font-mono">{days}</span> يوم
-      </span>
-    ),
-    isWarning: false,
-  };
 }
 
 export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
   technicians,
+  duplicatePhoneIds,
   onOpenVerification,
+  onOpenEngagement,
   onOpenExtend,
   onToggleActive,
+  onToggleVerified,
+  onMarkExpiryReminded,
+  onOpenDeleteUnclaimed,
   isProcessing,
 }) => {
   return (
     <div className="md:hidden space-y-3">
       {technicians.map((tech) => {
-        const subStatus = formatDaysRemaining(tech);
-        const whatsappNumber = tech.whatsapp.startsWith("20")
-          ? tech.whatsapp
-          : `20${tech.whatsapp.replace(/^[0+]/, "")}`;
-        const whatsappUrl = `https://wa.me/${whatsappNumber}`;
+        const telUrl = formatTelUrl(tech.phone);
+        const whatsappUrl = formatEgyptianWhatsAppUrl(
+          tech.whatsapp || tech.phone
+        );
         const isAdminManaged = tech.user_id === null;
+        const isDuplicatePhone = duplicatePhoneIds.has(tech.id);
 
         return (
           <div
@@ -74,8 +55,8 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
             className="bg-card border border-border rounded-xl p-4 space-y-3 shadow-xs"
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <Avatar className="size-10 border border-border">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Avatar className="size-10 border border-border shrink-0">
                   {tech.full_avatar_url && (
                     <AvatarImage
                       src={tech.full_avatar_url}
@@ -86,7 +67,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                     {tech.full_name.slice(0, 1)}
                   </AvatarFallback>
                 </Avatar>
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <h4 className="font-bold text-foreground text-sm">
                       {tech.full_name}
@@ -97,6 +78,15 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                         <span>مُضاف من الإدارة</span>
                       </span>
                     )}
+                    {isDuplicatePhone && (
+                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-warning/15 text-warning border border-warning/30">
+                        <AlertTriangle
+                          className="size-2.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>رقم مكرر</span>
+                      </span>
+                    )}
                   </div>
                   <span className="text-xs text-muted-foreground block mt-0.5">
                     {tech.category_name} — {tech.area_name}
@@ -104,14 +94,26 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                 </div>
               </div>
 
-              <Badge variant={tech.verification_status} />
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                <Badge variant={tech.verification_status}>
+                  {tech.verification_status === "approved"
+                    ? "حساب معتمد"
+                    : undefined}
+                </Badge>
+                {tech.is_verified && (
+                  <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-accent text-on-accent">
+                    <BadgeCheck className="size-3 shrink-0" aria-hidden="true" />
+                    <span>موثق</span>
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="flex items-center justify-between text-xs py-2 border-y border-border">
               <div className="flex items-center gap-2">
                 <span className="text-muted-foreground">صلاحية الاشتراك:</span>
-                <span className="font-semibold text-foreground">
-                  {subStatus.label}
+                <span className="font-semibold">
+                  <TechnicianDaysStatus tech={tech} />
                 </span>
               </div>
               <span
@@ -127,65 +129,39 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
 
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <a
-                href={`tel:${tech.phone}`}
+                href={telUrl || `tel:${tech.phone}`}
                 className="font-mono tabular-nums flex items-center gap-1 hover:text-accent"
                 dir="ltr"
               >
                 <Phone className="size-3 text-accent shrink-0" aria-hidden="true" />
                 <span>{tech.phone}</span>
               </a>
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-action hover:underline flex items-center gap-1 font-mono"
-                dir="ltr"
-              >
-                <MessageSquare className="size-3 shrink-0" aria-hidden="true" />
-                <span>واتساب</span>
-              </a>
+              {whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-action hover:underline flex items-center gap-1 font-mono"
+                  dir="ltr"
+                >
+                  <MessageSquare className="size-3 shrink-0" aria-hidden="true" />
+                  <span>واتساب</span>
+                </a>
+              )}
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border">
-              <button
-                type="button"
-                onClick={() => onOpenVerification(tech)}
-                disabled={isProcessing}
-                aria-label={`فحص ومعاينة بطاقة الصنايعي ${tech.full_name}`}
-                className="min-h-11 py-2 px-2 rounded-lg bg-elevated hover:bg-popover border border-border text-accent text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>البطاقة</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenExtend(tech)}
-                disabled={isProcessing}
-                aria-label={`تمديد اشتراك الصنايعي ${tech.full_name}`}
-                className="min-h-11 py-2 px-2 rounded-lg bg-elevated hover:bg-popover border border-border text-action text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <CalendarPlus className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>تمديد</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onToggleActive(tech)}
-                disabled={isProcessing}
-                aria-label={
-                  tech.is_active
-                    ? `تعطيل حساب الصنايعي ${tech.full_name}`
-                    : `تنشيط حساب الصنايعي ${tech.full_name}`
-                }
-                className={`min-h-11 py-2 px-2 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  tech.is_active
-                    ? "bg-elevated hover:bg-popover border-border text-muted-foreground hover:text-danger"
-                    : "bg-action/10 border-action/30 text-action"
-                }`}
-              >
-                <Power className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{tech.is_active ? "تعطيل" : "تنشيط"}</span>
-              </button>
-            </div>
+            <TechnicianRowActions
+              tech={tech}
+              layout="card"
+              onOpenVerification={onOpenVerification}
+              onOpenEngagement={onOpenEngagement}
+              onOpenExtend={onOpenExtend}
+              onToggleActive={onToggleActive}
+              onToggleVerified={onToggleVerified}
+              onMarkExpiryReminded={onMarkExpiryReminded}
+              onOpenDeleteUnclaimed={onOpenDeleteUnclaimed}
+              isProcessing={isProcessing}
+            />
           </div>
         );
       })}

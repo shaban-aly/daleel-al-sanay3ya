@@ -20,10 +20,11 @@ const MAX_NOTE_LENGTH = 1000;
 
 /**
  * اعتماد وقبول طلب إيصال السداد وتمديد اشتراك الصنايعي ذرياً عبر RPC
+ * عند تمرير days = null أو undefined يعتمد الخادم requested_days الخاصة بالباقة تلقائياً
  */
 export async function approveSubscriptionRequestAction(
   requestId: string,
-  days: number = 30,
+  days?: number | null,
   adminNote?: string
 ): Promise<SubscriptionActionResult<{ subscription_ends_at: string | null }>> {
   try {
@@ -32,7 +33,11 @@ export async function approveSubscriptionRequestAction(
       return { success: false, error: "معرف الطلب غير صالح" };
     }
 
-    if (!isValidPositiveInt(days, 1, 365)) {
+    if (
+      days !== undefined &&
+      days !== null &&
+      !isValidPositiveInt(days, 1, 365)
+    ) {
       return {
         success: false,
         error: "مدة التمديد يجب أن تكون عدداً صحيحاً بين 1 و 365 يوماً",
@@ -57,7 +62,7 @@ export async function approveSubscriptionRequestAction(
       "approve_subscription_request",
       {
         p_request_id: validRequestId,
-        p_days: days,
+        p_days: days ?? null,
         p_admin_note: trimmedNote,
       }
     );

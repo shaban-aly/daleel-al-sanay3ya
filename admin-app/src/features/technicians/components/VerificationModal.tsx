@@ -4,6 +4,7 @@ import * as React from "react";
 import { Modal, Button, Badge } from "@/components/ui";
 import {
   ShieldCheck,
+  BadgeCheck,
   CheckCircle2,
   XCircle,
   AlertCircle,
@@ -12,7 +13,7 @@ import {
 } from "lucide-react";
 import { IdCardPreviewPanel } from "./IdCardPreviewPanel";
 import { RejectionForm } from "./RejectionForm";
-import type { TechnicianListItem } from "../queries";
+import type { TechnicianListItem } from "../types";
 import { getSignedIdCardUrlAction } from "../actions";
 import { formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
 
@@ -22,6 +23,7 @@ export interface VerificationModalProps {
   technician: TechnicianListItem | null;
   onApprove: (tech: TechnicianListItem) => Promise<void>;
   onReject: (tech: TechnicianListItem, reason: string) => Promise<void>;
+  onToggleVerified: (tech: TechnicianListItem) => Promise<void>;
   isProcessing: boolean;
 }
 
@@ -31,6 +33,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
   technician,
   onApprove,
   onReject,
+  onToggleVerified,
   isProcessing,
 }) => {
   const [fetchResult, setFetchResult] = React.useState<{
@@ -172,7 +175,17 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           <div>
             <span className="text-muted-foreground block mb-0.5">الحالة ونوع الحساب:</span>
             <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant={technician.verification_status} />
+              <Badge variant={technician.verification_status}>
+                {technician.verification_status === "approved"
+                  ? "حساب معتمد"
+                  : undefined}
+              </Badge>
+              {technician.is_verified && (
+                <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold bg-accent text-on-accent">
+                  <BadgeCheck className="size-3 shrink-0" aria-hidden="true" />
+                  <span>موثق</span>
+                </span>
+              )}
               {isAdminManaged && (
                 <span className="bg-accent/15 text-accent border border-accent/20 px-2 py-0.5 rounded-full text-[11px] font-bold">
                   مُضاف من الإدارة
@@ -184,6 +197,23 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
                 </span>
               )}
             </div>
+            <button
+              type="button"
+              onClick={() => onToggleVerified(technician)}
+              disabled={isProcessing}
+              className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
+                technician.is_verified
+                  ? "bg-elevated border-border text-muted-foreground hover:text-danger"
+                  : "bg-accent/15 border-accent/30 text-accent hover:bg-accent/25"
+              }`}
+            >
+              <BadgeCheck className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {technician.is_verified
+                  ? "إزالة شارة موثق"
+                  : "منح شارة موثق يدوياً"}
+              </span>
+            </button>
           </div>
 
           <div>

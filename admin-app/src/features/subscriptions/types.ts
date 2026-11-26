@@ -4,12 +4,17 @@ export type SubscriptionRequestStatus = "pending" | "approved" | "rejected";
 
 export type SubscriptionTabType = "all" | SubscriptionRequestStatus;
 
+export type SubscriptionPlanCode = "1m" | "3m" | "6m" | "1y";
+
 export interface SubscriptionRequestItem {
   id: string;
   technician_id: string;
   user_id: string;
   receipt_path: string;
   note: string | null;
+  plan_code: SubscriptionPlanCode | string | null;
+  requested_days: number | null;
+  expected_amount_egp: number | null;
   status: SubscriptionRequestStatus;
   admin_note: string | null;
   reviewed_by: string | null;

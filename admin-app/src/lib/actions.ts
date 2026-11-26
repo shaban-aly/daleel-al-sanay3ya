@@ -75,6 +75,19 @@ const RPC_MESSAGE_MAP: Array<[string, string]> = [
   ],
   ["Subscription request not found", "طلب الاشتراك غير موجود"],
   ["Request has already been reviewed", "تمت مراجعة هذا الطلب مسبقاً"],
+  [
+    "Admin note is required when overriding subscription plan days",
+    "يجب كتابة ملاحظة الإدارة عند تعديل مدة الاشتراك عن الباقة المطلوبة",
+  ],
+  [
+    "Cannot delete self-registered technician",
+    "لا يمكن حذف حساب صنايعي مسجّل ذاتياً؛ يمكنك تعطيله بدلاً من الحذف",
+  ],
+  [
+    "Technician ID and verification flag are required",
+    "معرف الصنايعي وحالة التوثيق مطلوبان",
+  ],
+  ["Technician ID is required", "معرف الصنايعي مطلوب"],
   ["Technician not found", "الصنايعي غير موجود"],
   ["Invalid target account", "الحساب المستهدف غير صالح لهذا الإجراء"],
   ["Client profile not found", "ملف العميل غير موجود"],

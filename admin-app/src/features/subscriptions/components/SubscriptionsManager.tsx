@@ -117,10 +117,10 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
     closeModal();
   }, [closeModal, setModalError]);
 
-  // اعتماد الإيصال
+  // اعتماد الإيصال (days = null يستخدم مدة الباقة المطلوبة تلقائياً)
   const handleApprove = async (
     req: SubscriptionRequestItem,
-    days: number,
+    days: number | null,
     adminNote?: string
   ) => {
     setIsProcessing(true);
