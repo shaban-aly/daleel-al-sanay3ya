@@ -1768,7 +1768,7 @@ GRANT EXECUTE ON FUNCTION public.admin_list_reviews(text, integer, text, integer
 
 -- ============================================================
 -- 13) إحصائيات التفاعل اليومية ومفتاح التتبع الخاص (technician_daily_stats & TRACKING_SECRET)
--- [Stage 1 Target: Migration 013]
+-- [Stage 1 Target: Migration 013 + Migration 015]
 -- ============================================================
 CREATE SCHEMA IF NOT EXISTS private;
 REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
@@ -1789,6 +1789,9 @@ CREATE TABLE public.technician_daily_stats (
   views_count integer NOT NULL DEFAULT 0 CHECK (views_count >= 0),
   call_clicks integer NOT NULL DEFAULT 0 CHECK (call_clicks >= 0),
   whatsapp_clicks integer NOT NULL DEFAULT 0 CHECK (whatsapp_clicks >= 0),
+  last_view_at timestamptz NULL,
+  last_call_at timestamptz NULL,
+  last_whatsapp_at timestamptz NULL,
   PRIMARY KEY (technician_id, stat_date)
 );
 
@@ -1854,20 +1857,29 @@ BEGIN
     stat_date,
     views_count,
     call_clicks,
-    whatsapp_clicks
+    whatsapp_clicks,
+    last_view_at,
+    last_call_at,
+    last_whatsapp_at
   )
   VALUES (
     p_technician_id,
     v_today,
     CASE WHEN p_event_type = 'profile_view' THEN 1 ELSE 0 END,
     CASE WHEN p_event_type = 'phone_click' THEN 1 ELSE 0 END,
-    CASE WHEN p_event_type = 'whatsapp_click' THEN 1 ELSE 0 END
+    CASE WHEN p_event_type = 'whatsapp_click' THEN 1 ELSE 0 END,
+    CASE WHEN p_event_type = 'profile_view' THEN now() ELSE NULL END,
+    CASE WHEN p_event_type = 'phone_click' THEN now() ELSE NULL END,
+    CASE WHEN p_event_type = 'whatsapp_click' THEN now() ELSE NULL END
   )
   ON CONFLICT (technician_id, stat_date)
   DO UPDATE SET
     views_count = public.technician_daily_stats.views_count + EXCLUDED.views_count,
     call_clicks = public.technician_daily_stats.call_clicks + EXCLUDED.call_clicks,
-    whatsapp_clicks = public.technician_daily_stats.whatsapp_clicks + EXCLUDED.whatsapp_clicks;
+    whatsapp_clicks = public.technician_daily_stats.whatsapp_clicks + EXCLUDED.whatsapp_clicks,
+    last_view_at = COALESCE(EXCLUDED.last_view_at, public.technician_daily_stats.last_view_at),
+    last_call_at = COALESCE(EXCLUDED.last_call_at, public.technician_daily_stats.last_call_at),
+    last_whatsapp_at = COALESCE(EXCLUDED.last_whatsapp_at, public.technician_daily_stats.last_whatsapp_at);
 END;
 $$;
 
