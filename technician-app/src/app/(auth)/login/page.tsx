@@ -1,0 +1,119 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AlertCircle, LogOut } from "lucide-react";
+import { Button, Card, Skeleton } from "@/components/ui";
+import {
+  RoleConflictCard,
+  TechAuthForm,
+  getCurrentTechnicianAuthState,
+} from "@/features/auth";
+import {
+  getSafeNextPath,
+  resolveSafePostAuthPath,
+} from "@/features/auth/action-helpers";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "دخول بوابة الصنايعية",
+  description: "سجل دخولك أو أنشئ حساب صنايعي جديد في دليل الصنايعية.",
+  robots: { index: false, follow: false },
+};
+
+interface LoginPageProps {
+  searchParams: Promise<{
+    next?: string;
+    error?: string;
+    verified?: string;
+    tab?: string;
+  }>;
+}
+
+export default async function TechnicianLoginPage({
+  searchParams,
+}: LoginPageProps) {
+  const params = await searchParams;
+  const nextPath = getSafeNextPath(params.next);
+  const initialMode = params.tab === "signup" ? "signup" : "login";
+  const initialVerified = params.verified === "1";
+
+  const {
+    hasSession,
+    email,
+    emailVerified,
+    blockedRole,
+    verificationFailed,
+    technician,
+    lookupError,
+  } = await getCurrentTechnicianAuthState();
+
+  if (blockedRole) {
+    return <RoleConflictCard blockedRole={blockedRole} email={email} />;
+  }
+
+  if (verificationFailed || lookupError) {
+    return (
+      <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
+        <Card className="border-danger/30 p-6 text-center space-y-4">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
+            <AlertCircle className="size-6" aria-hidden="true" />
+          </div>
+          <h1 className="text-lg font-bold text-foreground">
+            تعذر التحقق من صلاحية الحساب
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            حدث خطأ مؤقت أثناء التحقق من الحساب. يرجى إعادة المحاولة أو تسجيل
+            الخروج لاستخدام حساب آخر.
+          </p>
+          <div className="flex flex-col gap-2.5">
+            <Link
+              href={
+                params.next
+                  ? `/login?next=${encodeURIComponent(nextPath)}`
+                  : "/login"
+              }
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity"
+            >
+              إعادة المحاولة
+            </Link>
+            <form action="/auth/signout" method="post">
+              <Button
+                type="submit"
+                variant="secondary"
+                icon={<LogOut className="size-4" />}
+                className="w-full"
+              >
+                تسجيل الخروج
+              </Button>
+            </form>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (hasSession && emailVerified) {
+    if (technician) {
+      redirect(resolveSafePostAuthPath(params.next, "/dashboard"));
+    }
+    redirect("/onboarding");
+  }
+
+  const initialError =
+    params.error || (hasSession && !emailVerified ? "unconfirmed" : undefined);
+
+  return (
+    <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
+      <Suspense fallback={<Skeleton className="h-[460px] w-full" />}>
+        <TechAuthForm
+          nextPath={nextPath}
+          initialError={initialError}
+          initialVerified={initialVerified}
+          initialMode={initialMode}
+        />
+      </Suspense>
+    </div>
+  );
+}

@@ -1,0 +1,153 @@
+import type {
+  TechnicianProfile,
+  VisibilityCondition,
+  VisibilitySummary,
+} from "./types";
+
+const MS_PER_DAY = 86_400_000;
+
+/**
+ * فحص شروط الظهور الخمسة المطابقة لـ View public_technicians بدقة
+ */
+export function computeVisibilityStatus(
+  profile: TechnicianProfile,
+  nowMs: number = Date.now()
+): VisibilitySummary {
+  const endMs = profile.subscription_ends_at
+    ? new Date(profile.subscription_ends_at).getTime()
+    : NaN;
+  const hasValidSubscription = Number.isFinite(endMs) && endMs > nowMs;
+  const daysRemaining = hasValidSubscription
+    ? Math.max(1, Math.ceil((endMs - nowMs) / MS_PER_DAY))
+    : null;
+  const isExpiringSoon = daysRemaining !== null && daysRemaining <= 5;
+
+  const isVerificationApproved = profile.verification_status === "approved";
+  const isAccountActive = profile.is_active === true;
+  const isCategoryActive = profile.category?.is_active === true;
+  const isAreaActive = profile.area?.is_active === true;
+
+  const verificationDetail =
+    profile.verification_status === "approved"
+      ? "تم اعتماد البطاقة"
+      : profile.verification_status === "rejected"
+      ? "تم رفض البطاقة — يلزم إعادة الرفع"
+      : "جاري مراجعة صورة البطاقة";
+
+  const subscriptionDetail = hasValidSubscription
+    ? `سارٍ (متبقي ${daysRemaining} يوم)`
+    : profile.subscription_ends_at
+    ? "منتهي الصلاحية"
+    : "غير مفعل بعد";
+
+  const conditions: VisibilityCondition[] = [
+    {
+      key: "verification",
+      label: "البطاقة والاعتماد",
+      passed: isVerificationApproved,
+      detail: verificationDetail,
+    },
+    {
+      key: "account",
+      label: "حالة الحساب",
+      passed: isAccountActive,
+      detail: isAccountActive ? "الحساب نشط" : "موقوف من الإدارة",
+    },
+    {
+      key: "subscription",
+      label: "صلاحية الاشتراك",
+      passed: hasValidSubscription,
+      detail: subscriptionDetail,
+    },
+    {
+      key: "category",
+      label: "تفعيل المهنة",
+      passed: isCategoryActive,
+      detail: isCategoryActive ? "المهنة مفعّلة في الدليل" : "المهنة معطلة مؤقتاً",
+    },
+    {
+      key: "area",
+      label: "تفعيل المنطقة",
+      passed: isAreaActive,
+      detail: isAreaActive ? "المنطقة مفعّلة في الدليل" : "المنطقة معطلة مؤقتاً",
+    },
+  ];
+
+  const isPubliclyVisible = conditions.every((c) => c.passed);
+
+  if (isPubliclyVisible) {
+    return {
+      isPubliclyVisible: true,
+      daysRemaining,
+      isExpiringSoon,
+      conditions,
+      headline: "ملفك ظاهر الآن للعملاء في الدليل العام",
+      description: isExpiringSoon
+        ? `اشتراكك سينتهي خلال ${daysRemaining} أيام. جدّد مبكراً حتى لا ينقطع ظهورك.`
+        : "جميع شروط الظهور الخمسة مكتملة ويمكن للعملاء العثور عليك والتواصل معك.",
+    };
+  }
+
+  if (profile.verification_status === "rejected") {
+    return {
+      isPubliclyVisible: false,
+      daysRemaining,
+      isExpiringSoon: false,
+      conditions,
+      headline: "حسابك غير ظاهر بسبب رفض صورة البطاقة",
+      description:
+        "يرجى مراجعة سبب الرفض وإعادة تصوير ورفع وجه البطاقة بشكل واضح.",
+    };
+  }
+
+  if (profile.verification_status === "pending") {
+    return {
+      isPubliclyVisible: false,
+      daysRemaining,
+      isExpiringSoon: false,
+      conditions,
+      headline: "طلبك قيد المراجعة من الإدارة",
+      description:
+        "بمجرد اعتماد البطاقة ستحصل على شهر تجريبي مجاني ويظهر ملفك تلقائياً في الدليل.",
+    };
+  }
+
+  if (!isAccountActive) {
+    return {
+      isPubliclyVisible: false,
+      daysRemaining,
+      isExpiringSoon: false,
+      conditions,
+      headline: "حسابك موقوف مؤقتاً من الإدارة",
+      description:
+        "تواصل مع إدارة المنصة عبر واتساب لمعرفة السبب وإعادة تفعيل الحساب.",
+    };
+  }
+
+  if (!hasValidSubscription) {
+    return {
+      isPubliclyVisible: false,
+      daysRemaining: 0,
+      isExpiringSoon: false,
+      conditions,
+      headline: "اشتراكك منتهٍ — ملفك مخفي عن العملاء",
+      description:
+        "اختر باقة التجديد المناسبة وارفع إيصال التحويل لإعادة ظهور ملفك فوراً بعد المراجعة.",
+      actionTab: "subscription",
+      actionLabel: "تجديد الاشتراك الآن",
+    };
+  }
+
+  return {
+    isPubliclyVisible: false,
+    daysRemaining,
+    isExpiringSoon,
+    conditions,
+    headline: "ملفك مخفي مؤقتاً بسبب تعطيل المهنة أو المنطقة",
+    description: !isAreaActive
+      ? "منطقتك الحالية معطلة في الدليل. يمكنك اختيار منطقة مفعّلة من تعديل البيانات."
+      : "مهنتك الحالية معطلة مؤقتاً في الدليل العام.",
+    actionTab: !isAreaActive ? "profile" : undefined,
+    actionLabel: !isAreaActive ? "تعديل المنطقة" : undefined,
+  };
+}
