@@ -329,7 +329,7 @@ CREATE TABLE public.subscription_plans (
 
 ALTER TABLE public.subscription_plans ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON public.subscription_plans FROM PUBLIC;
+REVOKE ALL ON public.subscription_plans FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.subscription_plans TO authenticated;
 
 CREATE POLICY "Authenticated users read subscription plans"
@@ -1779,6 +1779,7 @@ CREATE TABLE IF NOT EXISTS private.app_secrets (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE private.app_secrets ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE private.app_secrets FROM PUBLIC, anon, authenticated;
 -- يتم حقن مفتاح 'TRACKING_SECRET' في private.app_secrets عبر SQL Editor ليتطابق مع متغير البيئة TRACKING_SECRET في client-app.
 
@@ -1796,13 +1797,13 @@ CREATE INDEX idx_technician_daily_stats_date
 
 ALTER TABLE public.technician_daily_stats ENABLE ROW LEVEL SECURITY;
 
-REVOKE ALL ON public.technician_daily_stats FROM PUBLIC;
+REVOKE ALL ON public.technician_daily_stats FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.technician_daily_stats TO authenticated;
 
 CREATE POLICY "Technician reads own stats or Admin reads all"
   ON public.technician_daily_stats FOR SELECT
   TO authenticated
-  USING (public.is_own_technician(technician_id) OR public.is_admin());
+  USING (public.is_own_technician(technician_id) OR (select public.is_admin()));
 
 -- تسجيل حدث تفاعل واحد بتوقيت القاهرة بعد التحقق من TRACKING_SECRET وظهور الصنايعي في public_technicians
 CREATE OR REPLACE FUNCTION public.track_technician_event(
@@ -1824,7 +1825,7 @@ BEGIN
   FROM private.app_secrets
   WHERE key = 'TRACKING_SECRET';
 
-  IF v_expected_secret IS NULL
+  IF NULLIF(v_expected_secret, '') IS NULL
      OR p_tracking_secret IS NULL
      OR p_tracking_secret <> v_expected_secret THEN
     RAISE EXCEPTION 'Unauthorized tracking request';
