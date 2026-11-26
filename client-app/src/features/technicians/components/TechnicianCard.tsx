@@ -39,7 +39,7 @@ export function TechnicianCard({
 
   // روابط الاتصال والمراسلة المباشرة
   const telLink = formatTelUrl(technician.phone);
-  const waMessage = `السلام عليكم يا أسطى ${technician.full_name}، شفت رقمك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
+  const waMessage = `السلام عليكم يا هندسة ${technician.full_name}، شفت رقمك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
   const waLink = formatEgyptianWhatsAppUrl(technician.whatsapp, waMessage);
 
   const hasImage = Boolean(avatarSrc && !imageError);

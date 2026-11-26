@@ -8,6 +8,11 @@ export interface PublicReview {
   reviewer_name: string;
 }
 
+export interface RatingBreakdownRow {
+  rating: number;
+  review_count: number;
+}
+
 export interface OwnReview {
   id: string;
   technician_id: string;

@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Lock, AlertCircle, ShieldAlert } from "lucide-react";
 import { Button, Input } from "@/components/ui";
+import { useClientSession } from "../hooks/useClientSession";
 import { updatePasswordAction } from "../recovery-actions";
 import { ClientSignOutButton } from "./ClientSignOutButton";
 import type {
@@ -22,10 +24,30 @@ export function ResetPasswordForm({
   sessionStatus,
   blockedReason,
 }: ResetPasswordFormProps) {
+  const router = useRouter();
+  const { refresh } = useClientSession();
   const [state, formAction, isPending] = useActionState(
     updatePasswordAction,
     initialState
   );
+  const isRedirecting = Boolean(state.redirectTo);
+
+  useEffect(() => {
+    const target = state.redirectTo;
+    if (!target) return;
+    let cancelled = false;
+
+    (async () => {
+      await refresh();
+      if (cancelled) return;
+      router.replace(target);
+      router.refresh();
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.redirectTo, refresh, router]);
 
   if (sessionStatus !== "valid") {
     const isRestricted =
@@ -153,7 +175,7 @@ export function ResetPasswordForm({
         <Button
           type="submit"
           variant="primary"
-          isLoading={isPending}
+          isLoading={isPending || isRedirecting}
           loadingText="جاري الحفظ..."
           className="w-full"
         >

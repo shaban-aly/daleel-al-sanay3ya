@@ -1,5 +1,5 @@
 import { MessageSquare } from "lucide-react";
-import type { PublicReview } from "../types";
+import type { PublicReview, RatingBreakdownRow } from "../types";
 import { RatingSummary } from "./RatingSummary";
 import { ReviewForm } from "./ReviewForm";
 import { ReviewCard } from "./ReviewCard";
@@ -10,6 +10,7 @@ export interface TechnicianReviewsSectionProps {
   avgRating: number;
   reviewsCount: number;
   initialReviews: PublicReview[];
+  ratingBreakdown?: RatingBreakdownRow[];
 }
 
 export function TechnicianReviewsSection({
@@ -18,6 +19,7 @@ export function TechnicianReviewsSection({
   avgRating,
   reviewsCount,
   initialReviews,
+  ratingBreakdown,
 }: TechnicianReviewsSectionProps) {
   return (
     <section
@@ -48,6 +50,7 @@ export function TechnicianReviewsSection({
         avgRating={avgRating}
         reviewsCount={reviewsCount}
         reviews={initialReviews}
+        ratingBreakdown={ratingBreakdown}
       />
 
       <ReviewForm technicianId={technicianId} categorySlug={categorySlug} />

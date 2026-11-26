@@ -15,6 +15,7 @@ export interface PublicTechnician {
   category_short_name?: string | null;
   avg_rating: number;
   reviews_count: number;
+  category_slug?: string | null;
 }
 
 export interface TechnicianCardProps {

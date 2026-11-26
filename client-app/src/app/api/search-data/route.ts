@@ -11,7 +11,7 @@ export async function GET() {
     console.error("Failed to load search data:", error);
     return NextResponse.json(
       { categories: [], areas: [], craftsmen: [] },
-      { status: 500 }
+      { status: 503 }
     );
   }
 }

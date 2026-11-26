@@ -75,14 +75,15 @@ export function resolveSafePostAuthPath(
 }
 
 function resolveDefaultFullName(user: User): string {
-  const metaName =
+  const rawMetaName =
     typeof user.user_metadata?.full_name === "string"
-      ? user.user_metadata.full_name
+      ? user.user_metadata.full_name.trim()
       : typeof user.user_metadata?.name === "string"
-      ? user.user_metadata.name
+      ? user.user_metadata.name.trim()
       : "";
-  const emailPrefix = user.email ? user.email.split("@")[0] || "" : "";
-  const candidate = (metaName || emailPrefix).trim().slice(0, 80);
+  const emailPrefix = user.email ? (user.email.split("@")[0] || "").trim() : "";
+  const raw = rawMetaName || emailPrefix;
+  const candidate = raw.slice(0, 80).trim();
   return candidate.length >= 2 ? candidate : "عميل الدليل";
 }
 
@@ -147,6 +148,7 @@ export interface SyncClientProfileResult {
   isEmailUnconfirmed: boolean;
   blockedRole?: BlockedAccountRole | null;
   roleVerificationFailed?: boolean;
+  profileSyncError?: boolean;
 }
 
 /**
@@ -195,6 +197,7 @@ export async function syncClientProfile(
       isBanned: false,
       isDeleted: false,
       isEmailUnconfirmed: false,
+      profileSyncError: true,
     };
   }
 
@@ -214,10 +217,11 @@ export async function syncClientProfile(
     console.error("Cannot create client_profiles row without valid email");
     return {
       profile: null,
-      needsCompletion: true,
+      needsCompletion: false,
       isBanned: false,
       isDeleted: false,
       isEmailUnconfirmed: false,
+      profileSyncError: true,
     };
   }
 
@@ -239,13 +243,13 @@ export async function syncClientProfile(
   if (insertError) {
     // في حال تسابق طلبين بالتوازي على إنشاء السجل
     if (insertError.code === "23505") {
-      const { data: retryData } = await supabase
+      const { data: retryData, error: retryError } = await supabase
         .from("client_profiles")
         .select(CLIENT_PROFILE_FIELDS)
         .eq("user_id", user.id)
         .maybeSingle();
 
-      if (retryData) {
+      if (!retryError && retryData) {
         const profile = retryData as ClientProfile;
         return {
           profile,
@@ -260,10 +264,11 @@ export async function syncClientProfile(
     console.error("Error inserting client profile:", insertError);
     return {
       profile: null,
-      needsCompletion: true,
+      needsCompletion: false,
       isBanned: false,
       isDeleted: false,
       isEmailUnconfirmed: false,
+      profileSyncError: true,
     };
   }
 

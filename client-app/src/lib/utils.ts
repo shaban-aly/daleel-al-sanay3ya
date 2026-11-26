@@ -7,6 +7,45 @@ type ClassValue =
   | { [key: string]: unknown }
   | ClassValue[];
 
+export const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * التحقق من صحة المعرف الفريد UUID
+ */
+export function isValidUuid(value: string): boolean {
+  return typeof value === "string" && UUID_REGEX.test(value);
+}
+
+/**
+ * تهريب محارف LIKE الخاصة في PostgREST (\ و % و _)
+ */
+export function escapePostgrestLike(raw: string): string {
+  return raw.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
+/**
+ * تنقية رمز نصي قبل تمريره داخل تعبير .or() في PostgREST
+ */
+export function sanitizePostgrestOrToken(raw: string): string {
+  return raw
+    .replace(/[,()"\\]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * تحويل الأرقام العربية الشرقية (٠-٩) إلى أرقام إنجليزية (0-9)
+ */
+export function normalizeArabicDigits(raw: string): string {
+  if (!raw) return "";
+  return raw.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+}
+
+function extractPhoneDigits(raw: string): string {
+  return normalizeArabicDigits(raw).replace(/\D/g, "");
+}
+
 /**
  * دمج أسماء الـ CSS classes بشكل نظيف وتصفية القيم الفارغة
  */
@@ -41,13 +80,7 @@ export function cn(...inputs: ClassValue[]): string {
 export function formatTelUrl(phone: string): string {
   if (!phone) return "";
 
-  // تحويل الأرقام العربية الهندية (٠-٩) إلى إنجليزية (0-9)
-  const normalized = phone.replace(/[٠-٩]/g, (d) =>
-    String("٠١٢٣٤٥٦٧٨٩".indexOf(d))
-  );
-
-  // إزالة أي رموز غير رقمية
-  const digits = normalized.replace(/\D/g, "");
+  const digits = extractPhoneDigits(phone);
 
   // إذا كان الرقم يبدأ بـ 20 وكان بطول 12 رقماً، نحوله إلى 01xxxxxxxxx
   if (digits.startsWith("20") && digits.length === 12) {
@@ -55,7 +88,7 @@ export function formatTelUrl(phone: string): string {
   }
 
   // إذا كان الرقم 10 أرقام (بدون الصفر البادئ مثل 1012345678)، نضيف الصفر
-  if (digits.length === 10 && (digits.startsWith("10") || digits.startsWith("11") || digits.startsWith("12") || digits.startsWith("15"))) {
+  if (digits.length === 10 && /^1[0125]/.test(digits)) {
     return `tel:0${digits}`;
   }
 
@@ -66,15 +99,13 @@ export function formatTelUrl(phone: string): string {
  * بناء رابط واتساب مصري صحيح ومطهر دولياً (https://wa.me/201xxxxxxxxx)
  * يضمن تحويل الأرقام وحذف الصفر البادئ وإضافة كود مصر الدولي (20).
  */
-export function formatEgyptianWhatsAppUrl(whatsapp: string, message?: string): string {
+export function formatEgyptianWhatsAppUrl(
+  whatsapp: string,
+  message?: string
+): string {
   if (!whatsapp) return "";
 
-  // تحويل الأرقام العربية الهندية (٠-٩) إلى إنجليزية
-  const normalized = whatsapp.replace(/[٠-٩]/g, (d) =>
-    String("٠١٢٣٤٥٦٧٨٩".indexOf(d))
-  );
-
-  let digits = normalized.replace(/\D/g, "");
+  let digits = extractPhoneDigits(whatsapp);
 
   // إذا بدأ بـ 002 نحذف 00
   if (digits.startsWith("002")) {
@@ -87,7 +118,7 @@ export function formatEgyptianWhatsAppUrl(whatsapp: string, message?: string): s
   } else if (digits.startsWith("0") && digits.length === 11) {
     // 01xxxxxxxxx -> 201xxxxxxxxx
     digits = `20${digits.slice(1)}`;
-  } else if (digits.length === 10 && (digits.startsWith("10") || digits.startsWith("11") || digits.startsWith("12") || digits.startsWith("15"))) {
+  } else if (digits.length === 10 && /^1[0125]/.test(digits)) {
     // 1xxxxxxxxx -> 201xxxxxxxxx
     digits = `20${digits}`;
   }
@@ -105,10 +136,7 @@ export function formatEgyptianWhatsAppUrl(whatsapp: string, message?: string): s
  */
 export function formatPhoneNumber(phone: string): string {
   if (!phone) return "";
-  const normalized = phone.replace(/[٠-٩]/g, (d) =>
-    String("٠١٢٣٤٥٦٧٨٩".indexOf(d))
-  );
-  const digits = normalized.replace(/\D/g, "");
+  const digits = extractPhoneDigits(phone);
   if (digits.length === 11 && digits.startsWith("0")) {
     return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
   }
@@ -135,11 +163,7 @@ export function sanitizeEgyptianPhone(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
 
-  const normalized = trimmed.replace(/[٠-٩]/g, (d) =>
-    String("٠١٢٣٤٥٦٧٨٩".indexOf(d))
-  );
-
-  let digits = normalized.replace(/\D/g, "");
+  let digits = extractPhoneDigits(trimmed);
 
   if (digits.startsWith("0020")) {
     digits = digits.slice(4);

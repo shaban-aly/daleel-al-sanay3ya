@@ -13,12 +13,13 @@ export interface CurrentClientSession {
   profile: ClientProfile | null;
   blockedRole?: BlockedAccountRole | null;
   roleVerificationFailed?: boolean;
+  profileSyncError?: boolean;
   isEmailUnconfirmed?: boolean;
 }
 
 /**
  * جلب بيانات العميل المسجل حالياً مع مزامنة ملفه الشخصي
- * يُستخدم حصراً في مسارات /account و /complete-profile و /reset-password
+ * يُستخدم حصراً في مسارات /account و /complete-profile و /reset-password و /login
  */
 export async function getCurrentClientProfile(): Promise<CurrentClientSession> {
   try {
@@ -36,20 +37,26 @@ export async function getCurrentClientProfile(): Promise<CurrentClientSession> {
       return { user: null, profile: null, isEmailUnconfirmed: true };
     }
 
-    const { profile, blockedRole, roleVerificationFailed } =
-      await syncClientProfile(supabase, user);
-    if (blockedRole || roleVerificationFailed) {
+    const {
+      profile,
+      blockedRole,
+      roleVerificationFailed,
+      profileSyncError,
+    } = await syncClientProfile(supabase, user);
+
+    if (blockedRole || roleVerificationFailed || profileSyncError) {
       return {
         user: null,
         profile: null,
         blockedRole: blockedRole ?? null,
         roleVerificationFailed: Boolean(roleVerificationFailed),
+        profileSyncError: Boolean(profileSyncError),
       };
     }
     return { user, profile };
   } catch (err) {
     console.error("Error getting current client profile:", err);
-    return { user: null, profile: null };
+    return { user: null, profile: null, profileSyncError: true };
   }
 }
 
@@ -88,28 +95,9 @@ export async function getMyClientReviews(
     const publicClient = createPublicClient();
     const { data: techs } = await publicClient
       .from("public_technicians")
-      .select("id, full_name, category_id, category_name")
+      .select("id, full_name, category_name, category_slug")
       .in("id", techIds)
       .limit(50);
-
-    const categoryIds = Array.from(
-      new Set((techs || []).map((t) => t.category_id).filter(Boolean))
-    );
-
-    const categorySlugMap = new Map<string, string>();
-    if (categoryIds.length > 0) {
-      const { data: cats } = await publicClient
-        .from("categories")
-        .select("id, slug")
-        .in("id", categoryIds)
-        .limit(50);
-
-      for (const cat of cats || []) {
-        if (cat.id && cat.slug) {
-          categorySlugMap.set(cat.id, cat.slug);
-        }
-      }
-    }
 
     const techMap = new Map<
       string,
@@ -117,12 +105,12 @@ export async function getMyClientReviews(
     >();
 
     for (const t of techs || []) {
+      const categorySlug =
+        (t as { category_slug?: string | null }).category_slug ?? null;
       techMap.set(t.id, {
         full_name: t.full_name,
         category_name: t.category_name,
-        category_slug: t.category_id
-          ? categorySlugMap.get(t.category_id) || null
-          : null,
+        category_slug: categorySlug,
       });
     }
 

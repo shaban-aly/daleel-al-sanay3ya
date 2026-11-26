@@ -2,18 +2,16 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { CACHE_TAGS } from "@/lib/cache";
 import { sanitizeEgyptianPhone } from "@/lib/utils";
-import {
-  getSafeNextPath,
-  syncClientProfile,
-  verifyClientExclusiveRole,
-} from "./sync-profile";
+import { requireVerifiedClient } from "./server-guard";
+import { getSafeNextPath } from "./sync-profile";
 import {
   getBlockedRoleErrorMessage,
   type ClientAuthActionState,
 } from "./types";
+
+const REVIEW_REVALIDATION_BATCH_SIZE = 200;
 
 export async function completeClientProfileAction(
   _prevState: ClientAuthActionState,
@@ -44,46 +42,31 @@ export async function completeClientProfileAction(
     }
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect(`/login?next=${encodeURIComponent(safeNext)}`);
+  const guard = await requireVerifiedClient({ syncIfMissing: true });
+  if (!guard.ok) {
+    switch (guard.status) {
+      case "unauthenticated":
+        redirect(`/login?next=${encodeURIComponent(safeNext)}`);
+      case "unconfirmed":
+        await guard.supabase.auth.signOut({ scope: "local" });
+        redirect("/login?error=unconfirmed");
+      case "blocked_role":
+        await guard.supabase.auth.signOut({ scope: "local" });
+        redirect(`/login?error=wrong_role_${guard.blockedRole}`);
+      case "verification_failed":
+        return {
+          error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
+        };
+      case "profile_sync_error":
+        return { error: "تعذر تحميل بيانات الحساب. يرجى المحاولة مرة أخرى." };
+      case "banned_or_deleted":
+        return { error: "حسابك مقيد ولا يمكن تعديل بياناته." };
+      case "incomplete_profile":
+        return { error: "تعذر تحميل بيانات الحساب. يرجى المحاولة مرة أخرى." };
+    }
   }
 
-  if (!user.email_confirmed_at) {
-    await supabase.auth.signOut({ scope: "local" });
-    redirect("/login?error=unconfirmed");
-  }
-
-  const {
-    profile,
-    isBanned,
-    isDeleted,
-    blockedRole,
-    roleVerificationFailed,
-  } = await syncClientProfile(supabase, user);
-
-  if (blockedRole) {
-    await supabase.auth.signOut({ scope: "local" });
-    redirect(`/login?error=wrong_role_${blockedRole}`);
-  }
-
-  if (roleVerificationFailed) {
-    return {
-      error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
-    };
-  }
-
-  if (!profile) {
-    return { error: "تعذر تحميل بيانات الحساب. يرجى المحاولة مرة أخرى." };
-  }
-
-  if (isBanned || isDeleted) {
-    return { error: "حسابك مقيد ولا يمكن تعديل بياناته." };
-  }
+  const { supabase, user } = guard;
 
   const { error } = await supabase
     .from("client_profiles")
@@ -99,9 +82,24 @@ export async function completeClientProfileAction(
     return { error: "حدث خطأ أثناء حفظ البيانات. يرجى المحاولة مرة أخرى." };
   }
 
+  revalidatePath("/login");
   revalidatePath("/complete-profile");
   revalidatePath("/account");
-  redirect(safeNext);
+  const nextPathname = safeNext.split(/[?#]/)[0];
+  if (
+    nextPathname &&
+    nextPathname.startsWith("/") &&
+    nextPathname !== "/login" &&
+    nextPathname !== "/complete-profile" &&
+    nextPathname !== "/account"
+  ) {
+    revalidatePath(nextPathname);
+  }
+
+  return {
+    success: "تم حفظ بياناتك بنجاح، جاري المتابعة...",
+    redirectTo: safeNext,
+  };
 }
 
 export async function updateClientProfileAction(
@@ -132,51 +130,34 @@ export async function updateClientProfileAction(
     }
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { error: "يجب تسجيل الدخول أولاً." };
+  const guard = await requireVerifiedClient({ syncIfMissing: false });
+  if (!guard.ok) {
+    switch (guard.status) {
+      case "unauthenticated":
+        return { error: "يجب تسجيل الدخول أولاً." };
+      case "unconfirmed":
+        await guard.supabase.auth.signOut({ scope: "local" });
+        return { error: "يرجى تأكيد بريدك الإلكتروني أولاً قبل تعديل البيانات." };
+      case "blocked_role":
+        await guard.supabase.auth.signOut({ scope: "local" });
+        return { error: getBlockedRoleErrorMessage(guard.blockedRole) };
+      case "verification_failed":
+        return {
+          error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
+        };
+      case "profile_sync_error":
+        return {
+          error:
+            "تعذر العثور على ملف حسابك. يرجى إعادة تسجيل الدخول والمحاولة مرة أخرى.",
+        };
+      case "banned_or_deleted":
+        return { error: "حسابك مقيد ولا يمكن تعديل البيانات." };
+      case "incomplete_profile":
+        return { error: "تعذر التحقق من بيانات الحساب حالياً." };
+    }
   }
 
-  if (!user.email_confirmed_at) {
-    await supabase.auth.signOut({ scope: "local" });
-    return { error: "يرجى تأكيد بريدك الإلكتروني أولاً قبل تعديل البيانات." };
-  }
-
-  const roleCheck = await verifyClientExclusiveRole(supabase);
-  if (roleCheck.blockedRole) {
-    await supabase.auth.signOut({ scope: "local" });
-    return { error: getBlockedRoleErrorMessage(roleCheck.blockedRole) };
-  }
-  if (!roleCheck.allowed) {
-    return {
-      error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
-    };
-  }
-
-  const { data: currentProfile, error: profileError } = await supabase
-    .from("client_profiles")
-    .select("user_id, is_banned, is_deleted")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (profileError) {
-    console.error("Error reading client profile before update:", profileError);
-    return { error: "تعذر التحقق من بيانات الحساب حالياً." };
-  }
-
-  if (!currentProfile) {
-    return {
-      error: "تعذر العثور على ملف حسابك. يرجى إعادة تسجيل الدخول والمحاولة مرة أخرى.",
-    };
-  }
-
-  if (currentProfile.is_banned || currentProfile.is_deleted) {
-    return { error: "حسابك مقيد ولا يمكن تعديل البيانات." };
-  }
+  const { supabase, user } = guard;
 
   const { data: updatedProfile, error } = await supabase
     .from("client_profiles")
@@ -196,19 +177,38 @@ export async function updateClientProfileAction(
     return { error: "تعذر حفظ التعديلات. يرجى المحاولة مرة أخرى." };
   }
 
-  // تحديث أسماء المقيّمين في صفحات الصنايعية التي قيّمها العميل
-  const { data: authoredReviews } = await supabase
-    .from("technician_reviews")
-    .select("technician_id")
-    .eq("user_id", user.id)
-    .eq("status", "published")
-    .order("created_at", { ascending: false })
-    .limit(30);
+  // تحديث أسماء المقيّمين في كافة صفحات الصنايعية التي قيّمها العميل
+  const technicianIds = new Set<string>();
+  let offset = 0;
 
-  for (const rev of authoredReviews || []) {
-    if (rev.technician_id) {
-      revalidateTag(CACHE_TAGS.technician(rev.technician_id), { expire: 0 });
+  while (true) {
+    const { data: batch, error: batchError } = await supabase
+      .from("technician_reviews")
+      .select("technician_id")
+      .eq("user_id", user.id)
+      .eq("status", "published")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + REVIEW_REVALIDATION_BATCH_SIZE - 1);
+
+    if (batchError || !batch || batch.length === 0) {
+      break;
     }
+
+    for (const rev of batch) {
+      if (rev.technician_id) {
+        technicianIds.add(rev.technician_id);
+      }
+    }
+
+    if (batch.length < REVIEW_REVALIDATION_BATCH_SIZE) {
+      break;
+    }
+    offset += REVIEW_REVALIDATION_BATCH_SIZE;
+  }
+
+  for (const techId of technicianIds) {
+    revalidateTag(CACHE_TAGS.technician(techId), { expire: 0 });
   }
 
   revalidatePath("/account");

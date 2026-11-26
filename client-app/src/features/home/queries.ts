@@ -5,55 +5,55 @@ import type { CategoryWithCount } from "@/features/categories/types";
 import type { PublicTechnician } from "@/features/technicians/types";
 import type { HomeStats } from "./types";
 
+interface CategoryCountRow {
+  category_id: string;
+  technician_count: number;
+}
+
 /**
  * دالة كاش على مستوى الموديول لجلب التصنيفات النشطة مع أعداد الفنيين الموثقين
  */
 const fetchHomeCategories = cachedQuery(
   async (limit: number): Promise<CategoryWithCount[]> => {
-    try {
-      const supabase = createPublicClient();
+    const supabase = createPublicClient();
 
-      const [categoriesRes, techniciansRes] = await Promise.all([
-        supabase
-          .from("categories")
-          .select("id, name, slug, icon, is_active, sort_order")
-          .eq("is_active", true)
-          .order("sort_order", { ascending: true })
-          .order("name", { ascending: true })
-          .limit(limit),
-        supabase.from("public_technicians").select("category_id").limit(1000),
-      ]);
+    const [categoriesRes, countsRes] = await Promise.all([
+      supabase
+        .from("categories")
+        .select("id, name, slug, icon, is_active, sort_order")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true })
+        .limit(limit),
+      supabase.rpc("get_public_category_counts"),
+    ]);
 
-      if (categoriesRes.error) {
-        console.error("Error fetching home categories:", categoriesRes.error);
-        return [];
-      }
-
-      if (techniciansRes.error) {
-        console.warn(
-          "Warning fetching technician counts for categories:",
-          techniciansRes.error
-        );
-      }
-
-      const categories = categoriesRes.data || [];
-      const technicians = techniciansRes.data || [];
-
-      const countsMap = new Map<string, number>();
-      for (const t of technicians) {
-        if (t.category_id) {
-          countsMap.set(t.category_id, (countsMap.get(t.category_id) || 0) + 1);
-        }
-      }
-
-      return categories.map((cat) => ({
-        ...cat,
-        count: countsMap.get(cat.id) || 0,
-      }));
-    } catch (error) {
-      console.error("Unexpected error in getHomeCategories:", error);
-      return [];
+    if (categoriesRes.error) {
+      throw new Error(
+        `Failed to fetch home categories: ${categoriesRes.error.message}`
+      );
     }
+
+    if (countsRes.error) {
+      throw new Error(
+        `Failed to fetch home category counts: ${countsRes.error.message}`
+      );
+    }
+
+    const categories = categoriesRes.data || [];
+    const counts = (countsRes.data as CategoryCountRow[] | null) || [];
+
+    const countsMap = new Map<string, number>();
+    for (const row of counts) {
+      if (row.category_id) {
+        countsMap.set(row.category_id, Number(row.technician_count) || 0);
+      }
+    }
+
+    return categories.map((cat) => ({
+      ...cat,
+      count: countsMap.get(cat.id) || 0,
+    }));
   },
   ["home", "categories"],
   {
@@ -75,26 +75,20 @@ export async function getHomeCategories(
  */
 const fetchHomeFeaturedTechnicians = cachedQuery(
   async (limit: number): Promise<PublicTechnician[]> => {
-    try {
-      const supabase = createPublicClient();
+    const supabase = createPublicClient();
 
-      const { data, error } = await supabase
-        .from("public_technicians")
-        .select(PUBLIC_TECHNICIAN_FIELDS)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(limit);
+    const { data, error } = await supabase
+      .from("public_technicians")
+      .select(PUBLIC_TECHNICIAN_FIELDS)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(limit);
 
-      if (error) {
-        console.error("Error fetching featured technicians:", error);
-        return [];
-      }
-
-      return (data || []) as PublicTechnician[];
-    } catch (error) {
-      console.error("Unexpected error in getHomeFeaturedTechnicians:", error);
-      return [];
+    if (error) {
+      throw new Error(`Failed to fetch featured technicians: ${error.message}`);
     }
+
+    return (data || []) as PublicTechnician[];
   },
   ["home", "featured-technicians"],
   {
@@ -119,50 +113,65 @@ const fallbackStats: HomeStats = {
 };
 
 /**
- * جلب إحصائيات الصفحة الرئيسية (عدد الصنايعية الموثقين، المهن، والمناطق)
- * معرفة على مستوى الموديول عبر cachedQuery مع شمول وسم المناطق
+ * دالة كاش داخلية لإحصائيات الصفحة الرئيسية — ترمي خطأ عند فشل الاستعلام لتفادي تسميم الكاش
  */
-export const getHomeStats = cachedQuery(
+const fetchHomeStats = cachedQuery(
   async (): Promise<HomeStats> => {
-    try {
-      const supabase = createPublicClient();
+    const supabase = createPublicClient();
 
-      const [techCountRes, catCountRes, areaCountRes] = await Promise.all([
-        supabase
-          .from("public_technicians")
-          .select("id", { count: "exact", head: true }),
-        supabase
-          .from("categories")
-          .select("id", { count: "exact", head: true })
-          .eq("is_active", true),
-        supabase
-          .from("areas")
-          .select("id", { count: "exact", head: true })
-          .eq("is_active", true),
-      ]);
+    const [techCountRes, catCountRes, areaCountRes] = await Promise.all([
+      supabase
+        .from("public_technicians")
+        .select("id", { count: "exact", head: true }),
+      supabase
+        .from("categories")
+        .select("id", { count: "exact", head: true })
+        .eq("is_active", true),
+      supabase
+        .from("areas")
+        .select("id", { count: "exact", head: true })
+        .eq("is_active", true),
+    ]);
 
-      if (techCountRes.error)
-        console.error("Error fetching tech count:", techCountRes.error);
-      if (catCountRes.error)
-        console.error("Error fetching cat count:", catCountRes.error);
-      if (areaCountRes.error)
-        console.error("Error fetching area count:", areaCountRes.error);
-
-      return {
-        technicians: techCountRes.count ?? 0,
-        categories: catCountRes.count ?? 0,
-        areas: areaCountRes.count ?? 0,
-      };
-    } catch (error) {
-      console.error("Unexpected error in getHomeStats:", error);
-      return fallbackStats;
+    if (techCountRes.error) {
+      throw new Error(
+        `Failed to fetch tech count: ${techCountRes.error.message}`
+      );
     }
+    if (catCountRes.error) {
+      throw new Error(
+        `Failed to fetch cat count: ${catCountRes.error.message}`
+      );
+    }
+    if (areaCountRes.error) {
+      throw new Error(
+        `Failed to fetch area count: ${areaCountRes.error.message}`
+      );
+    }
+
+    return {
+      technicians: techCountRes.count ?? 0,
+      categories: catCountRes.count ?? 0,
+      areas: areaCountRes.count ?? 0,
+    };
   },
   ["home", "stats"],
   {
     tags: [CACHE_TAGS.homeFeatured, CACHE_TAGS.categories, CACHE_TAGS.areas],
   }
 );
+
+/**
+ * جلب إحصائيات الصفحة الرئيسية مع تراجع آمن دون تخزين الفشل في الكاش
+ */
+export async function getHomeStats(): Promise<HomeStats> {
+  try {
+    return await fetchHomeStats();
+  } catch (error) {
+    console.error("Error fetching home stats:", error);
+    return fallbackStats;
+  }
+}
 
 export interface SitemapCategoryEntry {
   slug: string;

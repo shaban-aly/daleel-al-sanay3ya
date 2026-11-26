@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { CLIENT_AUTH_CHANGED_EVENT } from "@/features/client-auth/hooks/useClientSignOut";
-import { verifyClientExclusiveRole } from "@/features/client-auth/sync-profile";
+import { useClientSession } from "@/features/client-auth/hooks/useClientSession";
 import type { OwnReview } from "../types";
 
 export interface MyTechnicianReviewState {
@@ -17,58 +16,43 @@ export interface MyTechnicianReviewState {
   refresh: () => Promise<void>;
 }
 
-const UNAUTHENTICATED_STATE: Omit<MyTechnicianReviewState, "refresh"> = {
-  isLoading: false,
-  isAuthenticated: false,
-  profileCompleted: false,
-  isBanned: false,
-  isDeleted: false,
-  isSelfTechnician: false,
-  ownReview: null,
-};
-
 /**
- * Hook لجلب حالة العميل المسجل وتقييمه الشخصي الحالي على صنايعي محدد
- * يقرأ عبر عميل المتصفح دون التأثير على كاش ISR العام لصفحة الصنايعي.
+ * Hook لجلب تقييم العميل الشخصي الحالي على صنايعي محدد
+ * يقرأ حالة الجلسة والملف الشخصي مباشرة من ClientSessionProvider
+ * ولا يجري أي استعلامات شبكة للزوار.
  */
 export function useMyTechnicianReview(
   technicianId: string
 ): MyTechnicianReviewState {
-  const [state, setState] = useState<Omit<MyTechnicianReviewState, "refresh">>({
-    ...UNAUTHENTICATED_STATE,
-    isLoading: true,
+  const {
+    user,
+    profileCompleted,
+    isBanned,
+    isDeleted,
+    isLoading: isSessionLoading,
+  } = useClientSession();
+
+  const [reviewState, setReviewState] = useState<{
+    loadedForKey: string | null;
+    isSelfTechnician: boolean;
+    ownReview: OwnReview | null;
+  }>({
+    loadedForKey: null,
+    isSelfTechnician: false,
+    ownReview: null,
   });
 
-  const load = useCallback(async () => {
+  const userId = user?.id ?? null;
+  const activeKey = userId && technicianId ? `${userId}:${technicianId}` : null;
+
+  const loadReviewState = useCallback(async () => {
+    if (!userId || !technicianId) {
+      return;
+    }
+
+    const requestKey = `${userId}:${technicianId}`;
     try {
       const supabase = createClient();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session) {
-        setState(UNAUTHENTICATED_STATE);
-        return;
-      }
-
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
-
-      if (error || !user || !Boolean(user.email_confirmed_at)) {
-        setState(UNAUTHENTICATED_STATE);
-        return;
-      }
-
-      const roleCheck = await verifyClientExclusiveRole(supabase);
-      if (!roleCheck.allowed) {
-        if (roleCheck.blockedRole) {
-          await supabase.auth.signOut({ scope: "local" });
-        }
-        setState(UNAUTHENTICATED_STATE);
-        return;
-      }
 
       const checkOwnTechnician = async (): Promise<boolean> => {
         try {
@@ -83,68 +67,54 @@ export function useMyTechnicianReview(
         }
       };
 
-      const [profileRes, reviewRes, isSelfTechnician] = await Promise.all([
-        supabase
-          .from("client_profiles")
-          .select("profile_completed, is_banned, is_deleted")
-          .eq("user_id", user.id)
-          .maybeSingle(),
+      const [reviewRes, selfTech] = await Promise.all([
         supabase
           .from("technician_reviews")
           .select(
             "id, technician_id, rating, comment, status, hidden_reason, created_at, updated_at"
           )
           .eq("technician_id", technicianId)
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .maybeSingle(),
         checkOwnTechnician(),
       ]);
 
-      setState({
-        isLoading: false,
-        isAuthenticated: true,
-        profileCompleted: profileRes.data?.profile_completed ?? false,
-        isBanned: profileRes.data?.is_banned ?? false,
-        isDeleted: profileRes.data?.is_deleted ?? false,
-        isSelfTechnician,
+      setReviewState({
+        loadedForKey: requestKey,
+        isSelfTechnician: selfTech,
         ownReview: (reviewRes.data as OwnReview | null) ?? null,
       });
     } catch {
-      setState((prev) => ({ ...prev, isLoading: false }));
+      setReviewState((prev) => ({
+        ...prev,
+        loadedForKey: requestKey,
+      }));
     }
-  }, [technicianId]);
+  }, [technicianId, userId]);
 
   useEffect(() => {
-    const supabase = createClient();
+    if (isSessionLoading || !activeKey) return;
+
     const timer = window.setTimeout(() => {
-      void load();
+      void loadReviewState();
     }, 0);
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") {
-        setState(UNAUTHENTICATED_STATE);
-        return;
-      }
-      void load();
-    });
-
-    const handleAuthChanged = () => {
-      void load();
-    };
-
-    window.addEventListener(CLIENT_AUTH_CHANGED_EVENT, handleAuthChanged);
 
     return () => {
       window.clearTimeout(timer);
-      subscription.unsubscribe();
-      window.removeEventListener(CLIENT_AUTH_CHANGED_EVENT, handleAuthChanged);
     };
-  }, [load]);
+  }, [activeKey, isSessionLoading, loadReviewState]);
+
+  const isReviewLoading =
+    Boolean(activeKey) && reviewState.loadedForKey !== activeKey;
 
   return {
-    ...state,
-    refresh: load,
+    isLoading: isSessionLoading || isReviewLoading,
+    isAuthenticated: Boolean(userId),
+    profileCompleted,
+    isBanned,
+    isDeleted,
+    isSelfTechnician: activeKey && !isReviewLoading ? reviewState.isSelfTechnician : false,
+    ownReview: activeKey && !isReviewLoading ? reviewState.ownReview : null,
+    refresh: loadReviewState,
   };
 }

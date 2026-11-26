@@ -1,18 +1,42 @@
 import { Star } from "lucide-react";
-import type { PublicReview } from "../types";
+import type { PublicReview, RatingBreakdownRow } from "../types";
 
 export interface RatingSummaryProps {
   avgRating: number;
   reviewsCount: number;
   reviews: PublicReview[];
+  ratingBreakdown?: RatingBreakdownRow[];
 }
 
 export function RatingSummary({
   avgRating,
   reviewsCount,
   reviews,
+  ratingBreakdown,
 }: RatingSummaryProps) {
-  const effectiveCount = Math.max(reviewsCount, reviews.length);
+  const breakdownMap = new Map<number, number>();
+  let breakdownTotal = 0;
+
+  if (ratingBreakdown && ratingBreakdown.length > 0) {
+    for (const row of ratingBreakdown) {
+      const stars = Number(row.rating);
+      const count = Math.max(0, Number(row.review_count) || 0);
+      if (stars >= 1 && stars <= 5) {
+        breakdownMap.set(stars, (breakdownMap.get(stars) ?? 0) + count);
+        breakdownTotal += count;
+      }
+    }
+  }
+
+  const useBreakdown =
+    Boolean(ratingBreakdown && ratingBreakdown.length > 0) &&
+    (breakdownTotal > 0 || reviews.length === 0);
+
+  const effectiveCount = Math.max(
+    reviewsCount,
+    useBreakdown ? breakdownTotal : 0,
+    reviews.length
+  );
   const effectiveAvg =
     reviewsCount > 0
       ? Number(avgRating)
@@ -20,10 +44,16 @@ export function RatingSummary({
       ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
       : 0;
 
+  const distributionBase = useBreakdown
+    ? breakdownTotal
+    : reviews.length;
+
   const distribution = [5, 4, 3, 2, 1].map((stars) => {
-    const count = reviews.filter((r) => r.rating === stars).length;
-    const base = reviews.length > 0 ? reviews.length : 1;
-    const percentage = reviews.length > 0 ? Math.round((count / base) * 100) : 0;
+    const count = useBreakdown
+      ? breakdownMap.get(stars) ?? 0
+      : reviews.filter((r) => r.rating === stars).length;
+    const percentage =
+      distributionBase > 0 ? Math.round((count / distributionBase) * 100) : 0;
     return { stars, count, percentage };
   });
 

@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Phone, User, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
+import { useClientSession } from "../hooks/useClientSession";
 import { completeClientProfileAction } from "../profile-actions";
 import type { ClientAuthActionState } from "../types";
 
@@ -21,10 +23,30 @@ export function CompleteProfileForm({
   email,
   nextPath = "/",
 }: CompleteProfileFormProps) {
+  const router = useRouter();
+  const { refresh } = useClientSession();
   const [state, formAction, isPending] = useActionState(
     completeClientProfileAction,
     initialState
   );
+  const isRedirecting = Boolean(state.redirectTo);
+
+  useEffect(() => {
+    const target = state.redirectTo;
+    if (!target) return;
+    let cancelled = false;
+
+    (async () => {
+      await refresh();
+      if (cancelled) return;
+      router.replace(target);
+      router.refresh();
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.redirectTo, refresh, router]);
 
   return (
     <div className="rounded-[var(--radius-card)] border border-border bg-card p-5 sm:p-7 shadow-[var(--card-shadow)] space-y-5">
@@ -90,7 +112,7 @@ export function CompleteProfileForm({
         <Button
           type="submit"
           variant="primary"
-          isLoading={isPending}
+          isLoading={isPending || isRedirecting}
           loadingText="جاري الحفظ..."
           className="w-full"
         >

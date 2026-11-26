@@ -1,7 +1,5 @@
-import { resolve4, resolveMx } from "node:dns/promises";
-
-const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const DNS_TIMEOUT_MS = 2500;
+export const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MAX_EMAIL_LENGTH = 254;
 
 const DISPOSABLE_OR_FAKE_DOMAINS = new Set<string>([
   "mailinator.com",
@@ -24,9 +22,6 @@ const DISPOSABLE_OR_FAKE_DOMAINS = new Set<string>([
   "test.com",
 ]);
 
-const INVALID_DOMAIN_REASON =
-  "نطاق البريد الإلكتروني غير صالح ولا يستقبل رسائل. يرجى استخدام بريد إلكتروني حقيقي.";
-
 export interface EmailDomainValidationResult {
   valid: boolean;
   reason?: string;
@@ -44,60 +39,19 @@ function isDisposableOrFakeDomain(domain: string): boolean {
   return false;
 }
 
-function isHardDnsMissingError(error: unknown): boolean {
-  const code = (error as NodeJS.ErrnoException | null)?.code;
-  return code === "ENOTFOUND" || code === "ENODATA" || code === "ENOMX";
-}
-
-function isNoDataError(error: unknown): boolean {
-  const code = (error as NodeJS.ErrnoException | null)?.code;
-  return code === "ENODATA" || code === "ENOMX";
-}
-
-async function checkDomainDns(domain: string): Promise<EmailDomainValidationResult> {
-  try {
-    const mxRecords = await resolveMx(domain);
-    const hasValidMx = mxRecords.some(
-      (record) => Boolean(record.exchange && record.exchange !== ".")
-    );
-    if (hasValidMx) {
-      return { valid: true };
-    }
-  } catch (mxError) {
-    const code = (mxError as NodeJS.ErrnoException | null)?.code;
-    if (code === "ENOTFOUND") {
-      return { valid: false, reason: INVALID_DOMAIN_REASON };
-    }
-    if (!isNoDataError(mxError)) {
-      // خطأ شبكة مؤقت مثل ETIMEOUT أو SERVFAIL — لا نعطل التسجيل بسببه
-      return { valid: true };
-    }
-  }
-
-  // Fallback إلى resolve4 فقط عند ENODATA أو غياب سجل MX
-  try {
-    const addresses = await resolve4(domain);
-    if (addresses.length > 0) {
-      return { valid: true };
-    }
-    return { valid: false, reason: INVALID_DOMAIN_REASON };
-  } catch (aError) {
-    if (isHardDnsMissingError(aError)) {
-      return { valid: false, reason: INVALID_DOMAIN_REASON };
-    }
-    return { valid: true };
-  }
-}
-
 /**
- * التحقق من صيغة البريد الإلكتروني ومنع النطاقات المؤقتة/الوهمية وفحص سجلات DNS على السيرفر.
+ * التحقق المتزامن من صيغة البريد الإلكتروني (بحد أقصى 254 حرفاً) ومنع النطاقات المؤقتة أو الوهمية.
  */
-export async function validateClientEmailDomain(
+export function validateClientEmailDomain(
   email: string
-): Promise<EmailDomainValidationResult> {
+): EmailDomainValidationResult {
   const normalized = email.trim().toLowerCase();
 
-  if (!EMAIL_FORMAT_REGEX.test(normalized)) {
+  if (
+    normalized.length === 0 ||
+    normalized.length > MAX_EMAIL_LENGTH ||
+    !EMAIL_FORMAT_REGEX.test(normalized)
+  ) {
     return { valid: false, reason: "يرجى إدخال بريد إلكتروني صحيح." };
   }
 
@@ -112,18 +66,5 @@ export async function validateClientEmailDomain(
     };
   }
 
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  const timeoutPromise = new Promise<EmailDomainValidationResult>((resolve) => {
-    timeoutId = setTimeout(() => {
-      resolve({ valid: true });
-    }, DNS_TIMEOUT_MS);
-  });
-
-  try {
-    return await Promise.race([checkDomainDns(domain), timeoutPromise]);
-  } finally {
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-    }
-  }
+  return { valid: true };
 }

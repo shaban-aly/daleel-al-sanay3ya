@@ -48,6 +48,7 @@ export function getBlockedRoleErrorMessage(role: BlockedAccountRole): string {
 export interface ClientAuthActionState {
   error?: string;
   success?: string;
+  redirectTo?: string;
   needsEmailConfirmation?: boolean;
   pendingEmail?: string;
   fieldValues?: {

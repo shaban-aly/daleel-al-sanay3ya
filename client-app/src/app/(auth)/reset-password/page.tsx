@@ -20,6 +20,7 @@ export default async function ResetPasswordPage() {
     profile,
     blockedRole,
     roleVerificationFailed,
+    profileSyncError,
     isEmailUnconfirmed,
   } = await getCurrentClientProfile();
 
@@ -29,7 +30,7 @@ export default async function ResetPasswordPage() {
   if (blockedRole) {
     sessionStatus = "wrong_role";
     blockedReason = getBlockedRoleErrorMessage(blockedRole);
-  } else if (roleVerificationFailed) {
+  } else if (roleVerificationFailed || profileSyncError) {
     sessionStatus = "verification_failed";
   } else if (isEmailUnconfirmed) {
     sessionStatus = "unconfirmed";

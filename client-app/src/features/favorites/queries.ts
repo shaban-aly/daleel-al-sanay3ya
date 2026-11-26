@@ -1,11 +1,10 @@
-import { createPublicClient } from "@/lib/supabase/public";
-import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
-import { PUBLIC_TECHNICIAN_FIELDS } from "@/features/technicians/queries";
+import { getPublicTechnicianById } from "@/features/technicians/queries";
+import { isValidUuid } from "@/lib/utils";
 import type { PublicTechnician } from "./types";
 
 /**
- * جلب بيانات الفنيين المحددين بمجموعة معرفات من View public_technicians
- * استعلام عام وعديم الحالة ومغلف بـ cachedQuery مع ربط الكاش بوسوم الفنيين الفردية
+ * جلب بيانات الفنيين المحددين بمجموعة معرفات عبر إعادة استخدام كاش كل فني فردياً
+ * يمنع تضخم مفاتيح الكاش ويحافظ على العزل الحبيبي بوسم technician:<id>
  */
 export async function getPublicTechniciansByIds(
   ids: string[]
@@ -14,42 +13,24 @@ export async function getPublicTechniciansByIds(
     return [];
   }
 
-  // تصفية المعرفات الصالحة بحد أقصى 100 معرف وترتيبها لضمان ثبات مفتاح الكاش
   const validIds = Array.from(
-    new Set(ids.filter((id) => typeof id === "string" && id.trim().length > 0))
-  ).slice(0, 100);
+    new Set(
+      ids
+        .filter((id): id is string => typeof id === "string")
+        .map((id) => id.trim())
+        .filter(isValidUuid)
+    )
+  )
+    .sort()
+    .slice(0, 100);
 
   if (validIds.length === 0) {
     return [];
   }
 
-  const sortedIds = validIds.sort();
+  const results = await Promise.all(
+    validIds.map((id) => getPublicTechnicianById(id))
+  );
 
-  return cachedQuery(
-    async (): Promise<PublicTechnician[]> => {
-      const supabase = createPublicClient();
-
-      const { data, error } = await supabase
-        .from("public_technicians")
-        .select(PUBLIC_TECHNICIAN_FIELDS)
-        .in("id", sortedIds)
-        .limit(100);
-
-      if (error) {
-        console.error("Error fetching public technicians by ids:", error);
-        throw new Error(
-          `Failed to fetch favorite technicians: ${error.message}`
-        );
-      }
-
-      if (!data) return [];
-
-      return data as PublicTechnician[];
-    },
-    ["favorites", "by-ids", sortedIds.join(",")],
-    {
-      tags: sortedIds.map((id) => CACHE_TAGS.technician(id)),
-      revalidate: 86400,
-    }
-  )();
+  return results.filter((tech): tech is PublicTechnician => tech !== null);
 }

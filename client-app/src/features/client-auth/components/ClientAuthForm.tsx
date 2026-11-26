@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Lock, Mail, User, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 import {
   signInWithPasswordAction,
   signUpWithPasswordAction,
 } from "../auth-actions";
+import { useClientSession } from "../hooks/useClientSession";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import {
   getBlockedRoleErrorMessage,
@@ -37,6 +39,8 @@ export function ClientAuthForm({
   initialError,
   initialMode = "login",
 }: ClientAuthFormProps) {
+  const router = useRouter();
+  const { refresh } = useClientSession();
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [dismissedUrlError, setDismissedUrlError] = useState(false);
   const [loginState, loginAction, isLoginPending] = useActionState(
@@ -56,6 +60,24 @@ export function ClientAuthForm({
 
   const activeState = mode === "login" ? loginState : signupState;
   const isPending = mode === "login" ? isLoginPending : isSignupPending;
+  const redirectTarget = loginState.redirectTo || signupState.redirectTo;
+  const isRedirecting = Boolean(redirectTarget);
+
+  useEffect(() => {
+    if (!redirectTarget) return;
+    let cancelled = false;
+
+    (async () => {
+      await refresh();
+      if (cancelled) return;
+      router.replace(redirectTarget);
+      router.refresh();
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [redirectTarget, refresh, router]);
   const hasActionFeedback = Boolean(
     loginState.error ||
       loginState.fieldErrors ||
@@ -242,7 +264,7 @@ export function ClientAuthForm({
         <Button
           type="submit"
           variant="primary"
-          isLoading={isPending}
+          isLoading={isPending || isRedirecting}
           loadingText="جاري التنفيذ..."
           className="w-full"
         >

@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getSafeNextPath, syncClientProfile } from "@/features/client-auth/sync-profile";
+import { resolveSafeOrigin } from "@/features/client-auth/action-helpers";
+import {
+  getSafeNextPath,
+  syncClientProfile,
+} from "@/features/client-auth/sync-profile";
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = await resolveSafeOrigin(request);
   const code = searchParams.get("code");
   const safeNext = getSafeNextPath(searchParams.get("next"));
 
@@ -29,6 +34,8 @@ export async function GET(request: NextRequest) {
     isDeleted,
     isEmailUnconfirmed,
     blockedRole,
+    roleVerificationFailed,
+    profileSyncError,
   } = await syncClientProfile(supabase, data.user);
 
   if (blockedRole) {
@@ -36,6 +43,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(
       `${origin}/login?error=wrong_role_${blockedRole}`
     );
+  }
+
+  if (roleVerificationFailed || profileSyncError) {
+    await supabase.auth.signOut({ scope: "local" });
+    return NextResponse.redirect(`${origin}/login?error=auth_failed`);
   }
 
   if (isEmailUnconfirmed) {

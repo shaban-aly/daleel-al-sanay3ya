@@ -8,6 +8,7 @@ import {
   ScrollToTopButton,
   InstallPromptBanner,
 } from "@/components/layout";
+import { ClientSessionProvider } from "@/features/client-auth";
 import { SearchModal } from "@/features/search";
 import { FavoritesSync } from "@/features/favorites";
 import {
@@ -86,17 +87,19 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-150 overflow-x-clip">
-        <InstallPromptBanner />
-        <Header />
-        <main className="flex-1 w-full overflow-x-clip">
-          {children}
-        </main>
-        <Footer />
-        <MobileBottomNav />
-        <FloatingWhatsAppButton />
-        <ScrollToTopButton />
-        <SearchModal />
-        <FavoritesSync />
+        <ClientSessionProvider>
+          <InstallPromptBanner />
+          <Header />
+          <main className="flex-1 w-full overflow-x-clip">
+            {children}
+          </main>
+          <Footer />
+          <MobileBottomNav />
+          <FloatingWhatsAppButton />
+          <ScrollToTopButton />
+          <SearchModal />
+          <FavoritesSync />
+        </ClientSessionProvider>
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   Phone,
   User,
@@ -10,8 +11,8 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
+import { useClientSession } from "../hooks/useClientSession";
 import { updateClientProfileAction } from "../profile-actions";
-import { CLIENT_AUTH_CHANGED_EVENT } from "../hooks/useClientSignOut";
 import type { ClientAuthActionState, ClientProfile } from "../types";
 
 export interface AccountProfileFormProps {
@@ -21,16 +22,27 @@ export interface AccountProfileFormProps {
 const initialState: ClientAuthActionState = {};
 
 export function AccountProfileForm({ profile }: AccountProfileFormProps) {
+  const router = useRouter();
+  const { refresh } = useClientSession();
   const [state, formAction, isPending] = useActionState(
     updateClientProfileAction,
     initialState
   );
 
   useEffect(() => {
-    if (state.success) {
-      window.dispatchEvent(new Event(CLIENT_AUTH_CHANGED_EVENT));
-    }
-  }, [state]);
+    if (!state.success) return;
+    let cancelled = false;
+
+    (async () => {
+      await refresh();
+      if (cancelled) return;
+      router.refresh();
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state, refresh, router]);
 
   return (
     <section

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import { getFavoriteTechniciansAction } from "../actions";
+import { fetchFavoriteTechnicians } from "../hooks/useFavoriteTechnicians";
 import { TechnicianCard } from "@/features/technicians/components/TechnicianCard";
 import type { PublicTechnician } from "../types";
 import type { FavoritesGridProps } from "../types";
@@ -39,10 +39,10 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
 
     let isCancelled = false;
 
-    getFavoriteTechniciansAction(favorites)
+    fetchFavoriteTechnicians(favorites)
       .then((res) => {
         if (isCancelled) return;
-        if (res.success) {
+        if (res.success === true) {
           setLoadedState({
             items: res.data,
             fetchedIds: [...favorites],

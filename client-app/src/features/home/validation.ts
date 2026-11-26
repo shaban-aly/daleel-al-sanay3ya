@@ -1,3 +1,4 @@
+import { normalizeArabicDigits } from "@/lib/utils";
 import {
   CONTACT_SUBJECT_OPTIONS,
   type ContactFieldErrors,
@@ -11,11 +12,7 @@ const ALLOWED_SUBJECTS = new Set<string>(CONTACT_SUBJECT_OPTIONS);
  * تطبيع رقم الهاتف من الأرقام العربية الهندية وإزالة الرموز غير الرقمية
  */
 export function normalizeContactPhone(rawPhone: string): string {
-  const westernDigits = rawPhone.replace(/[٠-٩]/g, (digit) =>
-    String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))
-  );
-
-  let digits = westernDigits.replace(/\D/g, "");
+  let digits = normalizeArabicDigits(rawPhone).replace(/\D/g, "");
 
   if (digits.startsWith("201") && digits.length === 12) {
     digits = `0${digits.slice(2)}`;
@@ -56,10 +53,7 @@ export function validateContactInput(input: ContactFormInput) {
 
   if (!subject) {
     fieldErrors.subject = "يرجى اختيار موضوع الرسالة.";
-  } else if (
-    !ALLOWED_SUBJECTS.has(subject) &&
-    (subject.length < 2 || subject.length > 100)
-  ) {
+  } else if (!ALLOWED_SUBJECTS.has(subject)) {
     fieldErrors.subject = "يرجى اختيار موضوع صحيح للرسالة.";
   }
 

@@ -34,8 +34,8 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   const [stats, categories, featuredTechnicians] = await Promise.all([
     getHomeStats(),
-    getHomeCategories(24),
-    getHomeFeaturedTechnicians(6),
+    getHomeCategories(10),
+    getHomeFeaturedTechnicians(9),
   ]);
 
   const webSiteJsonLd = buildWebSiteJsonLd();

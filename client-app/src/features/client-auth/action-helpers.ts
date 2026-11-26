@@ -1,28 +1,48 @@
 import { headers } from "next/headers";
 import { getSiteUrl } from "@/lib/constants";
 
-export async function resolveOrigin(): Promise<string> {
+/**
+ * تحديد الأصل الآمن (Origin) لروابط المصادقة وإعادة التوجيه:
+ * في الإنتاج يُستخدم NEXT_PUBLIC_SITE_URL حصراً دون الوثوق بالهيدرز أو أصل الطلب،
+ * وفي التطوير المحلي يُسمح فقط بـ localhost/127.0.0.1 أو المضيف المُعرّف.
+ */
+export async function resolveSafeOrigin(request?: Request): Promise<string> {
   const siteUrl = getSiteUrl();
   if (process.env.NODE_ENV === "production") {
     return siteUrl;
   }
 
+  const configuredHost = new URL(siteUrl).host;
+  const isAllowedDevHost = (host: string) =>
+    host === configuredHost ||
+    /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(host);
+
+  if (request) {
+    try {
+      const parsed = new URL(request.url);
+      if (isAllowedDevHost(parsed.host)) {
+        return parsed.origin;
+      }
+    } catch {
+      // المتابعة للتحقق من الهيدرز في التطوير
+    }
+  }
+
   try {
     const h = await headers();
     const rawHost = (h.get("x-forwarded-host") || h.get("host") || "").trim();
-    const rawProto = (h.get("x-forwarded-proto") || "http").trim().toLowerCase();
+    const rawProto = (h.get("x-forwarded-proto") || "http")
+      .trim()
+      .toLowerCase();
     const proto = rawProto === "https" ? "https" : "http";
 
-    if (rawHost) {
-      const configuredHost = new URL(siteUrl).host;
-      const isLocalDevHost = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(rawHost);
-      if (rawHost === configuredHost || isLocalDevHost) {
-        return `${proto}://${rawHost}`;
-      }
+    if (rawHost && isAllowedDevHost(rawHost)) {
+      return `${proto}://${rawHost}`;
     }
   } catch {
     // استخدام رابط الموقع الافتراضي
   }
+
   return siteUrl;
 }
 

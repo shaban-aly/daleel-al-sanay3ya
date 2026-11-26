@@ -1,9 +1,11 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { mapAuthErrorMessage, resolveOrigin } from "./action-helpers";
-import { getSafeNextPath, syncClientProfile } from "./sync-profile";
+import { mapAuthErrorMessage, resolveSafeOrigin } from "./action-helpers";
+import { EMAIL_FORMAT_REGEX } from "./email-validation";
+import { requireVerifiedClient } from "./server-guard";
+import { getSafeNextPath } from "./sync-profile";
 import {
   getBlockedRoleErrorMessage,
   type ClientAuthActionState,
@@ -14,12 +16,16 @@ export async function resendConfirmationEmailAction(
   nextPath?: string
 ): Promise<{ error?: string; success?: string }> {
   const cleanEmail = email.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+  if (
+    !cleanEmail ||
+    cleanEmail.length > 254 ||
+    !EMAIL_FORMAT_REGEX.test(cleanEmail)
+  ) {
     return { error: "يرجى إدخال بريد إلكتروني صحيح." };
   }
 
   const safeNext = getSafeNextPath(nextPath);
-  const origin = await resolveOrigin();
+  const origin = await resolveSafeOrigin();
   const supabase = await createClient();
 
   const { error } = await supabase.auth.resend({
@@ -46,13 +52,13 @@ export async function requestPasswordResetAction(
 ): Promise<ClientAuthActionState> {
   const email = String(formData.get("email") || "").trim();
 
-  if (!email || !email.includes("@")) {
+  if (!email || email.length > 254 || !EMAIL_FORMAT_REGEX.test(email)) {
     return {
       fieldErrors: { email: "يرجى إدخال بريد إلكتروني صحيح." },
     };
   }
 
-  const origin = await resolveOrigin();
+  const origin = await resolveSafeOrigin();
   const supabase = await createClient();
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -88,60 +94,61 @@ export async function updatePasswordAction(
     };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const guard = await requireVerifiedClient({
+    syncIfMissing: true,
+    requireCompletedProfile: false,
+  });
 
-  if (!user) {
-    return {
-      error: "انتهت صلاحية رابط الاستعادة. يرجى طلب رابط جديد.",
-    };
+  if (!guard.ok) {
+    switch (guard.status) {
+      case "unauthenticated":
+        return {
+          error: "انتهت صلاحية رابط الاستعادة. يرجى طلب رابط جديد.",
+        };
+      case "blocked_role":
+        await guard.supabase.auth.signOut({ scope: "local" });
+        return { error: getBlockedRoleErrorMessage(guard.blockedRole) };
+      case "verification_failed":
+      case "profile_sync_error":
+        return {
+          error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
+        };
+      case "unconfirmed":
+        await guard.supabase.auth.signOut({ scope: "local" });
+        return {
+          error: "يرجى تأكيد بريدك الإلكتروني أولاً قبل تغيير كلمة المرور.",
+        };
+      case "banned_or_deleted":
+        await guard.supabase.auth.signOut({ scope: "local" });
+        return {
+          error: guard.isDeleted
+            ? "تم حذف هذا الحساب ولا يمكن تعديله."
+            : "تم تقييد هذا الحساب من قِبل الإدارة ولا يمكن تغيير كلمة المرور.",
+        };
+      case "incomplete_profile":
+        return {
+          error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
+        };
+    }
   }
 
-  const {
-    needsCompletion,
-    isBanned,
-    isDeleted,
-    isEmailUnconfirmed,
-    blockedRole,
-    roleVerificationFailed,
-  } = await syncClientProfile(supabase, user);
-
-  if (blockedRole) {
-    await supabase.auth.signOut({ scope: "local" });
-    return { error: getBlockedRoleErrorMessage(blockedRole) };
-  }
-
-  if (roleVerificationFailed) {
-    return {
-      error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
-    };
-  }
-
-  if (isEmailUnconfirmed) {
-    await supabase.auth.signOut({ scope: "local" });
-    return { error: "يرجى تأكيد بريدك الإلكتروني أولاً قبل تغيير كلمة المرور." };
-  }
-
-  if (isBanned || isDeleted) {
-    await supabase.auth.signOut({ scope: "local" });
-    return {
-      error: isDeleted
-        ? "تم حذف هذا الحساب ولا يمكن تعديله."
-        : "تم تقييد هذا الحساب من قِبل الإدارة ولا يمكن تغيير كلمة المرور.",
-    };
-  }
-
+  const { supabase, profile } = guard;
   const { error } = await supabase.auth.updateUser({ password });
 
   if (error) {
     return { error: mapAuthErrorMessage(error.message) };
   }
 
-  if (needsCompletion) {
-    redirect("/complete-profile?next=/account");
-  }
+  revalidatePath("/login");
+  revalidatePath("/complete-profile");
+  revalidatePath("/account");
 
-  redirect("/account?passwordUpdated=1");
+  const targetUrl = !profile.profile_completed
+    ? "/complete-profile?next=/account"
+    : "/account?passwordUpdated=1";
+
+  return {
+    success: "تم تحديث كلمة المرور بنجاح، جاري التحويل...",
+    redirectTo: targetUrl,
+  };
 }

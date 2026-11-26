@@ -11,7 +11,11 @@ import {
 import { buildAvatarUrl } from "@/lib/storage";
 import { formatArabicDate } from "@/lib/utils";
 import { FavoriteButton } from "@/features/favorites";
-import { TechnicianReviewsSection, type PublicReview } from "@/features/reviews";
+import {
+  TechnicianReviewsSection,
+  type PublicReview,
+  type RatingBreakdownRow,
+} from "@/features/reviews";
 import type { PublicTechnician } from "../types";
 import { TechnicianHeroImage } from "./TechnicianHeroImage";
 import { StickyProfileBar } from "./StickyProfileBar";
@@ -22,6 +26,7 @@ export interface TechnicianProfileViewProps {
   technician: PublicTechnician;
   relatedTechnicians?: PublicTechnician[];
   initialReviews?: PublicReview[];
+  ratingBreakdown?: RatingBreakdownRow[];
   categorySlug?: string;
   categorySortOrder?: number;
 }
@@ -33,6 +38,7 @@ export function TechnicianProfileView({
   technician,
   relatedTechnicians = [],
   initialReviews = [],
+  ratingBreakdown,
   categorySlug,
   categorySortOrder = 0,
 }: TechnicianProfileViewProps) {
@@ -183,6 +189,7 @@ export function TechnicianProfileView({
         avgRating={technician.avg_rating}
         reviewsCount={technician.reviews_count}
         initialReviews={initialReviews}
+        ratingBreakdown={ratingBreakdown}
       />
 
       {/* 6. حفظ ومشاركة الصفحة على الموبايل */}

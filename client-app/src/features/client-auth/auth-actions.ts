@@ -1,14 +1,36 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { mapAuthErrorMessage, resolveOrigin } from "./action-helpers";
-import { validateClientEmailDomain } from "./email-validation";
+import { mapAuthErrorMessage, resolveSafeOrigin } from "./action-helpers";
+import {
+  EMAIL_FORMAT_REGEX,
+  validateClientEmailDomain,
+} from "./email-validation";
 import { getSafeNextPath, syncClientProfile } from "./sync-profile";
 import {
   getBlockedRoleErrorMessage,
   type ClientAuthActionState,
 } from "./types";
+
+const GENERIC_SIGNUP_SUCCESS =
+  "تم إرسال رسالة تأكيد إلى بريدك الإلكتروني إذا لم يكن مسجلاً من قبل. يرجى فحص صندوق الوارد أو الرسائل غير المرغوب فيها.";
+
+function revalidateClientAuthPaths(safeNext: string) {
+  revalidatePath("/login");
+  revalidatePath("/complete-profile");
+  revalidatePath("/account");
+  const nextPathname = safeNext.split(/[?#]/)[0];
+  if (
+    nextPathname &&
+    nextPathname.startsWith("/") &&
+    nextPathname !== "/login" &&
+    nextPathname !== "/complete-profile" &&
+    nextPathname !== "/account"
+  ) {
+    revalidatePath(nextPathname);
+  }
+}
 
 export async function signInWithPasswordAction(
   _prevState: ClientAuthActionState,
@@ -18,7 +40,7 @@ export async function signInWithPasswordAction(
   const password = String(formData.get("password") || "");
   const safeNext = getSafeNextPath(String(formData.get("next") || "/"));
 
-  if (!email || !email.includes("@")) {
+  if (!email || email.length > 254 || !EMAIL_FORMAT_REGEX.test(email)) {
     return {
       fieldValues: { email },
       fieldErrors: { email: "يرجى إدخال بريد إلكتروني صحيح." },
@@ -69,6 +91,7 @@ export async function signInWithPasswordAction(
     isDeleted,
     blockedRole,
     roleVerificationFailed,
+    profileSyncError,
   } = await syncClientProfile(supabase, data.user);
 
   if (blockedRole) {
@@ -79,7 +102,7 @@ export async function signInWithPasswordAction(
     };
   }
 
-  if (roleVerificationFailed) {
+  if (roleVerificationFailed || profileSyncError) {
     await supabase.auth.signOut({ scope: "local" });
     return {
       error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
@@ -97,11 +120,19 @@ export async function signInWithPasswordAction(
     };
   }
 
+  revalidateClientAuthPaths(safeNext);
+
   if (needsCompletion) {
-    redirect(`/complete-profile?next=${encodeURIComponent(safeNext)}`);
+    return {
+      success: "تم تسجيل الدخول بنجاح، جاري تحويلك لاستكمال بياناتك...",
+      redirectTo: `/complete-profile?next=${encodeURIComponent(safeNext)}`,
+    };
   }
 
-  redirect(safeNext);
+  return {
+    success: "تم تسجيل الدخول بنجاح، جاري التحويل...",
+    redirectTo: safeNext,
+  };
 }
 
 export async function signUpWithPasswordAction(
@@ -121,7 +152,7 @@ export async function signUpWithPasswordAction(
       },
     };
   }
-  if (!email || !email.includes("@")) {
+  if (!email || email.length > 254 || !EMAIL_FORMAT_REGEX.test(email)) {
     return {
       fieldValues: { full_name: fullName, email },
       fieldErrors: { email: "يرجى إدخال بريد إلكتروني صحيح." },
@@ -134,7 +165,7 @@ export async function signUpWithPasswordAction(
     };
   }
 
-  const emailValidation = await validateClientEmailDomain(email);
+  const emailValidation = validateClientEmailDomain(email);
   if (!emailValidation.valid) {
     return {
       fieldValues: { full_name: fullName, email },
@@ -144,7 +175,7 @@ export async function signUpWithPasswordAction(
     };
   }
 
-  const origin = await resolveOrigin();
+  const origin = await resolveSafeOrigin();
   const supabase = await createClient();
 
   const { data, error } = await supabase.auth.signUp({
@@ -165,8 +196,9 @@ export async function signUpWithPasswordAction(
 
   if (data.user && data.user.identities && data.user.identities.length === 0) {
     return {
-      error: "هذا البريد الإلكتروني مسجل بالفعل. يمكنك تسجيل الدخول مباشرة.",
-      fieldValues: { full_name: fullName, email },
+      success: GENERIC_SIGNUP_SUCCESS,
+      needsEmailConfirmation: true,
+      pendingEmail: email,
     };
   }
 
@@ -174,8 +206,7 @@ export async function signUpWithPasswordAction(
     if (!data.user.email_confirmed_at) {
       await supabase.auth.signOut({ scope: "local" });
       return {
-        success:
-          "تم إنشاء الحساب! تم إرسال رسالة تأكيد إلى بريدك الإلكتروني لتفعيل الحساب.",
+        success: GENERIC_SIGNUP_SUCCESS,
         needsEmailConfirmation: true,
         pendingEmail: email,
       };
@@ -187,6 +218,7 @@ export async function signUpWithPasswordAction(
       isDeleted,
       blockedRole,
       roleVerificationFailed,
+      profileSyncError,
     } = await syncClientProfile(supabase, data.user);
 
     if (blockedRole) {
@@ -197,7 +229,7 @@ export async function signUpWithPasswordAction(
       };
     }
 
-    if (roleVerificationFailed) {
+    if (roleVerificationFailed || profileSyncError) {
       await supabase.auth.signOut({ scope: "local" });
       return {
         error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
@@ -213,16 +245,23 @@ export async function signUpWithPasswordAction(
       };
     }
 
+    revalidateClientAuthPaths(safeNext);
+
     if (needsCompletion) {
-      redirect(`/complete-profile?next=${encodeURIComponent(safeNext)}`);
+      return {
+        success: "تم إنشاء الحساب بنجاح، جاري تحويلك لاستكمال بياناتك...",
+        redirectTo: `/complete-profile?next=${encodeURIComponent(safeNext)}`,
+      };
     }
 
-    redirect(safeNext);
+    return {
+      success: "تم إنشاء الحساب بنجاح، جاري التحويل...",
+      redirectTo: safeNext,
+    };
   }
 
   return {
-    success:
-      "تم إنشاء الحساب! تم إرسال رسالة تأكيد إلى بريدك الإلكتروني لتفعيل الحساب.",
+    success: GENERIC_SIGNUP_SUCCESS,
     needsEmailConfirmation: true,
     pendingEmail: email,
   };

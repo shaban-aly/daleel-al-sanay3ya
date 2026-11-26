@@ -59,14 +59,18 @@ export default async function CategoryDetailPage({
     notFound();
   }
 
+  const selectedSort =
+    resolvedSearchParams.sort === "rating" ? "rating" : "recent";
+
   const [technicians, availableAreas] = await Promise.all([
     getCategoryTechnicians({
       categoryId: category.id,
       categorySlug: category.slug,
       areaId: resolvedSearchParams.area,
       query: resolvedSearchParams.q,
+      sort: selectedSort,
     }),
-    getCategoryAvailableAreas(category.id),
+    getCategoryAvailableAreas(category.id, category.slug),
   ]);
 
   const categoryPath = `/categories/${encodeURIComponent(category.slug)}`;

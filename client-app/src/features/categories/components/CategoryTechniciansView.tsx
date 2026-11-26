@@ -8,7 +8,6 @@ import { TechnicianCard } from "@/features/technicians";
 import { Pagination } from "@/components/ui";
 import { getCategoryColorVar } from "@/lib/utils";
 import { ITEMS_PER_PAGE } from "@/lib/constants";
-import { sortCategoryTechnicians } from "../utils";
 import type { Category } from "../types";
 import type { PublicTechnician } from "@/features/technicians/types";
 import { CategoryFiltersModal } from "./CategoryFiltersModal";
@@ -44,10 +43,7 @@ export function CategoryTechniciansView({
   const isFiltered = Boolean(activeArea || activeQuery || activeSort !== "recent");
   const activeFilterCount = (activeArea ? 1 : 0) + (activeSort !== "recent" ? 1 : 0);
 
-  const displayTechnicians = useMemo(
-    () => sortCategoryTechnicians(technicians, activeSort),
-    [technicians, activeSort]
-  );
+  const displayTechnicians = technicians;
 
   const totalPages = Math.ceil(displayTechnicians.length / ITEMS_PER_PAGE);
   const safePage = Math.max(1, Math.min(currentPage, totalPages || 1));

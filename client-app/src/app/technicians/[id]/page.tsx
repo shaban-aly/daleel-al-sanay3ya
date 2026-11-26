@@ -6,8 +6,10 @@ import {
   TechnicianProfileView,
   TechnicianSidebar,
 } from "@/features/technicians";
-import { getCategories } from "@/features/categories/queries";
-import { fetchTechnicianReviews } from "@/features/reviews/queries";
+import {
+  fetchTechnicianRatingBreakdown,
+  fetchTechnicianReviews,
+} from "@/features/reviews/queries";
 import { DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { buildAvatarUrl } from "@/lib/storage";
 import {
@@ -67,15 +69,22 @@ export default async function TechnicianDetailPage({
     notFound();
   }
 
-  const [categories, relatedTechnicians, initialReviews] = await Promise.all([
-    getCategories(),
-    getRelatedPublicTechnicians(technician.category_id, technician.id, 4),
-    fetchTechnicianReviews(technician.id),
-  ]);
+  const categorySortOrder = 0;
+  const categorySlug =
+    (technician as { category_slug?: string | null }).category_slug ??
+    undefined;
 
-  const categoryItem = categories.find((c) => c.id === technician.category_id);
-  const categorySortOrder = categoryItem ? categoryItem.sort_order : 0;
-  const categorySlug = categoryItem ? categoryItem.slug : undefined;
+  const [relatedTechnicians, initialReviews, ratingBreakdown] =
+    await Promise.all([
+      getRelatedPublicTechnicians(
+        technician.category_id,
+        technician.id,
+        4,
+        categorySlug
+      ).catch(() => []),
+      fetchTechnicianReviews(technician.id).catch(() => []),
+      fetchTechnicianRatingBreakdown(technician.id).catch(() => undefined),
+    ]);
 
   const breadcrumbItems = [
     { name: "الرئيسية", path: "/" },
@@ -109,6 +118,7 @@ export default async function TechnicianDetailPage({
               technician={technician}
               relatedTechnicians={relatedTechnicians}
               initialReviews={initialReviews}
+              ratingBreakdown={ratingBreakdown}
               categorySlug={categorySlug}
               categorySortOrder={categorySortOrder}
             />
