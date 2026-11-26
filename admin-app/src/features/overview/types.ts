@@ -5,6 +5,7 @@ export interface OverviewMetrics {
   expiredSubscriptions: number;
   expiringSoonCount: number;
   newMessages: number;
+  newServiceRequests: number;
   totalClients: number;
   publishedReviews: number;
   totalViews30d: number;

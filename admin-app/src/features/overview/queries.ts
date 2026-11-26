@@ -8,6 +8,7 @@ const EMPTY_METRICS: OverviewMetrics = {
   expiredSubscriptions: 0,
   expiringSoonCount: 0,
   newMessages: 0,
+  newServiceRequests: 0,
   totalClients: 0,
   publishedReviews: 0,
   totalViews30d: 0,
@@ -43,6 +44,7 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       expiredSubsRes,
       expiringSoonRes,
       newMessagesRes,
+      newServiceRequestsRes,
       totalClientsRes,
       publishedReviewsRes,
       engagementRes,
@@ -86,6 +88,12 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       // 6) رسائل التواصل الجديدة غير المقروءة
       supabase
         .from("contact_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "new"),
+
+      // 7) طلبات توفير الفنيين الجديدة
+      supabase
+        .from("service_requests")
         .select("id", { count: "exact", head: true })
         .eq("status", "new"),
 
@@ -140,6 +148,12 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
         newMessagesRes.error.message
       );
     }
+    if (newServiceRequestsRes.error) {
+      console.error(
+        "Error fetching new service requests count:",
+        newServiceRequestsRes.error.message
+      );
+    }
     if (totalClientsRes.error) {
       console.error(
         "Error fetching total clients count:",
@@ -170,6 +184,7 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       expiredSubscriptions: expiredSubsRes.count ?? 0,
       expiringSoonCount: expiringSoonRes.count ?? 0,
       newMessages: newMessagesRes.count ?? 0,
+      newServiceRequests: newServiceRequestsRes.count ?? 0,
       totalClients: totalClientsRes.count ?? 0,
       publishedReviews: publishedReviewsRes.count ?? 0,
       totalViews30d: Number(rawEngagement?.total_views_30d ?? 0) || 0,

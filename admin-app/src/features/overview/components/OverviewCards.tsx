@@ -11,6 +11,7 @@ import {
   TrendingUp,
   Star,
   UserCheck,
+  ClipboardList,
 } from "lucide-react";
 import type { OverviewMetrics } from "../types";
 import { OverviewEngagementCard } from "./OverviewEngagementCard";
@@ -135,8 +136,35 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
         expiringSoonCount={metrics.expiringSoonCount}
       />
 
-      {/* 3) بطاقتا إحصائيات العملاء والتقييمات */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
+      {/* 3) بطاقات إحصائيات طلبات الفنيين والعملاء والتقييمات */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5">
+        <Link
+          href="/service-requests?tab=new"
+          className="group bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-4 flex items-center justify-between gap-3 hover:bg-elevated/40 hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <div className="flex items-center gap-3">
+            <div
+              className={`size-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                metrics.newServiceRequests > 0
+                  ? "bg-warning/15 text-warning border-warning/25"
+                  : "bg-elevated text-muted-foreground border-border-strong"
+              }`}
+            >
+              <ClipboardList className="size-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs sm:text-sm font-semibold text-muted-foreground">طلبات الفنيين الجديدة</p>
+              <p className="text-xl sm:text-2xl font-extrabold text-foreground">
+                <span dir="ltr" className="tabular-nums">{metrics.newServiceRequests}</span>
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
+            <span>إدارة الطلبات</span>
+            <ArrowUpRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+          </span>
+        </Link>
+
         <Link
           href="/users"
           className="group bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-4 flex items-center justify-between gap-3 hover:bg-elevated/40 hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

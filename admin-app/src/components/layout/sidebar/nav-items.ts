@@ -5,6 +5,7 @@ import {
   Receipt,
   Layers,
   MessageSquare,
+  ClipboardList,
   Star,
 } from "lucide-react";
 
@@ -40,6 +41,11 @@ export const navItems: NavItem[] = [
     label: "رسائل التواصل",
     href: "/messages",
     icon: MessageSquare,
+  },
+  {
+    label: "طلبات الفنيين",
+    href: "/service-requests",
+    icon: ClipboardList,
   },
   {
     label: "التقييمات",

@@ -7,6 +7,7 @@ import {
   Layers,
   MapPin,
   MessageSquare,
+  ClipboardList,
   ArrowUpRight,
   Star,
   UserCheck,
@@ -61,6 +62,13 @@ export default async function AdminOverviewPage() {
       badge: metrics.newMessages,
     },
     {
+      title: "طلبات الفنيين",
+      description: "متابعة طلبات توفير الصنايعية والتواصل مع العملاء",
+      href: "/service-requests",
+      icon: ClipboardList,
+      badge: metrics.newServiceRequests,
+    },
+    {
       title: "إدارة التقييمات",
       description: "مراجعة تقييمات العملاء وإظهارها أو إخفاؤها أو حذفها",
       href: "/reviews",
@@ -87,6 +95,39 @@ export default async function AdminOverviewPage() {
           </p>
         </div>
       </div>
+
+      {/* تنبيه وجود طلبات فنيين جديدة */}
+      {metrics.newServiceRequests > 0 && (
+        <Link
+          href="/service-requests?tab=new"
+          className="bg-warning/15 border border-warning/40 rounded-[var(--radius-card)] p-4 flex items-center justify-between gap-3 hover:bg-warning/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-xl bg-warning text-on-warning flex items-center justify-center shrink-0">
+              <ClipboardList className="size-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-foreground">
+                لديك{" "}
+                <span dir="ltr" className="tabular-nums">
+                  {metrics.newServiceRequests}
+                </span>{" "}
+                طلب توفير فني جديد بانتظار المتابعة
+              </p>
+              <p className="text-xs text-muted-foreground">
+                اضغط هنا للانتقال إلى طلبات الفنيين والتواصل مع العملاء
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-accent shrink-0">
+            <span>عرض الطلبات</span>
+            <ArrowUpRight
+              className="size-4 rtl:-scale-x-100"
+              aria-hidden="true"
+            />
+          </span>
+        </Link>
+      )}
 
       {/* تنبيه وجود رسائل تواصل جديدة */}
       {metrics.newMessages > 0 && (
