@@ -8,4 +8,5 @@ export * from "./TechnicianEngagementModal";
 export * from "./ConfirmDeleteUnclaimedModal";
 export * from "./ExpiringWarningBanner";
 export * from "./AddTechnicianModal";
+export * from "./EditTechnicianModal";
 export * from "./TechniciansManager";

@@ -1,0 +1,123 @@
+"use client";
+
+import * as React from "react";
+import { VerificationModal } from "./VerificationModal";
+import { ExtendSubscriptionModal } from "./ExtendSubscriptionModal";
+import { TechnicianEngagementModal } from "./TechnicianEngagementModal";
+import { ConfirmDeleteUnclaimedModal } from "./ConfirmDeleteUnclaimedModal";
+import { AddTechnicianModal } from "./AddTechnicianModal";
+import {
+  EditTechnicianModal,
+  type EditTechnicianPayload,
+} from "./EditTechnicianModal";
+import type { Category, Area } from "@/features/taxonomy";
+import type { TechnicianListItem } from "../types";
+
+export interface TechniciansModalsProps {
+  activeModal: string | null;
+  activeTech: TechnicianListItem | null;
+  categories: Category[];
+  areas: Area[];
+  isProcessing: boolean;
+  onClose: () => void;
+  onApprove: (tech: TechnicianListItem, onSuccess?: () => void) => Promise<void>;
+  onReject: (
+    tech: TechnicianListItem,
+    reason: string,
+    onSuccess?: () => void
+  ) => Promise<void>;
+  onToggleVerified: (tech: TechnicianListItem) => Promise<void>;
+  onExtendSubscription: (
+    tech: TechnicianListItem,
+    days: number,
+    onSuccess?: () => void
+  ) => Promise<void>;
+  onDeleteUnclaimed: (
+    tech: TechnicianListItem,
+    onSuccess?: () => void
+  ) => Promise<void>;
+  onTechnicianAdded: (newTech: { id: string; fullName: string }) => void;
+  onUpdateTechnician: (
+    tech: TechnicianListItem,
+    payload: EditTechnicianPayload
+  ) => Promise<{ ok: boolean; error?: string }>;
+}
+
+export const TechniciansModals: React.FC<TechniciansModalsProps> = ({
+  activeModal,
+  activeTech,
+  categories,
+  areas,
+  isProcessing,
+  onClose,
+  onApprove,
+  onReject,
+  onToggleVerified,
+  onExtendSubscription,
+  onDeleteUnclaimed,
+  onTechnicianAdded,
+  onUpdateTechnician,
+}) => {
+  const verificationModalTech = activeModal === "verify" ? activeTech : null;
+  const editModalTech = activeModal === "edit" ? activeTech : null;
+  const extendModalTech = activeModal === "extend" ? activeTech : null;
+  const engagementModalTech = activeModal === "engagement" ? activeTech : null;
+  const deleteModalTech =
+    activeModal === "delete" && activeTech?.user_id === null ? activeTech : null;
+
+  return (
+    <>
+      <VerificationModal
+        isOpen={activeModal === "verify" && Boolean(verificationModalTech)}
+        onClose={onClose}
+        technician={verificationModalTech}
+        onApprove={(tech) => onApprove(tech, onClose)}
+        onReject={(tech, reason) => onReject(tech, reason, onClose)}
+        onToggleVerified={onToggleVerified}
+        isProcessing={isProcessing}
+      />
+
+      <ExtendSubscriptionModal
+        isOpen={activeModal === "extend" && Boolean(extendModalTech)}
+        onClose={onClose}
+        technician={extendModalTech}
+        onConfirmExtend={(tech, days) =>
+          onExtendSubscription(tech, days, onClose)
+        }
+        isProcessing={isProcessing}
+      />
+
+      <TechnicianEngagementModal
+        isOpen={activeModal === "engagement" && Boolean(engagementModalTech)}
+        onClose={onClose}
+        technician={engagementModalTech}
+      />
+
+      <ConfirmDeleteUnclaimedModal
+        isOpen={activeModal === "delete" && Boolean(deleteModalTech)}
+        onClose={onClose}
+        technician={deleteModalTech}
+        onConfirmDelete={(tech) => onDeleteUnclaimed(tech, onClose)}
+        isProcessing={isProcessing}
+      />
+
+      <AddTechnicianModal
+        isOpen={activeModal === "add"}
+        onClose={onClose}
+        categories={categories}
+        areas={areas}
+        onSuccess={onTechnicianAdded}
+      />
+
+      <EditTechnicianModal
+        isOpen={activeModal === "edit" && Boolean(editModalTech)}
+        onClose={onClose}
+        technician={editModalTech}
+        categories={categories}
+        areas={areas}
+        onSave={onUpdateTechnician}
+        isProcessing={isProcessing}
+      />
+    </>
+  );
+};

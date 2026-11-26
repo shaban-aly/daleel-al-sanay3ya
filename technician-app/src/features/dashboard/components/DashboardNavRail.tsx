@@ -127,32 +127,47 @@ export function DashboardNavRail({
       );
     });
 
+  const renderStatusPlanBox = () => (
+    <div className="rounded-xl border border-border bg-elevated px-3 py-2.5 text-xs space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className={`font-bold ${visibility.isPubliclyVisible ? "text-action-text" : "text-muted-foreground"}`}>
+          {visibility.isPubliclyVisible ? "ظاهر في الدليل" : "مخفي حالياً"}
+        </span>
+        {visibility.daysRemaining !== null && visibility.daysRemaining > 0 && (
+          <span className="font-semibold text-foreground">
+            <span dir="ltr" className="tabular-nums font-bold">{visibility.daysRemaining}</span> يوم متبقي
+          </span>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-1.5 text-start">
+        <span className="text-muted-foreground shrink-0">الخطة الحالية:</span>
+        <span className="font-bold text-accent-text">{currentPlan.label}</span>
+      </div>
+    </div>
+  );
+
   return (
     <>
       <div className="lg:hidden space-y-4">
-        <Card className="p-4 flex items-center gap-3.5">
-          <Avatar className="size-14 border border-border-strong shrink-0">
-            {avatarSrc && <AvatarImage src={avatarSrc} alt={profile.full_name} />}
-            <AvatarFallback colorVar={categoryColorVar}>{initialChar}</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1 space-y-1 text-start">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <p className="text-base font-bold text-foreground truncate">{profile.full_name}</p>
-              {!visibility.isPubliclyVisible && (
-                <Badge variant={approvalVariant}>{approvalLabel}</Badge>
-              )}
-              {profile.is_verified && <Badge variant="verified">موثق</Badge>}
+        <Card className="p-4 space-y-3">
+          <div className="flex items-center gap-3.5 text-start">
+            <Avatar className="size-14 border border-border-strong shrink-0">
+              {avatarSrc && <AvatarImage src={avatarSrc} alt={profile.full_name} />}
+              <AvatarFallback colorVar={categoryColorVar}>{initialChar}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="text-base font-bold leading-snug text-foreground">{profile.full_name}</p>
+                {!visibility.isPubliclyVisible && (
+                  <Badge variant={approvalVariant}>{approvalLabel}</Badge>
+                )}
+                {profile.is_verified && <Badge variant="verified">موثق</Badge>}
+              </div>
+              <p className="text-xs font-semibold text-muted-foreground leading-relaxed">{subtitle}</p>
             </div>
-            <p className="text-xs font-semibold text-muted-foreground truncate">{subtitle}</p>
-            <p className="text-xs font-semibold text-accent-text truncate">{currentPlan.label}</p>
           </div>
-          <span
-            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
-              visibility.isPubliclyVisible ? "bg-action/15 text-action-text" : "bg-elevated text-muted-foreground border border-border-strong"
-            }`}
-          >
-            {visibility.isPubliclyVisible ? "ظاهر في الدليل" : "مخفي"}
-          </span>
+
+          {renderStatusPlanBox()}
         </Card>
 
         <nav aria-label="أقسام لوحة الصنايعي" className="flex items-center gap-1.5 rounded-xl border border-border bg-elevated p-1.5 lg:hidden">
@@ -177,22 +192,7 @@ export function DashboardNavRail({
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-elevated px-3 py-2.5 text-xs space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className={`font-bold ${visibility.isPubliclyVisible ? "text-action-text" : "text-muted-foreground"}`}>
-                {visibility.isPubliclyVisible ? "ظاهر في الدليل" : "مخفي حالياً"}
-              </span>
-              {visibility.daysRemaining !== null && visibility.daysRemaining > 0 && (
-                <span className="font-semibold text-foreground">
-                  <span dir="ltr" className="tabular-nums font-bold">{visibility.daysRemaining}</span> يوم متبقي
-                </span>
-              )}
-            </div>
-            <div className="flex items-center justify-between gap-2 border-t border-border pt-1.5 text-start">
-              <span className="text-muted-foreground shrink-0">الخطة الحالية:</span>
-              <span className="font-bold text-accent-text truncate">{currentPlan.label}</span>
-            </div>
-          </div>
+          {renderStatusPlanBox()}
         </Card>
 
         <nav aria-label="أقسام لوحة الصنايعي" className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-2 space-y-1">

@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   BarChart3,
   CalendarPlus,
+  Pencil,
   Power,
   BellRing,
   Trash2,
@@ -20,6 +21,7 @@ import {
 export interface TechnicianRowActionsProps {
   tech: TechnicianListItem;
   layout?: "table" | "card";
+  onOpenEdit: (tech: TechnicianListItem) => void;
   onOpenVerification: (tech: TechnicianListItem) => void;
   onOpenEngagement: (tech: TechnicianListItem) => void;
   onOpenExtend: (tech: TechnicianListItem) => void;
@@ -33,6 +35,7 @@ export interface TechnicianRowActionsProps {
 export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
   tech,
   layout = "table",
+  onOpenEdit,
   onOpenVerification,
   onOpenEngagement,
   onOpenExtend,
@@ -64,7 +67,20 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
           : "grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-border"
       }
     >
-      {/* 1) تبديل شارة التوثيق اليدوي (موثق) */}
+      {/* 1) تعديل بيانات الصنايعي */}
+      <button
+        type="button"
+        onClick={() => onOpenEdit(tech)}
+        disabled={isProcessing}
+        aria-label={`تعديل بيانات الصنايعي ${tech.full_name}`}
+        title="تعديل البيانات"
+        className={`${btnBase} bg-elevated hover:bg-popover border-border text-foreground hover:text-accent hover:border-accent`}
+      >
+        <Pencil className="size-4 shrink-0" aria-hidden="true" />
+        {showLabels && <span>تعديل</span>}
+      </button>
+
+      {/* 2) تبديل شارة التوثيق اليدوي (موثق) */}
       <button
         type="button"
         onClick={() => onToggleVerified(tech)}

@@ -49,3 +49,14 @@ export interface CreateAdminTechnicianInput {
   avatarUrl?: string;
   subscriptionDays?: number;
 }
+
+export interface UpdateAdminTechnicianInput {
+  id: string;
+  fullName: string;
+  categoryId: string;
+  areaId: string;
+  phone: string;
+  whatsapp: string;
+  bio?: string | null;
+  avatarUrl?: string | null;
+}

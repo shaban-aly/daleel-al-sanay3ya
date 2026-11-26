@@ -19,6 +19,7 @@ export const AvatarUploadField: React.FC<AvatarUploadFieldProps> = ({
   onError,
   disabled = false,
 }) => {
+  const inputId = React.useId();
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -82,10 +83,10 @@ export const AvatarUploadField: React.FC<AvatarUploadFieldProps> = ({
             onChange={handleFileChange}
             disabled={disabled}
             className="hidden"
-            id="avatar-upload"
+            id={inputId}
           />
           <label
-            htmlFor="avatar-upload"
+            htmlFor={inputId}
             tabIndex={0}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {

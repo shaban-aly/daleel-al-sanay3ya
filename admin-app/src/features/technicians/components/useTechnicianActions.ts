@@ -1,7 +1,10 @@
 "use client";
 
 import * as React from "react";
+import type { Category, Area } from "@/features/taxonomy";
+import { sanitizePhoneNumber, sanitizeWhatsappNumber } from "@/lib/utils";
 import type { TechnicianListItem } from "../types";
+import type { EditTechnicianPayload } from "./EditTechnicianModal";
 import {
   approveTechnicianAction,
   markExpiryRemindedAction,
@@ -12,6 +15,7 @@ import {
 import {
   deleteUnclaimedTechnicianAction,
   manualExtendSubscriptionAction,
+  updateTechnicianByAdminAction,
 } from "../management-actions";
 
 export interface FeedbackState {
@@ -38,7 +42,9 @@ function computeSubscriptionState(endsAt: string | null): {
 }
 
 export function useTechnicianActions(
-  initialTechnicians: TechnicianListItem[]
+  initialTechnicians: TechnicianListItem[],
+  categories: Category[] = [],
+  areas: Area[] = []
 ) {
   const [technicians, setTechnicians] =
     React.useState<TechnicianListItem[]>(initialTechnicians);
@@ -323,6 +329,77 @@ export function useTechnicianActions(
     }
   };
 
+  const handleUpdateTechnician = async (
+    tech: TechnicianListItem,
+    payload: EditTechnicianPayload,
+    onSuccessCallback?: () => void
+  ): Promise<{ ok: boolean; error?: string }> => {
+    setIsProcessing(true);
+    setFeedback(null);
+    try {
+      const res = await updateTechnicianByAdminAction({
+        id: tech.id,
+        fullName: payload.fullName,
+        categoryId: payload.categoryId,
+        areaId: payload.areaId,
+        phone: payload.phone,
+        whatsapp: payload.whatsapp,
+        bio: payload.bio,
+        avatarUrl: payload.avatarUrl,
+      });
+
+      if (res.success && res.data) {
+        const nextCategory = categories.find((c) => c.id === payload.categoryId);
+        const nextArea = areas.find((a) => a.id === payload.areaId);
+        const cleanPhone = sanitizePhoneNumber(payload.phone);
+        const cleanWhatsapp = sanitizeWhatsappNumber(payload.whatsapp);
+        const { updatedAt, avatarUrl, fullAvatarUrl } = res.data;
+
+        setTechnicians((prev) =>
+          prev.map((item) =>
+            item.id === tech.id
+              ? {
+                  ...item,
+                  full_name: payload.fullName,
+                  category_id: payload.categoryId,
+                  category_name: nextCategory?.name ?? item.category_name,
+                  category_slug: nextCategory?.slug ?? item.category_slug,
+                  category_sort_order:
+                    nextCategory?.sort_order ?? item.category_sort_order,
+                  area_id: payload.areaId,
+                  area_name: nextArea?.name ?? item.area_name,
+                  area_slug: nextArea?.slug ?? item.area_slug,
+                  phone: cleanPhone,
+                  whatsapp: cleanWhatsapp,
+                  bio: payload.bio,
+                  avatar_url: avatarUrl,
+                  full_avatar_url: fullAvatarUrl,
+                  updated_at: updatedAt,
+                }
+              : item
+          )
+        );
+        setFeedback({
+          type: "success",
+          message: `تم تحديث بيانات الصنايعي (${payload.fullName}) بنجاح.`,
+        });
+        onSuccessCallback?.();
+        return { ok: true };
+      }
+
+      const errorMsg =
+        (!res.success ? res.error : null) || "فشل تحديث بيانات الصنايعي";
+      setFeedback({ type: "error", message: errorMsg });
+      return { ok: false, error: errorMsg };
+    } catch {
+      const errorMsg = "حدث خطأ غير متوقع أثناء تعديل بيانات الصنايعي";
+      setFeedback({ type: "error", message: errorMsg });
+      return { ok: false, error: errorMsg };
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   return {
     technicians,
     isProcessing,
@@ -335,5 +412,6 @@ export function useTechnicianActions(
     handleToggleVerified,
     handleMarkExpiryReminded,
     handleDeleteUnclaimed,
+    handleUpdateTechnician,
   };
 }

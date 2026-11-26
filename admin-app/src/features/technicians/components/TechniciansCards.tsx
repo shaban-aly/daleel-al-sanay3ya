@@ -17,6 +17,7 @@ import type { TechnicianListItem } from "../types";
 export interface TechniciansCardsProps {
   technicians: TechnicianListItem[];
   duplicatePhoneIds: Set<string>;
+  onOpenEdit: (tech: TechnicianListItem) => void;
   onOpenVerification: (tech: TechnicianListItem) => void;
   onOpenEngagement: (tech: TechnicianListItem) => void;
   onOpenExtend: (tech: TechnicianListItem) => void;
@@ -30,6 +31,7 @@ export interface TechniciansCardsProps {
 export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
   technicians,
   duplicatePhoneIds,
+  onOpenEdit,
   onOpenVerification,
   onOpenEngagement,
   onOpenExtend,
@@ -153,6 +155,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
             <TechnicianRowActions
               tech={tech}
               layout="card"
+              onOpenEdit={onOpenEdit}
               onOpenVerification={onOpenVerification}
               onOpenEngagement={onOpenEngagement}
               onOpenExtend={onOpenExtend}

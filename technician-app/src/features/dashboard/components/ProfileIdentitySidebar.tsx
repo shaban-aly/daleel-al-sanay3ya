@@ -1,7 +1,7 @@
 import { Lock } from "lucide-react";
 import { Card, WhatsAppIcon } from "@/components/ui";
 import { ADMIN_WHATSAPP_NUMBER } from "@/lib/constants";
-import { formatEgyptianWhatsAppUrl } from "@/lib/utils";
+import { formatEgyptianWhatsAppUrl, sanitizePhoneNumber } from "@/lib/utils";
 import type { TechnicianProfile } from "../types";
 import { ProfileAvatarPicker } from "./ProfileAvatarPicker";
 
@@ -24,10 +24,14 @@ export function ProfileIdentitySidebar({
   onFileReady,
   onCompressingChange,
 }: ProfileIdentitySidebarProps) {
+  const categoryName = profile.category?.name?.trim() || "غير محددة";
+  const displayPhone = sanitizePhoneNumber(profile.phone ?? "") || "غير متاح";
+  const fullName = profile.full_name?.trim() || "غير محدد";
+
   const lockedSupportUrl = isApproved
     ? formatEgyptianWhatsAppUrl(
         ADMIN_WHATSAPP_NUMBER,
-        `السلام عليكم، أنا الصنايعي ${profile.full_name} وأرغب في طلب تعديل بياناتي المقفولة (الاسم أو المهنة).`
+        `السلام عليكم، أنا الصنايعي ${fullName} (المهنة: ${categoryName} - رقم الهاتف: ${displayPhone})، وأرغب في طلب تعديل بياناتي المقفولة (الاسم أو المهنة) إلى:`
       )
     : "";
 

@@ -6,11 +6,7 @@ import { Search, UserPlus } from "lucide-react";
 import { Input, Button, Pagination } from "@/components/ui";
 import { useUrlState } from "@/lib/hooks";
 import { TechniciansTable } from "./TechniciansTable";
-import { VerificationModal } from "./VerificationModal";
-import { ExtendSubscriptionModal } from "./ExtendSubscriptionModal";
-import { AddTechnicianModal } from "./AddTechnicianModal";
-import { TechnicianEngagementModal } from "./TechnicianEngagementModal";
-import { ConfirmDeleteUnclaimedModal } from "./ConfirmDeleteUnclaimedModal";
+import { TechniciansModals } from "./TechniciansModals";
 import { ExpiringWarningBanner } from "./ExpiringWarningBanner";
 import { TechnicianStatsTabs, type TabType } from "./TechnicianStatsTabs";
 import { TechnicianFeedbackBanner } from "./TechnicianFeedbackBanner";
@@ -74,7 +70,8 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
     handleToggleVerified,
     handleMarkExpiryReminded,
     handleDeleteUnclaimed,
-  } = useTechnicianActions(initialTechnicians);
+    handleUpdateTechnician,
+  } = useTechnicianActions(initialTechnicians, categories, areas);
 
   // مزامنة حالة البحث مع الرابط (URL State)
   const [prevUrlQ, setPrevUrlQ] = React.useState(urlQ);
@@ -97,13 +94,6 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
     if (!activeId) return null;
     return technicians.find((t) => t.id === activeId) || null;
   }, [activeId, technicians]);
-
-  const verificationModalTech = activeModal === "verify" ? activeTech : null;
-  const extendModalTech = activeModal === "extend" ? activeTech : null;
-  const engagementModalTech = activeModal === "engagement" ? activeTech : null;
-  const deleteModalTech =
-    activeModal === "delete" && activeTech?.user_id === null ? activeTech : null;
-  const isAddModalOpen = activeModal === "add";
 
   // إحصائيات التبويبات والأرقام المكررة والتذكيرات
   const counts = React.useMemo(
@@ -230,6 +220,7 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
       <TechniciansTable
         technicians={paginatedTechnicians}
         duplicatePhoneIds={duplicatePhoneIds}
+        onOpenEdit={(tech) => openModal("edit", tech.id)}
         onOpenVerification={(tech) => openModal("verify", tech.id)}
         onOpenEngagement={(tech) => openModal("engagement", tech.id)}
         onOpenExtend={(tech) => openModal("extend", tech.id)}
@@ -249,46 +240,25 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
         showFirstLast={true}
       />
 
-      <VerificationModal
-        isOpen={activeModal === "verify" && Boolean(verificationModalTech)}
-        onClose={closeModal}
-        technician={verificationModalTech}
-        onApprove={(tech) => handleApprove(tech, closeModal)}
-        onReject={(tech, reason) => handleReject(tech, reason, closeModal)}
-        onToggleVerified={handleToggleVerified}
-        isProcessing={isProcessing}
-      />
-
-      <ExtendSubscriptionModal
-        isOpen={activeModal === "extend" && Boolean(extendModalTech)}
-        onClose={closeModal}
-        technician={extendModalTech}
-        onConfirmExtend={(tech, days) =>
-          handleExtendSubscription(tech, days, closeModal)
-        }
-        isProcessing={isProcessing}
-      />
-
-      <TechnicianEngagementModal
-        isOpen={activeModal === "engagement" && Boolean(engagementModalTech)}
-        onClose={closeModal}
-        technician={engagementModalTech}
-      />
-
-      <ConfirmDeleteUnclaimedModal
-        isOpen={activeModal === "delete" && Boolean(deleteModalTech)}
-        onClose={closeModal}
-        technician={deleteModalTech}
-        onConfirmDelete={(tech) => handleDeleteUnclaimed(tech, closeModal)}
-        isProcessing={isProcessing}
-      />
-
-      <AddTechnicianModal
-        isOpen={isAddModalOpen}
-        onClose={closeModal}
+      <TechniciansModals
+        activeModal={activeModal}
+        activeTech={activeTech}
         categories={categories}
         areas={areas}
-        onSuccess={handleTechnicianAdded}
+        isProcessing={isProcessing}
+        onClose={closeModal}
+        onApprove={handleApprove}
+        onReject={handleReject}
+        onToggleVerified={handleToggleVerified}
+        onExtendSubscription={handleExtendSubscription}
+        onDeleteUnclaimed={handleDeleteUnclaimed}
+        onTechnicianAdded={handleTechnicianAdded}
+        onUpdateTechnician={(tech, payload) =>
+          handleUpdateTechnician(tech, payload, () => {
+            closeModal();
+            router.refresh();
+          })
+        }
       />
     </div>
   );

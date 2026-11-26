@@ -21,6 +21,7 @@ import type { TechnicianListItem } from "../types";
 export interface TechniciansTableProps {
   technicians: TechnicianListItem[];
   duplicatePhoneIds: Set<string>;
+  onOpenEdit: (tech: TechnicianListItem) => void;
   onOpenVerification: (tech: TechnicianListItem) => void;
   onOpenEngagement: (tech: TechnicianListItem) => void;
   onOpenExtend: (tech: TechnicianListItem) => void;
@@ -34,6 +35,7 @@ export interface TechniciansTableProps {
 export const TechniciansTable: React.FC<TechniciansTableProps> = ({
   technicians,
   duplicatePhoneIds,
+  onOpenEdit,
   onOpenVerification,
   onOpenEngagement,
   onOpenExtend,
@@ -204,6 +206,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                     <TechnicianRowActions
                       tech={tech}
                       layout="table"
+                      onOpenEdit={onOpenEdit}
                       onOpenVerification={onOpenVerification}
                       onOpenEngagement={onOpenEngagement}
                       onOpenExtend={onOpenExtend}
@@ -224,6 +227,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
       <TechniciansCards
         technicians={technicians}
         duplicatePhoneIds={duplicatePhoneIds}
+        onOpenEdit={onOpenEdit}
         onOpenVerification={onOpenVerification}
         onOpenEngagement={onOpenEngagement}
         onOpenExtend={onOpenExtend}

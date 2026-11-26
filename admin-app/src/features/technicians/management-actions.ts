@@ -10,13 +10,16 @@ import {
 } from "@/lib/actions";
 import {
   buildTechnicianCacheTags,
+  extractRelationSlug,
   resolveTechnicianCategorySlug,
 } from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
+import { buildAvatarUrl } from "@/lib/storage";
 import { sanitizePhoneNumber, sanitizeWhatsappNumber } from "@/lib/utils";
 import type {
   CreateAdminTechnicianInput,
   TechnicianActionResult,
+  UpdateAdminTechnicianInput,
 } from "./types";
 
 const MAX_FULL_NAME_LENGTH = 100;
@@ -30,6 +33,124 @@ const MIME_TO_EXT: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
 };
+
+interface ValidatedTechnicianFields {
+  fullName: string;
+  categoryId: string;
+  areaId: string;
+  cleanPhone: string;
+  cleanWhatsapp: string;
+  trimmedBio: string;
+  safeAvatarUrl: string | null;
+}
+
+function validateTechnicianFields(input: {
+  fullName: unknown;
+  categoryId: unknown;
+  areaId: unknown;
+  phone: unknown;
+  whatsapp: unknown;
+  bio?: unknown;
+  avatarUrl?: unknown;
+}):
+  | { ok: true; data: ValidatedTechnicianFields }
+  | { ok: false; error: string } {
+  const fullName =
+    typeof input.fullName === "string" ? input.fullName.trim() : "";
+  if (!fullName || fullName.length < 2) {
+    return { ok: false, error: "الاسم الكامل مطلوب (حرفان على الأقل)" };
+  }
+  if (fullName.length > MAX_FULL_NAME_LENGTH) {
+    return {
+      ok: false,
+      error: `الاسم الكامل يجب ألا يتجاوز ${MAX_FULL_NAME_LENGTH} حرف`,
+    };
+  }
+
+  const trimmedBio = typeof input.bio === "string" ? input.bio.trim() : "";
+  if (trimmedBio.length > MAX_BIO_LENGTH) {
+    return {
+      ok: false,
+      error: `النبذة المختصرة يجب ألا تتجاوز ${MAX_BIO_LENGTH} حرف`,
+    };
+  }
+
+  const categoryId = parseValidUuid(input.categoryId);
+  if (!categoryId) {
+    return { ok: false, error: "يرجى اختيار مهنة صالحة" };
+  }
+
+  const areaId = parseValidUuid(input.areaId);
+  if (!areaId) {
+    return { ok: false, error: "يرجى اختيار منطقة صالحة" };
+  }
+
+  const cleanPhone = sanitizePhoneNumber(
+    typeof input.phone === "string" ? input.phone : ""
+  );
+  if (!/^01[0125][0-9]{8}$/.test(cleanPhone)) {
+    return {
+      ok: false,
+      error: "رقم الهاتف غير صالح، يجب أن يكون رقم محمول مصري (01xxxxxxxxx)",
+    };
+  }
+
+  const cleanWhatsapp = sanitizeWhatsappNumber(
+    typeof input.whatsapp === "string" ? input.whatsapp : ""
+  );
+  if (!/^201[0125][0-9]{8}$/.test(cleanWhatsapp)) {
+    return {
+      ok: false,
+      error:
+        "رقم الواتساب غير صالح، يجب أن يبدأ بـ 01 أو 201 ويتكون من أرقام صحيحة",
+    };
+  }
+
+  let safeAvatarUrl: string | null = null;
+  const trimmedAvatar =
+    typeof input.avatarUrl === "string" ? input.avatarUrl.trim() : "";
+  if (trimmedAvatar) {
+    const sanitized = sanitizeStoragePath(trimmedAvatar);
+    if (!sanitized || !AVATAR_PATH_REGEX.test(sanitized)) {
+      return { ok: false, error: "مسار الصورة الشخصية غير صالح" };
+    }
+    safeAvatarUrl = sanitized;
+  }
+
+  return {
+    ok: true,
+    data: {
+      fullName,
+      categoryId,
+      areaId,
+      cleanPhone,
+      cleanWhatsapp,
+      trimmedBio,
+      safeAvatarUrl,
+    },
+  };
+}
+
+type AdminSupabaseClient = Extract<
+  Awaited<ReturnType<typeof verifyAdminAccess>>,
+  { ok: true }
+>["supabase"];
+
+async function removeAvatarFromStorage(
+  supabase: AdminSupabaseClient,
+  path: string | null | undefined,
+  logLabel: string
+): Promise<void> {
+  const safePath = sanitizeStoragePath(path);
+  if (!safePath) return;
+
+  const { error: removeError } = await supabase.storage
+    .from("avatars")
+    .remove([safePath]);
+  if (removeError) {
+    console.error(logLabel, removeError.message);
+  }
+}
 
 function matchesImageMagicBytes(buffer: Buffer, mimeType: string): boolean {
   switch (mimeType) {
@@ -148,57 +269,19 @@ export async function createTechnicianByAdminAction(
   formData: CreateAdminTechnicianInput
 ): Promise<TechnicianActionResult<{ id: string }>> {
   try {
-    const fullName =
-      typeof formData.fullName === "string" ? formData.fullName.trim() : "";
-    if (!fullName || fullName.length < 2) {
-      return { success: false, error: "الاسم الكامل مطلوب (حرفان على الأقل)" };
+    const validated = validateTechnicianFields(formData);
+    if (!validated.ok) {
+      return { success: false, error: validated.error };
     }
-    if (fullName.length > MAX_FULL_NAME_LENGTH) {
-      return {
-        success: false,
-        error: `الاسم الكامل يجب ألا يتجاوز ${MAX_FULL_NAME_LENGTH} حرف`,
-      };
-    }
-
-    const trimmedBio =
-      typeof formData.bio === "string" ? formData.bio.trim() : "";
-    if (trimmedBio.length > MAX_BIO_LENGTH) {
-      return {
-        success: false,
-        error: `النبذة المختصرة يجب ألا تتجاوز ${MAX_BIO_LENGTH} حرف`,
-      };
-    }
-
-    const categoryId = parseValidUuid(formData.categoryId);
-    if (!categoryId) {
-      return { success: false, error: "يرجى اختيار مهنة صالحة" };
-    }
-
-    const areaId = parseValidUuid(formData.areaId);
-    if (!areaId) {
-      return { success: false, error: "يرجى اختيار منطقة صالحة" };
-    }
-
-    const cleanPhone = sanitizePhoneNumber(
-      typeof formData.phone === "string" ? formData.phone : ""
-    );
-    if (!/^01[0125][0-9]{8}$/.test(cleanPhone)) {
-      return {
-        success: false,
-        error: "رقم الهاتف غير صالح، يجب أن يكون رقم محمول مصري (01xxxxxxxxx)",
-      };
-    }
-
-    const cleanWhatsapp = sanitizeWhatsappNumber(
-      typeof formData.whatsapp === "string" ? formData.whatsapp : ""
-    );
-    if (!/^201[0125][0-9]{8}$/.test(cleanWhatsapp)) {
-      return {
-        success: false,
-        error:
-          "رقم الواتساب غير صالح، يجب أن يبدأ بـ 01 أو 201 ويتكون من أرقام صحيحة",
-      };
-    }
+    const {
+      fullName,
+      categoryId,
+      areaId,
+      cleanPhone,
+      cleanWhatsapp,
+      trimmedBio,
+      safeAvatarUrl,
+    } = validated.data;
 
     const subscriptionDays =
       typeof formData.subscriptionDays === "number"
@@ -210,17 +293,6 @@ export async function createTechnicianByAdminAction(
         success: false,
         error: "فترة الاشتراك يجب أن تكون عدداً صحيحاً بين 0 و 365 يوماً",
       };
-    }
-
-    let safeAvatarUrl: string | null = null;
-    const trimmedAvatar =
-      typeof formData.avatarUrl === "string" ? formData.avatarUrl.trim() : "";
-    if (trimmedAvatar) {
-      const sanitized = sanitizeStoragePath(trimmedAvatar);
-      if (!sanitized || !AVATAR_PATH_REGEX.test(sanitized)) {
-        return { success: false, error: "مسار الصورة الشخصية غير صالح" };
-      }
-      safeAvatarUrl = sanitized;
     }
 
     const access = await verifyAdminAccess();
@@ -245,15 +317,11 @@ export async function createTechnicianByAdminAction(
     if (error) {
       console.error("Error creating admin-managed technician:", error.message);
       if (safeAvatarUrl && safeAvatarUrl.startsWith("admin-managed/")) {
-        const { error: cleanupError } = await access.supabase.storage
-          .from("avatars")
-          .remove([safeAvatarUrl]);
-        if (cleanupError) {
-          console.error(
-            "Failed to clean up orphaned admin avatar:",
-            cleanupError.message
-          );
-        }
+        await removeAvatarFromStorage(
+          access.supabase,
+          safeAvatarUrl,
+          "Failed to clean up orphaned admin avatar:"
+        );
       }
       return {
         success: false,
@@ -293,6 +361,155 @@ export async function createTechnicianByAdminAction(
     return {
       success: false,
       error: "حدث خطأ غير متوقع أثناء إضافة الصنايعي",
+    };
+  }
+}
+
+/**
+ * تعديل بيانات صنايعي (الاسم، المهنة، المنطقة، الهاتف، الواتساب، النبذة، والصورة) بصلاحيات الأدمن
+ */
+export async function updateTechnicianByAdminAction(
+  input: UpdateAdminTechnicianInput
+): Promise<
+  TechnicianActionResult<{
+    updatedAt: string;
+    avatarUrl: string | null;
+    fullAvatarUrl: string | null;
+  }>
+> {
+  try {
+    const validId = parseValidUuid(input.id);
+    if (!validId) {
+      return { success: false, error: "معرف الصنايعي غير صالح" };
+    }
+
+    const validated = validateTechnicianFields(input);
+    if (!validated.ok) {
+      return { success: false, error: validated.error };
+    }
+    const {
+      fullName,
+      categoryId,
+      areaId,
+      cleanPhone,
+      cleanWhatsapp,
+      trimmedBio,
+      safeAvatarUrl,
+    } = validated.data;
+
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    const { data: existing, error: fetchError } = await access.supabase
+      .from("technicians")
+      .select(
+        "id, category_id, area_id, avatar_url, verification_status, is_active, subscription_ends_at, categories(slug)"
+      )
+      .eq("id", validId)
+      .maybeSingle();
+
+    if (fetchError) {
+      console.error("Error fetching technician before update:", fetchError.message);
+      return {
+        success: false,
+        error: mapMutationError(fetchError, "فشل التحقق من بيانات الصنايعي"),
+      };
+    }
+
+    if (!existing) {
+      return { success: false, error: "الصنايعي غير موجود" };
+    }
+
+    const existingAvatarPath = sanitizeStoragePath(existing.avatar_url);
+
+    const { data: updated, error: updateError } = await access.supabase
+      .from("technicians")
+      .update({
+        full_name: fullName,
+        category_id: categoryId,
+        area_id: areaId,
+        phone: cleanPhone,
+        whatsapp: cleanWhatsapp,
+        bio: trimmedBio || null,
+        avatar_url: safeAvatarUrl,
+      })
+      .eq("id", validId)
+      .select("id, updated_at, categories(slug)")
+      .maybeSingle();
+
+    if (updateError || !updated) {
+      if (updateError) {
+        console.error("Error updating technician by admin:", updateError.message);
+      }
+      if (
+        safeAvatarUrl &&
+        safeAvatarUrl.startsWith("admin-managed/") &&
+        safeAvatarUrl !== existingAvatarPath
+      ) {
+        await removeAvatarFromStorage(
+          access.supabase,
+          safeAvatarUrl,
+          "Failed to clean up orphaned admin avatar after update failure:"
+        );
+      }
+      return {
+        success: false,
+        error: updateError
+          ? mapMutationError(updateError, "فشل تحديث بيانات الصنايعي")
+          : "الصنايعي غير موجود",
+      };
+    }
+
+    if (existingAvatarPath && existingAvatarPath !== safeAvatarUrl) {
+      await removeAvatarFromStorage(
+        access.supabase,
+        existingAvatarPath,
+        "Failed to remove old technician avatar from storage:"
+      );
+    }
+
+    revalidatePath("/technicians");
+    revalidatePath("/subscriptions");
+    revalidatePath("/");
+    revalidatePath("/reviews");
+
+    const wasVisible =
+      existing.verification_status === "approved" &&
+      existing.is_active &&
+      Boolean(existing.subscription_ends_at) &&
+      new Date(existing.subscription_ends_at as string).getTime() > Date.now();
+
+    const oldSlug = extractRelationSlug(existing.categories);
+    const newSlug = extractRelationSlug(updated.categories);
+    const categoryChanged = existing.category_id !== categoryId;
+
+    const tags = buildTechnicianCacheTags(validId, newSlug, {
+      includeListings: true,
+      includeCategoriesTaxonomy: categoryChanged && Boolean(wasVisible),
+    });
+    if (oldSlug && oldSlug !== newSlug) {
+      tags.push(`category:${oldSlug}`);
+    }
+    await revalidateClientTags(tags);
+
+    return {
+      success: true,
+      data: {
+        updatedAt:
+          typeof updated.updated_at === "string"
+            ? updated.updated_at
+            : new Date().toISOString(),
+        avatarUrl: safeAvatarUrl,
+        fullAvatarUrl: buildAvatarUrl(safeAvatarUrl),
+      },
+    };
+  } catch (err) {
+    console.error("Exception in updateTechnicianByAdminAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء تعديل بيانات الصنايعي",
     };
   }
 }
@@ -408,18 +625,11 @@ export async function deleteUnclaimedTechnicianAction(
 
     const rawAvatarPath =
       typeof payload.avatar_url === "string" ? payload.avatar_url : null;
-    const safeAvatarPath = sanitizeStoragePath(rawAvatarPath);
-    if (safeAvatarPath) {
-      const { error: removeError } = await access.supabase.storage
-        .from("avatars")
-        .remove([safeAvatarPath]);
-      if (removeError) {
-        console.error(
-          "Failed to remove deleted technician avatar from storage:",
-          removeError.message
-        );
-      }
-    }
+    await removeAvatarFromStorage(
+      access.supabase,
+      rawAvatarPath,
+      "Failed to remove deleted technician avatar from storage:"
+    );
 
     revalidatePath("/technicians");
     revalidatePath("/");
