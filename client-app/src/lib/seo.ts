@@ -105,7 +105,7 @@ export function buildTechnicianJsonLd(
     name: technician.full_name,
     description:
       technician.bio ||
-      `${roleTitle} معتمد وموثق في منطقة ${technician.area_name} بالسويس.`,
+      `${roleTitle} ${technician.is_verified ? "معتمد وموثق" : "معتمد"} في منطقة ${technician.area_name} بالسويس.`,
     url: `${siteUrl}/technicians/${technician.id}`,
     telephone: technician.phone,
     areaServed: "محافظة السويس",

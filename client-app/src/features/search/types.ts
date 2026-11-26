@@ -22,6 +22,7 @@ export interface SearchTechniciansOptions {
   category?: string;
   area?: string;
   sort?: string;
+  verifiedOnly?: boolean;
   limit?: number;
 }
 

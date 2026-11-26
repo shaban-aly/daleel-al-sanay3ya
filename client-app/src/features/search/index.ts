@@ -4,6 +4,8 @@ export * from "./utils";
 export * from "./components/SearchHeader";
 export * from "./components/SearchSidebar";
 export * from "./components/SearchFilters";
+export * from "./components/SearchFiltersSheetContent";
+export * from "./components/SearchVerifiedToggle";
 export * from "./components/SearchResults";
 export * from "./components/SearchModal";
 export * from "./components/SearchResultsList";

@@ -47,7 +47,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
             <span className="relative inline-flex size-2.5 rounded-full bg-action" />
           </span>
           <span className="text-xs sm:text-sm font-bold text-foreground">
-            صنايعية موثوقون ومعتمدون في السويس
+            صنايعية معتمدون في السويس
           </span>
         </div>
 
@@ -105,7 +105,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
                 </span>
               </div>
               <span className="text-xs text-muted-foreground font-semibold">
-                صنايعي موثّق
+                صنايعي معتمد
               </span>
             </div>
 

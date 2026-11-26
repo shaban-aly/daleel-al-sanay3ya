@@ -51,7 +51,7 @@ export function Footer() {
               <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
               </span>
-              <span>مراجعة وتحديث يدوي وموثّق للبيانات</span>
+              <span>مراجعة وتحديث يدوي ومعتمد للبيانات</span>
             </div>
 
             <FooterInstallButton />
@@ -159,7 +159,7 @@ export function Footer() {
         {/* شريط حقوق النشر السفلي */}
         <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
           <p>
-            © {currentYear} {APP_NAME} — جميع الفنيين موثوقون
+            © {currentYear} {APP_NAME} — جميع الفنيين معتمدون
           </p>
           <p className="text-xs">
             الدليل العام المباشر لمحافظة السويس

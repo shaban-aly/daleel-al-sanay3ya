@@ -23,13 +23,13 @@ export function HomeTechniciansSection({
             <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
               <ShieldCheck className="size-3.5" aria-hidden="true" />
             </span>
-            <span>فنيون معتمدون وموثقون</span>
+            <span>فنيون معتمدون في السويس</span>
           </div>
           <h2
             id="home-technicians-title"
             className="text-xl sm:text-2xl font-bold text-foreground"
           >
-            أحدث الصنايعية <span className="text-accent">الموثقين</span> بالسويس
+            أحدث الصنايعية <span className="text-accent">المعتمدين</span> بالسويس
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
             فنيون تم التحقق من هوياتهم الشخصية لضمان تواصل مباشر وآمن
@@ -78,10 +78,10 @@ export function HomeTechniciansSection({
 
           <div className="space-y-1.5 max-w-md mx-auto">
             <h3 className="text-base sm:text-lg font-bold text-foreground">
-              جاري اعتماد وتوثيق المزيد من الصنايعية بالسويس
+              جاري اعتماد المزيد من الصنايعية بالسويس
             </h3>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              يقوم فريق دليل الصنايعية بمراجعة طلبات التوثيق والتحقق من هوية الفنيين لضمان تجربة آمنة ومباشرة لأهل السويس.
+              يقوم فريق دليل الصنايعية بمراجعة طلبات الانضمام والتحقق من هوية الفنيين لضمان تجربة آمنة ومباشرة لأهل السويس.
             </p>
           </div>
 
@@ -101,7 +101,7 @@ export function HomeTechniciansSection({
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-elevated border border-border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-popover transition-colors shadow-2xs active:scale-[0.98]"
             >
               <UserPlus className="size-4 text-accent" aria-hidden="true" />
-              <span>انضم كصنايعي موثّق</span>
+              <span>انضم كصنايعي معتمد</span>
             </a>
           </div>
         </div>

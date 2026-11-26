@@ -5,7 +5,7 @@ import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo";
 
 const CATEGORIES_TITLE = "التصنيفات والمهن الحرفية بالسويس";
 const CATEGORIES_DESCRIPTION =
-  "تصفح جميع أقسام وتخصصات الحرفيين والصنايعية المعتمدين والموثوقين في محافظة السويس.";
+  "تصفح جميع أقسام وتخصصات الحرفيين والصنايعية المعتمدين في محافظة السويس.";
 
 export const metadata: Metadata = {
   title: CATEGORIES_TITLE,

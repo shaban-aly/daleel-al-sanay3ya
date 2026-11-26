@@ -16,6 +16,7 @@ export interface PublicTechnician {
   avg_rating: number;
   reviews_count: number;
   category_slug?: string | null;
+  is_verified: boolean;
 }
 
 export interface TechnicianCardProps {

@@ -17,6 +17,7 @@ interface SearchResultsProps {
   category?: string;
   area?: string;
   sort?: string;
+  verifiedOnly?: boolean;
   currentPage?: number;
 }
 
@@ -27,9 +28,10 @@ export function SearchResults({
   category = "",
   area = "",
   sort = "",
+  verifiedOnly = false,
   currentPage = 1,
 }: SearchResultsProps) {
-  const hasFilters = Boolean(query.trim() || category || area);
+  const hasFilters = Boolean(query.trim() || category || area || verifiedOnly);
   const portalUrl = getTechnicianPortalUrl();
   const popularCategories = categories.slice(0, 8);
 
@@ -137,11 +139,11 @@ export function SearchResults({
               <span dir="ltr" className="font-bold text-foreground tabular-nums font-mono">
                 {technicians.length}
               </span>{" "}
-              {technicians.length === 1 ? "صنايعي موثّق" : "صنايعية موثقين"}
+              {technicians.length === 1 ? "صنايعي معتمد" : "صنايعية معتمدين"}
             </>
           ) : (
             <>
-              أبرز الصنايعية الموثقين بالسويس (
+              أبرز الصنايعية المعتمدين بالسويس (
               <span dir="ltr" className="font-bold text-foreground tabular-nums font-mono">
                 {technicians.length}
               </span>
@@ -170,7 +172,7 @@ export function SearchResults({
         pageSize={ITEMS_PER_PAGE}
         getPageHref={(targetPage) =>
           buildSearchUrl(
-            { q: query, category, area, sort },
+            { q: query, category, area, sort, verifiedOnly },
             { page: targetPage }
           )
         }

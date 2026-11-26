@@ -48,7 +48,7 @@ export function AboutSuezPride() {
                   2
                 </span>
                 <p>
-                  <strong className="text-foreground">لو أنت مواطن أو صاحب منزل:</strong> تصفح الدليل واطلب فنيك مباشرة عبر الهاتف أو واتساب، واعتمد على فنيين موثوقين تم التحقق منهم.
+                  <strong className="text-foreground">لو أنت مواطن أو صاحب منزل:</strong> تصفح الدليل واطلب فنيك مباشرة عبر الهاتف أو واتساب، واعتمد على فنيين معتمدين تم التحقق منهم.
                 </p>
               </div>
 

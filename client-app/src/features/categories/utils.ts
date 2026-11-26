@@ -56,15 +56,22 @@ const CATEGORY_ICON_COMPONENTS: Record<CategoryIconKey, LucideIcon> = {
 };
 
 /**
- * فرز صنايعية التصنيف مع كاسر تعادل حتمي بالمعرف وتوحيد خيارات الأحدث والموثقين
+ * فرز صنايعية التصنيف مع كاسر تعادل حتمي بالمعرف وإعطاء أولوية الترتيب للموثقين
  */
 export function sortCategoryTechnicians<
-  T extends { id: string; created_at: string; avg_rating?: number; reviews_count?: number }
+  T extends {
+    id: string;
+    created_at: string;
+    avg_rating?: number;
+    reviews_count?: number;
+    is_verified?: boolean;
+  }
 >(technicians: T[], sort: string): T[] {
   if (sort === "rating") {
     return [...technicians].sort(
       (a, b) =>
         Number(b.avg_rating || 0) - Number(a.avg_rating || 0) ||
+        Number(Boolean(b.is_verified)) - Number(Boolean(a.is_verified)) ||
         (b.reviews_count || 0) - (a.reviews_count || 0) ||
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime() ||
         b.id.localeCompare(a.id)
@@ -72,9 +79,43 @@ export function sortCategoryTechnicians<
   }
   return [...technicians].sort(
     (a, b) =>
+      Number(Boolean(b.is_verified)) - Number(Boolean(a.is_verified)) ||
       new Date(b.created_at).getTime() - new Date(a.created_at).getTime() ||
       b.id.localeCompare(a.id)
   );
+}
+
+/**
+ * بناء رابط تصفية صفحة التصنيف مع الحفاظ على جميع المعلمات النشطة
+ */
+export function buildCategoryFilterUrl(
+  categorySlug: string,
+  state: {
+    areaId?: string | null;
+    sort?: string;
+    query?: string | null;
+    verifiedOnly?: boolean;
+    page?: number;
+  }
+): string {
+  const params = new URLSearchParams();
+  if (state.areaId && state.areaId !== "all") {
+    params.set("area", state.areaId);
+  }
+  if (state.query && state.query.trim().length > 0) {
+    params.set("q", state.query.trim());
+  }
+  if (state.verifiedOnly) {
+    params.set("verified", "1");
+  }
+  if (state.sort && state.sort !== "recent") {
+    params.set("sort", state.sort);
+  }
+  if (state.page && state.page > 1) {
+    params.set("page", String(state.page));
+  }
+  const qs = params.toString();
+  return qs ? `/categories/${categorySlug}?${qs}` : `/categories/${categorySlug}`;
 }
 
 /**

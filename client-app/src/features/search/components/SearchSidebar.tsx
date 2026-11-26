@@ -5,6 +5,7 @@ import { SlidersHorizontal, MapPin } from "lucide-react";
 import { getCategoryIcon } from "@/features/categories/utils";
 import type { SearchCategoryItem, SearchAreaItem } from "../types";
 import { buildSearchUrl } from "../utils";
+import { SearchVerifiedToggle } from "./SearchVerifiedToggle";
 
 interface SearchSidebarProps {
   categories: SearchCategoryItem[];
@@ -13,6 +14,7 @@ interface SearchSidebarProps {
   currentCategory?: string;
   currentArea?: string;
   currentSort?: string;
+  currentVerified?: boolean;
 }
 
 const SORT_OPTIONS = [
@@ -28,6 +30,7 @@ export function SearchSidebar({
   currentCategory = "",
   currentArea = "",
   currentSort = "recent",
+  currentVerified = false,
 }: SearchSidebarProps) {
   const router = useRouter();
   const normalizedSort =
@@ -36,66 +39,45 @@ export function SearchSidebar({
   const activeCount =
     (currentCategory ? 1 : 0) +
     (currentArea ? 1 : 0) +
+    (currentVerified ? 1 : 0) +
     (normalizedSort !== "recent" ? 1 : 0);
 
+  const currentUrlState = {
+    q: currentQuery,
+    category: currentCategory,
+    area: currentArea,
+    sort: normalizedSort,
+    verifiedOnly: currentVerified,
+  };
+
   const handleSortSelect = (sortValue: string) => {
-    router.push(
-      buildSearchUrl(
-        {
-          q: currentQuery,
-          category: currentCategory,
-          area: currentArea,
-          sort: normalizedSort,
-        },
-        { sort: sortValue }
-      ),
-      { scroll: false }
-    );
+    router.push(buildSearchUrl(currentUrlState, { sort: sortValue }), { scroll: false });
   };
 
   const handleCategorySelect = (slug: string) => {
     const nextCat = currentCategory === slug ? "" : slug;
-    router.push(
-      buildSearchUrl(
-        {
-          q: currentQuery,
-          category: currentCategory,
-          area: currentArea,
-          sort: normalizedSort,
-        },
-        { category: nextCat }
-      ),
-      { scroll: false }
-    );
+    router.push(buildSearchUrl(currentUrlState, { category: nextCat }), { scroll: false });
   };
 
   const handleAreaSelect = (slug: string) => {
     const nextArea = currentArea === slug ? "" : slug;
-    router.push(
-      buildSearchUrl(
-        {
-          q: currentQuery,
-          category: currentCategory,
-          area: currentArea,
-          sort: normalizedSort,
-        },
-        { area: nextArea }
-      ),
-      { scroll: false }
-    );
+    router.push(buildSearchUrl(currentUrlState, { area: nextArea }), { scroll: false });
+  };
+
+  const handleVerifiedToggle = () => {
+    router.push(buildSearchUrl(currentUrlState, { verifiedOnly: !currentVerified }), {
+      scroll: false,
+    });
   };
 
   const handleClearAll = () => {
     router.push(
-      buildSearchUrl(
-        {
-          q: currentQuery,
-          category: currentCategory,
-          area: currentArea,
-          sort: normalizedSort,
-        },
-        { category: "", area: "", sort: "recent" }
-      ),
+      buildSearchUrl(currentUrlState, {
+        category: "",
+        area: "",
+        sort: "recent",
+        verifiedOnly: false,
+      }),
       { scroll: false }
     );
   };
@@ -131,6 +113,21 @@ export function SearchSidebar({
       </div>
 
       <div className="space-y-5">
+        {/* فلتر التوثيق اليدوي */}
+        <div>
+          <h3 className="text-sm font-bold text-foreground mb-2.5 flex items-center gap-1.5">
+            <span className="h-3.5 w-1 rounded-full bg-action inline-block" />
+            <span>حالة التوثيق</span>
+          </h3>
+          <SearchVerifiedToggle
+            checked={currentVerified}
+            onToggle={handleVerifiedToggle}
+            fullWidth
+          />
+        </div>
+
+        <div className="border-t border-border" />
+
         {/* قسم ترتيب النتائج */}
         <div>
           <h3 className="text-sm font-bold text-foreground mb-2.5 flex items-center gap-1.5">

@@ -42,7 +42,7 @@ export function CategoryCard({ category }: CategoryCardProps) {
           <span dir="ltr" className="tabular-nums font-mono">
             {category.count}
           </span>{" "}
-          صنايعي موثّق
+          صنايعي معتمد
         </p>
       </div>
 

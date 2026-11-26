@@ -156,6 +156,7 @@ async function runCategoryTechniciansQuery(
   areaId: string,
   sanitizedQuery: string,
   sort: "recent" | "rating",
+  verifiedOnly: boolean,
   boundedLimit: number
 ): Promise<PublicTechnician[]> {
   const supabase = createPublicClient();
@@ -169,6 +170,10 @@ async function runCategoryTechniciansQuery(
     queryBuilder = queryBuilder.eq("area_id", areaId);
   }
 
+  if (verifiedOnly) {
+    queryBuilder = queryBuilder.eq("is_verified", true);
+  }
+
   if (sanitizedQuery) {
     const escaped = escapePostgrestLike(sanitizedQuery);
     queryBuilder = queryBuilder.ilike("full_name", `%${escaped}%`);
@@ -177,11 +182,13 @@ async function runCategoryTechniciansQuery(
   if (sort === "rating") {
     queryBuilder = queryBuilder
       .order("avg_rating", { ascending: false })
+      .order("is_verified", { ascending: false })
       .order("reviews_count", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
   } else {
     queryBuilder = queryBuilder
+      .order("is_verified", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
   }
@@ -205,9 +212,11 @@ export async function getCategoryTechnicians(options: {
   areaId?: string;
   query?: string;
   sort?: "recent" | "rating" | string;
+  verifiedOnly?: boolean;
   limit?: number;
 }): Promise<PublicTechnician[]> {
   const { categoryId, areaId = "all", query = "", limit = 100 } = options;
+  const verifiedOnly = Boolean(options.verifiedOnly);
 
   if (!isValidUuid(categoryId)) return [];
 
@@ -227,6 +236,7 @@ export async function getCategoryTechnicians(options: {
       normalizedAreaId,
       sanitizedQuery,
       sort,
+      verifiedOnly,
       boundedLimit
     );
   }
@@ -266,6 +276,7 @@ export async function getCategoryTechnicians(options: {
         normalizedAreaId,
         "",
         sort,
+        verifiedOnly,
         boundedLimit
       ),
     [
@@ -275,6 +286,7 @@ export async function getCategoryTechnicians(options: {
       slug || "",
       normalizedAreaId,
       sort,
+      verifiedOnly ? "verified" : "all",
       String(boundedLimit),
     ],
     {

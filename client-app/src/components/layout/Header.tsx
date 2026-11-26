@@ -67,7 +67,7 @@ export function Header() {
               <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
                 <ShieldCheck className="size-2.5" aria-hidden="true" />
               </span>
-              <span>فنيون موثوقون</span>
+              <span>فنيون معتمدون</span>
             </span>
           </div>
         </Link>

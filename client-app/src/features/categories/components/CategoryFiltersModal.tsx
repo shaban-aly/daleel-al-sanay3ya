@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, MapPin } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
+import { CategoryVerifiedToggle } from "./CategoryVerifiedToggle";
 
 export interface CategoryFiltersModalProps {
   open: boolean;
@@ -11,7 +12,8 @@ export interface CategoryFiltersModalProps {
   availableAreas: { id: string; name: string }[];
   selectedArea?: string;
   selectedSort?: string;
-  onApply: (area: string | null, sort: string) => void;
+  verifiedOnly?: boolean;
+  onApply: (area: string | null, sort: string, verifiedOnly: boolean) => void;
   totalCount?: number;
 }
 
@@ -20,7 +22,7 @@ export function CategoryFiltersModal(props: CategoryFiltersModalProps) {
 
   return (
     <CategoryFiltersModalContent
-      key={`${props.selectedArea ?? ""}-${props.selectedSort ?? "recent"}`}
+      key={`${props.selectedArea ?? ""}-${props.selectedSort ?? "recent"}-${props.verifiedOnly ? "1" : "0"}`}
       {...props}
     />
   );
@@ -32,22 +34,25 @@ function CategoryFiltersModalContent({
   availableAreas,
   selectedArea = "",
   selectedSort = "recent",
+  verifiedOnly = false,
   onApply,
   totalCount,
 }: CategoryFiltersModalProps) {
   const initialSort = selectedSort === "rating" ? "rating" : "recent";
   const [draftArea, setDraftArea] = useState(selectedArea);
   const [draftSort, setDraftSort] = useState(initialSort);
+  const [draftVerified, setDraftVerified] = useState(Boolean(verifiedOnly));
 
-  const hasDraftFilters = Boolean(draftArea || draftSort !== "recent");
+  const hasDraftFilters = Boolean(draftArea || draftVerified || draftSort !== "recent");
 
   const handleReset = () => {
     setDraftArea("");
     setDraftSort("recent");
+    setDraftVerified(false);
   };
 
   const handleApply = () => {
-    onApply(draftArea || null, draftSort);
+    onApply(draftArea || null, draftSort, draftVerified);
     onClose();
   };
 
@@ -111,6 +116,21 @@ function CategoryFiltersModalContent({
               </button>
             ))}
           </div>
+        </div>
+
+        <div className="border-t border-border" />
+
+        {/* فلتر الموثق فقط */}
+        <div>
+          <div className="text-xs font-bold text-foreground mb-2.5 flex items-center gap-1.5">
+            <span className="h-3.5 w-1 rounded-full bg-action" aria-hidden="true" />
+            <span>حالة التوثيق</span>
+          </div>
+          <CategoryVerifiedToggle
+            checked={draftVerified}
+            onClick={() => setDraftVerified((prev) => !prev)}
+            compact
+          />
         </div>
 
         <div className="border-t border-border" />

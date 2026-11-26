@@ -17,6 +17,7 @@ interface SearchPageProps {
     category?: string;
     area?: string;
     sort?: string;
+    verified?: string;
     page?: string;
   }>;
 }
@@ -30,7 +31,7 @@ export async function generateMetadata({
   return {
     title: q ? `نتائج البحث عن «${q}»` : "البحث في دليل الصنايعية",
     description:
-      "ابحث عن فني أو صنايعي موثوق  في السويس بالاسم أو التخصص أو الحي وتواصل معه مباشرة عبر الهاتف وواتساب.",
+      "ابحث عن فني أو صنايعي معتمد في السويس بالاسم أو التخصص أو الحي وتواصل معه مباشرة عبر الهاتف وواتساب.",
     alternates: { canonical: "/search" },
     robots: {
       index: false,
@@ -44,6 +45,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const q = params.q?.trim() || "";
   const category = params.category?.trim() || "";
   const area = params.area?.trim() || "";
+  const verifiedOnly = params.verified === "1";
   const currentSort =
     params.sort === "rating" || params.sort === "name" ? params.sort : "recent";
 
@@ -54,6 +56,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       category,
       area,
       sort: currentSort,
+      verifiedOnly,
       limit: 100,
     }),
     getSearchFiltersData(),
@@ -66,6 +69,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         category={category}
         area={area}
         sort={currentSort}
+        verifiedOnly={verifiedOnly}
       />
 
       <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
@@ -80,6 +84,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 currentCategory={category}
                 currentArea={area}
                 currentSort={currentSort}
+                currentVerified={verifiedOnly}
               />
             </Suspense>
           </aside>
@@ -94,6 +99,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 currentCategory={category}
                 currentArea={area}
                 currentSort={currentSort}
+                currentVerified={verifiedOnly}
               />
             </Suspense>
 
@@ -104,6 +110,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               category={category}
               area={area}
               sort={currentSort}
+              verifiedOnly={verifiedOnly}
               currentPage={Number(params.page) || 1}
             />
           </div>

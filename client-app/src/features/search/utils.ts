@@ -7,6 +7,7 @@ export function buildSearchUrl(
     category?: string;
     area?: string;
     sort?: string;
+    verifiedOnly?: boolean;
     page?: string | number;
   },
   updates: Partial<{
@@ -14,6 +15,7 @@ export function buildSearchUrl(
     category?: string;
     area?: string;
     sort?: string;
+    verifiedOnly?: boolean;
     page?: string | number;
   }>
 ): string {
@@ -22,6 +24,10 @@ export function buildSearchUrl(
     category: updates.category !== undefined ? updates.category : current.category,
     area: updates.area !== undefined ? updates.area : current.area,
     sort: updates.sort !== undefined ? updates.sort : current.sort,
+    verifiedOnly:
+      updates.verifiedOnly !== undefined
+        ? updates.verifiedOnly
+        : current.verifiedOnly,
     page: updates.page !== undefined ? updates.page : undefined,
   };
 
@@ -37,6 +43,10 @@ export function buildSearchUrl(
 
   if (merged.area && merged.area.trim()) {
     params.set("area", merged.area.trim());
+  }
+
+  if (merged.verifiedOnly) {
+    params.set("verified", "1");
   }
 
   if (

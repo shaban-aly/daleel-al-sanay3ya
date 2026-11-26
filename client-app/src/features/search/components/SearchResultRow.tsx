@@ -86,7 +86,7 @@ export function SearchResultRow({
               </span>
             ))}
           </span>
-          {suggestion.verified && (
+          {suggestion.verified === true && (
             <span title="حساب موثق" className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
               <ShieldCheck className="size-3" aria-hidden="true" />
             </span>

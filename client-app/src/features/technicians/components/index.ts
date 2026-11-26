@@ -8,3 +8,5 @@ export * from "./ShareButtons";
 export * from "./TechnicianContactCard";
 export * from "./CompactRelatedTechnicians";
 export * from "./TechnicianSidebar";
+export * from "./TechnicianTracker";
+export * from "./TrackedContactLink";

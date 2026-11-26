@@ -10,6 +10,7 @@ interface SearchHeaderProps {
   category?: string;
   area?: string;
   sort?: string;
+  verifiedOnly?: boolean;
 }
 
 export function SearchHeader({
@@ -17,6 +18,7 @@ export function SearchHeader({
   category = "",
   area = "",
   sort = "",
+  verifiedOnly = false,
 }: SearchHeaderProps) {
   return (
     <div className="relative overflow-hidden border-b border-border bg-card/40 backdrop-blur-xs py-8 sm:py-10">
@@ -38,7 +40,7 @@ export function SearchHeader({
         <p className="mt-2 max-w-xl text-sm sm:text-base text-muted-foreground">
           {initialQuery
             ? "تصفح الفنيين المتاحين المطابقين لبحثك، أو استخدم الفلاتر بالأسفل لتحديد التخصص والحي."
-            : "ابحث بالاسم أو المهنة أو الحي، وتواصل مباشرة مع أمهر الحرفيين الموثوقين."}
+            : "ابحث بالاسم أو المهنة أو الحي، وتواصل مباشرة مع أمهر الحرفيين المعتمدين."}
         </p>
 
         {/* نموذج شريط البحث — إعادة ضبط المدخل تلقائياً عند تغير initialQuery عبر key */}
@@ -48,6 +50,7 @@ export function SearchHeader({
           category={category}
           area={area}
           sort={sort}
+          verifiedOnly={verifiedOnly}
         />
       </div>
     </div>
@@ -59,18 +62,23 @@ function SearchHeaderForm({
   category = "",
   area = "",
   sort = "",
+  verifiedOnly = false,
 }: SearchHeaderProps) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    router.push(buildSearchUrl({ category, area, sort }, { q: query }));
+    router.push(
+      buildSearchUrl({ category, area, sort, verifiedOnly }, { q: query })
+    );
   };
 
   const handleClear = () => {
     setQuery("");
-    router.push(buildSearchUrl({ category, area, sort }, { q: "" }));
+    router.push(
+      buildSearchUrl({ category, area, sort, verifiedOnly }, { q: "" })
+    );
   };
 
   return (

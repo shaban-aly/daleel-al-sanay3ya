@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Check, ChevronLeft, MapPin, Users } from "lucide-react";
+import { ChevronLeft, MapPin, ShieldCheck, Users } from "lucide-react";
 import { buildAvatarUrl } from "@/lib/storage";
 import type { PublicTechnician } from "../types";
 
@@ -85,12 +85,14 @@ export function CompactRelatedTechnicians({
                     <h3 className="truncate text-xs font-bold text-foreground transition-colors group-hover:text-accent">
                       {tech.full_name}
                     </h3>
-                    <span
-                      title="حساب موثق"
-                      className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-action text-on-action"
-                    >
-                      <Check className="size-2.5 stroke-2" aria-hidden="true" />
-                    </span>
+                    {tech.is_verified === true && (
+                      <span
+                        title="حساب موثق"
+                        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-action text-on-action"
+                      >
+                        <ShieldCheck className="size-2.5" aria-hidden="true" />
+                      </span>
+                    )}
                   </div>
 
                   <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">

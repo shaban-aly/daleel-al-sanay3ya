@@ -108,6 +108,7 @@ async function runSearchTechniciansQuery(
   category: string,
   area: string,
   sort: string,
+  verifiedOnly: boolean,
   limit: number
 ): Promise<PublicTechnician[]> {
   const supabase = createPublicClient();
@@ -132,6 +133,10 @@ async function runSearchTechniciansQuery(
     queryBuilder = queryBuilder.eq("area_id", areaId);
   }
 
+  if (verifiedOnly) {
+    queryBuilder = queryBuilder.eq("is_verified", true);
+  }
+
   // 3. فلتر نص البحث (الاسم، النبذة، المهنة، أو الحي)
   if (sanitizedQuery) {
     const escaped = escapePostgrestLike(sanitizedQuery);
@@ -140,19 +145,22 @@ async function runSearchTechniciansQuery(
     );
   }
 
-  // ترتيب: أبجدياً بالاسم أو الأعلى تقييماً أو الأحدث أولاً
+  // ترتيب: أبجدياً بالاسم أو الأعلى تقييماً أو الأحدث أولاً (مع أولوية الموثقين)
   if (sort === "name") {
     queryBuilder = queryBuilder
       .order("full_name", { ascending: true })
+      .order("is_verified", { ascending: false })
       .order("id", { ascending: true });
   } else if (sort === "rating") {
     queryBuilder = queryBuilder
       .order("avg_rating", { ascending: false })
+      .order("is_verified", { ascending: false })
       .order("reviews_count", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
   } else {
     queryBuilder = queryBuilder
+      .order("is_verified", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
   }
@@ -174,9 +182,10 @@ const fetchSearchTechniciansCached = cachedQuery(
     category: string,
     area: string,
     sort: string,
+    verifiedOnly: boolean,
     limit: number
   ): Promise<PublicTechnician[]> =>
-    runSearchTechniciansQuery("", category, area, sort, limit),
+    runSearchTechniciansQuery("", category, area, sort, verifiedOnly, limit),
   ["search", "technicians"],
   {
     tags: [CACHE_TAGS.categories, CACHE_TAGS.areas, CACHE_TAGS.homeFeatured],
@@ -184,7 +193,7 @@ const fetchSearchTechniciansCached = cachedQuery(
 );
 
 /**
- * استعلام البحث الشامل في الفنيين الموثقين
+ * استعلام البحث الشامل في الفنيين المعتمدين
  * يقرأ حصراً من View public_technicians، ويستخدم الكاش فقط عند غياب نص البحث الحر
  */
 export async function searchPublicTechnicians(
@@ -198,13 +207,27 @@ export async function searchPublicTechnicians(
     options.sort === "name" || options.sort === "rating"
       ? options.sort
       : "created_at";
+  const verifiedOnly = Boolean(options.verifiedOnly);
   const limit = Math.min(Math.max(1, options.limit ?? 20), 1000);
 
   if (sanitizedQuery === "") {
-    return fetchSearchTechniciansCached(category, area, sort, limit);
+    return fetchSearchTechniciansCached(
+      category,
+      area,
+      sort,
+      verifiedOnly,
+      limit
+    );
   }
 
-  return runSearchTechniciansQuery(sanitizedQuery, category, area, sort, limit);
+  return runSearchTechniciansQuery(
+    sanitizedQuery,
+    category,
+    area,
+    sort,
+    verifiedOnly,
+    limit
+  );
 }
 
 /**
@@ -233,7 +256,8 @@ const fetchSearchModalData = cachedQuery(
         supabase.rpc("get_public_category_counts"),
         supabase
           .from("public_technicians")
-          .select("id, full_name, category_name, area_name, avatar_url")
+          .select("id, full_name, category_name, area_name, avatar_url, is_verified")
+          .order("is_verified", { ascending: false })
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })
           .limit(1000),
@@ -287,13 +311,13 @@ const fetchSearchModalData = cachedQuery(
         category: t.category_name || "",
         area: t.area_name || "",
         image: buildAvatarUrl(t.avatar_url) || "",
-        verified: true,
+        verified: Boolean(t.is_verified),
       })),
     };
   },
   ["search", "modal-data"],
   {
-    tags: [CACHE_TAGS.categories, CACHE_TAGS.areas],
+    tags: [CACHE_TAGS.categories, CACHE_TAGS.areas, CACHE_TAGS.homeFeatured],
   }
 );
 

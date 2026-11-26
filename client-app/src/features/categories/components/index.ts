@@ -3,4 +3,7 @@ export { CategoryIcon } from "./CategoryIcon";
 export { CategoryHeader } from "./CategoryHeader";
 export { AllCategoriesGrid } from "./AllCategoriesGrid";
 export { CategoryTechniciansView } from "./CategoryTechniciansView";
+export { CategoryHeroHeader } from "./CategoryHeroHeader";
+export { CategoryEmptyState } from "./CategoryEmptyState";
 export { CategoryFiltersModal } from "./CategoryFiltersModal";
+export { CategoryVerifiedToggle } from "./CategoryVerifiedToggle";

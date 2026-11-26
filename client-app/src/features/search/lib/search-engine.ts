@@ -191,7 +191,12 @@ export function buildSuggestions(
       ),
     }))
     .filter((match) => match.score > 0)
-    .sort((a, b) => b.score - a.score);
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        Number(Boolean(b.craftsman.verified)) -
+          Number(Boolean(a.craftsman.verified))
+    );
 
   for (const { craftsman } of craftsmanMatches.slice(0, 5)) {
     suggestions.push({

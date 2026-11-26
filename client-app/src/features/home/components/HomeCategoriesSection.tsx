@@ -40,7 +40,7 @@ export function HomeCategoriesSection({
             إيه التخصص اللي <span className="text-accent">محتاجه</span> النهارده؟
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            تصفح أبرز المهن والخدمات المتاحة في السويس واطلب الصنايعي الموثوق بضغطة واحدة
+            تصفح أبرز المهن والخدمات المتاحة في السويس واطلب الصنايعي المعتمد بضغطة واحدة
           </p>
         </div>
 

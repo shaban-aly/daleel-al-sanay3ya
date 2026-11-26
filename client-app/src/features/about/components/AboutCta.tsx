@@ -14,7 +14,7 @@ export function AboutCta() {
               ابدأ تجربتك الآن في دليل الصنايعية
             </h2>
             <p className="mt-3 text-base text-muted-foreground leading-relaxed">
-              سواء كنت تبحث عن فني موثوق لمنزلك، أو حرفياً تريد مضاعفة فرص عملك في السويس، مكانك معنا اليوم.
+              سواء كنت تبحث عن فني معتمد لمنزلك، أو حرفياً تريد مضاعفة فرص عملك في السويس، مكانك معنا اليوم.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">

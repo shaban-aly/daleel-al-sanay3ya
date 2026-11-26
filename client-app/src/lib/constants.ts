@@ -4,7 +4,7 @@
 
 export const APP_NAME = "دليل الصنايعية";
 export const APP_TAGLINE = "الصنايعي اللي محتاجه في السويس في ثواني";
-export const APP_DESCRIPTION = "الدليل المباشر للوصول السريع إلى الحرفيين والفنيين الموثوقين في السويس، مع اتصال وواتساب فوري وبدون تسجيل حساب.";
+export const APP_DESCRIPTION = "الدليل المباشر للوصول السريع إلى الحرفيين والفنيين المعتمدين في السويس، مع اتصال وواتساب فوري وبدون تسجيل حساب.";
 
 export const DEVELOPER_NAME = "Shaban Aly";
 export const DEVELOPER_WEBSITE_URL = "https://www.shabanaly.site";

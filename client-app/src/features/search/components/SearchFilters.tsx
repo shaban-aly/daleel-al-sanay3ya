@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { SlidersHorizontal, ChevronDown, X, MapPin, Check } from "lucide-react";
+import { SlidersHorizontal, ChevronDown, X } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
-import { getCategoryIcon } from "@/features/categories/utils";
 import type { SearchCategoryItem, SearchAreaItem } from "../types";
 import { buildSearchUrl } from "../utils";
+import {
+  SearchFiltersSheetContent,
+  type SearchFilterDraft,
+} from "./SearchFiltersSheetContent";
 
 interface SearchFiltersProps {
   categories: SearchCategoryItem[];
@@ -16,6 +19,7 @@ interface SearchFiltersProps {
   currentCategory?: string;
   currentArea?: string;
   currentSort?: string;
+  currentVerified?: boolean;
 }
 
 export function SearchFilters({
@@ -25,40 +29,75 @@ export function SearchFilters({
   currentCategory = "",
   currentArea = "",
   currentSort = "recent",
+  currentVerified = false,
 }: SearchFiltersProps) {
   const router = useRouter();
   const [openSheet, setOpenSheet] = useState(false);
-  const [draft, setDraft] = useState({ category: currentCategory, area: currentArea, sort: currentSort });
+  const [draft, setDraft] = useState<SearchFilterDraft>({
+    category: currentCategory,
+    area: currentArea,
+    sort: currentSort,
+    verifiedOnly: currentVerified,
+  });
 
   const activeCount =
     (currentQuery ? 1 : 0) +
     (currentCategory ? 1 : 0) +
     (currentArea ? 1 : 0) +
+    (currentVerified ? 1 : 0) +
     (currentSort && currentSort !== "recent" ? 1 : 0);
   const draftCount =
     (draft.category ? 1 : 0) +
     (draft.area ? 1 : 0) +
+    (draft.verifiedOnly ? 1 : 0) +
     (draft.sort && draft.sort !== "recent" ? 1 : 0);
+
+  const currentUrlState = {
+    q: currentQuery,
+    category: currentCategory,
+    area: currentArea,
+    sort: currentSort,
+    verifiedOnly: currentVerified,
+  };
 
   const selectedCategoryName = categories.find((c) => c.slug === currentCategory || c.id === currentCategory)?.name;
   const selectedAreaName = areas.find((a) => a.slug === currentArea || a.id === currentArea)?.name;
 
   const handleOpen = () => {
-    setDraft({ category: currentCategory, area: currentArea, sort: currentSort });
+    setDraft({ category: currentCategory, area: currentArea, sort: currentSort, verifiedOnly: currentVerified });
     setOpenSheet(true);
   };
 
   const applyFilters = () => {
     setOpenSheet(false);
-    router.push(buildSearchUrl({ q: currentQuery, category: currentCategory, area: currentArea, sort: currentSort }, { category: draft.category, area: draft.area, sort: draft.sort }), { scroll: false });
+    router.push(
+      buildSearchUrl(currentUrlState, {
+        category: draft.category,
+        area: draft.area,
+        sort: draft.sort,
+        verifiedOnly: draft.verifiedOnly,
+      }),
+      { scroll: false }
+    );
   };
 
-  const removeFilter = (key: "q" | "category" | "area" | "sort") => {
-    router.push(buildSearchUrl({ q: currentQuery, category: currentCategory, area: currentArea, sort: currentSort }, { [key]: key === "sort" ? "recent" : "" }), { scroll: false });
+  const removeFilter = (key: "q" | "category" | "area" | "sort" | "verifiedOnly") => {
+    router.push(
+      buildSearchUrl(currentUrlState, {
+        [key]: key === "sort" ? "recent" : key === "verifiedOnly" ? false : "",
+      }),
+      { scroll: false }
+    );
   };
 
   const clearAll = () => {
-    router.push(buildSearchUrl({ q: "", category: "", area: "", sort: "recent" }, { q: "", category: "", area: "", sort: "recent" }), { scroll: false });
+    router.push(
+      buildSearchUrl(
+        { q: "", category: "", area: "", sort: "recent", verifiedOnly: false },
+        { q: "", category: "", area: "", sort: "recent", verifiedOnly: false }
+      ),
+      { scroll: false }
+    );
   };
 
   return (
@@ -130,6 +169,14 @@ export function SearchFilters({
               </button>
             </span>
           )}
+          {currentVerified && (
+            <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-action/40 bg-action/15 ps-3 pe-1.5 py-1 font-semibold text-foreground">
+              <span>موثق فقط</span>
+              <button type="button" onClick={() => removeFilter("verifiedOnly")} aria-label="إلغاء فلتر موثق فقط" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:text-danger transition-colors cursor-pointer">
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </span>
+          )}
           <button type="button" onClick={clearAll} className="inline-flex min-h-9 items-center text-xs font-semibold text-muted-foreground hover:text-danger transition-colors cursor-pointer px-1.5">
             مسح الكل
           </button>
@@ -144,7 +191,7 @@ export function SearchFilters({
         footer={
           <div className="flex items-center gap-2.5">
             {draftCount > 0 && (
-              <Button type="button" variant="secondary" onClick={() => setDraft({ category: "", area: "", sort: "recent" })} className="shrink-0 min-h-11 px-4 text-xs font-bold">
+              <Button type="button" variant="secondary" onClick={() => setDraft({ category: "", area: "", sort: "recent", verifiedOnly: false })} className="shrink-0 min-h-11 px-4 text-xs font-bold">
                 إعادة ضبط
               </Button>
             )}
@@ -158,125 +205,12 @@ export function SearchFilters({
           </div>
         }
       >
-        <div className="space-y-5">
-          {/* قسم الترتيب */}
-          <div>
-            <div className="text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
-              <span className="h-3.5 w-1 rounded-full bg-accent" aria-hidden="true" />
-              <span>ترتيب النتائج</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { value: "recent", label: "الأحدث أولاً" },
-                { value: "rating", label: "الأعلى تقييماً" },
-                { value: "name", label: "أبجدياً بالاسم" },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setDraft((p) => ({ ...p, sort: opt.value }))}
-                  className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-all cursor-pointer ${
-                    draft.sort === opt.value
-                      ? "border-accent bg-accent/10 text-accent shadow-2xs"
-                      : "border-border bg-background text-muted-foreground hover:border-accent hover:text-foreground"
-                  }`}
-                >
-                  {draft.sort === opt.value && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                  <span>{opt.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="border-t border-border" />
-
-          {/* قسم التخصص */}
-          <div>
-            <div className="text-xs font-bold text-foreground mb-2 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <span className="h-3.5 w-1 rounded-full bg-accent" aria-hidden="true" />
-                <span>التخصص</span>
-              </span>
-              {draft.category && (
-                <span className="text-xs font-semibold text-accent bg-accent/10 rounded-md px-2 py-0.5">
-                  {categories.find((c) => c.slug === draft.category || c.id === draft.category)?.name}
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => setDraft((p) => ({ ...p, category: "" }))}
-                className={`inline-flex min-h-11 items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
-                  !draft.category ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-background text-foreground hover:border-accent"
-                }`}
-              >
-                الكل
-              </button>
-              {categories.map((cat) => {
-                const isActive = draft.category === cat.slug || draft.category === cat.id;
-                const Icon = getCategoryIcon(null, cat.slug, cat.name);
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setDraft((p) => ({ ...p, category: isActive ? "" : cat.slug }))}
-                    className={`inline-flex min-h-11 items-center gap-1.5 justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
-                      isActive ? "border-accent bg-accent text-on-accent shadow-2xs" : "border-border bg-background text-foreground hover:border-accent"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{cat.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="border-t border-border" />
-
-          {/* قسم المنطقة */}
-          <div>
-            <div className="text-xs font-bold text-foreground mb-2 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <span className="h-3.5 w-1 rounded-full bg-action" aria-hidden="true" />
-                <span>المنطقة</span>
-              </span>
-              {draft.area && (
-                <span className="text-xs font-semibold bg-action text-on-action rounded-md px-2 py-0.5">
-                  {areas.find((a) => a.slug === draft.area || a.id === draft.area)?.name}
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => setDraft((p) => ({ ...p, area: "" }))}
-                className={`inline-flex min-h-11 items-center justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
-                  !draft.area ? "border-action bg-action text-on-action shadow-2xs" : "border-border bg-background text-foreground hover:border-action"
-                }`}
-              >
-                الكل
-              </button>
-              {areas.map((a) => {
-                const isActive = draft.area === a.slug || draft.area === a.id;
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => setDraft((p) => ({ ...p, area: isActive ? "" : a.slug }))}
-                    className={`inline-flex min-h-11 items-center gap-1 justify-center rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer transition-all ${
-                      isActive ? "border-action bg-action text-on-action shadow-2xs" : "border-border bg-background text-foreground hover:border-action"
-                    }`}
-                  >
-                    <MapPin className="h-3 w-3" aria-hidden="true" />
-                    <span>{a.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <SearchFiltersSheetContent
+          categories={categories}
+          areas={areas}
+          draft={draft}
+          onDraftChange={setDraft}
+        />
       </BottomSheet>
     </div>
   );

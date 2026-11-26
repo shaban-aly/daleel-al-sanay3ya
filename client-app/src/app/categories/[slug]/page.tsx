@@ -14,7 +14,7 @@ import {
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ area?: string; q?: string; sort?: string; page?: string }>;
+  searchParams: Promise<{ area?: string; q?: string; sort?: string; verified?: string; page?: string }>;
 }
 
 export async function generateMetadata({
@@ -32,7 +32,7 @@ export async function generateMetadata({
   const pageTitle = category.plural_title
     ? `${category.plural_title} في السويس`
     : `صنايعية ${category.name} في السويس`;
-  const description = `دليل ${category.plural_title || `صنايعية ${category.name}`} الموثوقين في محافظة السويس. اتصال هاتفي ومراسلة واتساب مباشر بدون وسيط.`;
+  const description = `دليل ${category.plural_title || `صنايعية ${category.name}`} المعتمدين في محافظة السويس. اتصال هاتفي ومراسلة واتساب مباشر بدون وسيط.`;
   const canonicalPath = `/categories/${encodeURIComponent(category.slug)}`;
 
   return {
@@ -61,6 +61,7 @@ export default async function CategoryDetailPage({
 
   const selectedSort =
     resolvedSearchParams.sort === "rating" ? "rating" : "recent";
+  const verifiedOnly = resolvedSearchParams.verified === "1";
 
   const [technicians, availableAreas] = await Promise.all([
     getCategoryTechnicians({
@@ -69,6 +70,7 @@ export default async function CategoryDetailPage({
       areaId: resolvedSearchParams.area,
       query: resolvedSearchParams.q,
       sort: selectedSort,
+      verifiedOnly,
     }),
     getCategoryAvailableAreas(category.id, category.slug),
   ]);
@@ -77,7 +79,7 @@ export default async function CategoryDetailPage({
   const pageTitle = category.plural_title
     ? `${category.plural_title} في السويس`
     : `صنايعية ${category.name} في السويس`;
-  const pageDescription = `دليل ${category.plural_title || `صنايعية ${category.name}`} الموثوقين في محافظة السويس. اتصال هاتفي ومراسلة واتساب مباشر بدون وسيط.`;
+  const pageDescription = `دليل ${category.plural_title || `صنايعية ${category.name}`} المعتمدين في محافظة السويس. اتصال هاتفي ومراسلة واتساب مباشر بدون وسيط.`;
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "الرئيسية", path: "/" },
@@ -108,6 +110,7 @@ export default async function CategoryDetailPage({
         selectedArea={resolvedSearchParams.area}
         searchQuery={resolvedSearchParams.q}
         selectedSort={resolvedSearchParams.sort}
+        verifiedOnly={verifiedOnly}
         currentPage={Number(resolvedSearchParams.page) || 1}
       />
     </>

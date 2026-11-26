@@ -10,6 +10,7 @@ import { FavoriteButton } from "@/features/favorites";
 import type { PublicTechnician } from "../types";
 import { CopyPhoneButton } from "./CopyPhoneButton";
 import { ShareButtons } from "./ShareButtons";
+import { TrackedContactLink } from "./TrackedContactLink";
 
 export interface TechnicianContactCardProps {
   technician: PublicTechnician;
@@ -44,10 +45,12 @@ export function TechnicianContactCard({
           <span>متاح للتواصل المباشر</span>
         </span>
 
-        <span className="inline-flex items-center gap-1 rounded-full bg-action px-2.5 py-0.5 text-xs font-bold text-on-action shadow-2xs">
-          <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>موثّق</span>
-        </span>
+        {technician.is_verified === true && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-action px-2.5 py-0.5 text-xs font-bold text-on-action shadow-2xs">
+            <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>موثّق</span>
+          </span>
+        )}
       </div>
 
       {/* رقم الهاتف المباشر مع زر النسخ السريع */}
@@ -68,16 +71,20 @@ export function TechnicianContactCard({
 
       {/* أزرار الاتصال المباشر والواتساب */}
       <div className="flex flex-col gap-2.5">
-        <a
+        <TrackedContactLink
+          technicianId={technician.id}
+          eventType="phone_click"
           href={telLink}
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm sm:text-base font-bold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
           aria-label={`اتصال هاتفي بالفني: ${formattedPhone}`}
         >
           <Phone className="size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
           <span>اتصال هاتفي مباشر</span>
-        </a>
+        </TrackedContactLink>
 
-        <a
+        <TrackedContactLink
+          technicianId={technician.id}
+          eventType="whatsapp_click"
           href={waLink}
           target="_blank"
           rel="noopener noreferrer"
@@ -86,7 +93,7 @@ export function TechnicianContactCard({
         >
           <WhatsAppIcon className="size-5 shrink-0" aria-hidden="true" />
           <span>مراسلة عبر واتساب</span>
-        </a>
+        </TrackedContactLink>
 
         <FavoriteButton technicianId={technician.id} variant="profile" />
       </div>
@@ -98,7 +105,7 @@ export function TechnicianContactCard({
         </p>
         {joinedDate && (
           <p className="text-center text-xs text-muted-foreground">
-            عضو موثّق بالدليل منذ{" "}
+            عضو معتمد بالدليل منذ{" "}
             <span dir="ltr" className="tabular-nums">
               {joinedDate}
             </span>

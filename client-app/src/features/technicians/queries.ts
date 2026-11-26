@@ -4,7 +4,7 @@ import { isValidUuid } from "@/lib/utils";
 import type { PublicTechnician } from "./types";
 
 export const PUBLIC_TECHNICIAN_FIELDS =
-  "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count, category_slug";
+  "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count, category_slug, is_verified";
 
 /**
  * جلب بيانات فني موثق محدد بالمعرف من الـ View المحمي public_technicians
@@ -110,6 +110,7 @@ export async function getRelatedPublicTechnicians(
       }
 
       const { data, error } = await queryBuilder
+        .order("is_verified", { ascending: false })
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .limit(boundedLimit);

@@ -38,7 +38,7 @@ export function CategoryHeader({
           </h1>
         </div>
         <p className="max-w-2xl text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          تصفح جميع التخصصات المتاحة في دليل الصنايعية وتواصل مباشرة مع أمهر الفنيين المعتمدين والموثقين.
+          تصفح جميع التخصصات المتاحة في دليل الصنايعية وتواصل مباشرة مع أمهر الفنيين المعتمدين بالسويس.
         </p>
       </div>
 
@@ -56,7 +56,7 @@ export function CategoryHeader({
             <Users className="size-3" aria-hidden="true" />
           </span>
           <span>
-            <span dir="ltr" className="tabular-nums font-mono">{totalTechnicians}</span> صنايعي موثّق
+            <span dir="ltr" className="tabular-nums font-mono">{totalTechnicians}</span> صنايعي معتمد
           </span>
         </div>
 

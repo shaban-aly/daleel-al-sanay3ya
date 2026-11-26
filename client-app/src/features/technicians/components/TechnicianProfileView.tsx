@@ -21,6 +21,7 @@ import { TechnicianHeroImage } from "./TechnicianHeroImage";
 import { StickyProfileBar } from "./StickyProfileBar";
 import { ShareButtons } from "./ShareButtons";
 import { CompactRelatedTechnicians } from "./CompactRelatedTechnicians";
+import { TechnicianTracker } from "./TechnicianTracker";
 
 export interface TechnicianProfileViewProps {
   technician: PublicTechnician;
@@ -48,6 +49,7 @@ export function TechnicianProfileView({
 
   return (
     <div className="flex flex-col gap-6 pb-24 lg:pb-6">
+      <TechnicianTracker technicianId={technician.id} />
       {/* 1. مسار التنقل (Breadcrumbs) */}
       <nav
         aria-label="مسار التنقل"
@@ -92,10 +94,12 @@ export function TechnicianProfileView({
             <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">
               {technician.full_name}
             </h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-action text-on-action px-3 py-1 text-xs font-bold shadow-xs">
-              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-              <span>موثّق</span>
-            </span>
+            {technician.is_verified === true && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-action text-on-action px-3 py-1 text-xs font-bold shadow-xs">
+                <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+                <span>موثّق</span>
+              </span>
+            )}
             {technician.reviews_count > 0 && (
               <a
                 href="#reviews"
@@ -162,9 +166,9 @@ export function TechnicianProfileView({
         </p>
       </section>
 
-      {/* 4. سكشن «بيانات اتصال موثوقة ومراجعة» */}
+      {/* 4. سكشن «بيانات اتصال معتمدة ومراجعة» */}
       <section
-        aria-label="بيانات اتصال موثوقة ومراجعة"
+        aria-label="بيانات اتصال معتمدة ومراجعة"
         className="rounded-[var(--radius-card)] border border-border/80 bg-card/60 p-5 shadow-xs sm:p-6"
       >
         <div className="flex items-start gap-3.5">
@@ -173,10 +177,10 @@ export function TechnicianProfileView({
           </div>
           <div>
             <h2 className="text-sm sm:text-base font-bold text-foreground">
-              بيانات اتصال موثوقة ومراجعة
+              بيانات اتصال معتمدة ومراجعة
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              تمت مراجعة أرقام الهاتف والتحقق من هوية الفني لضمان تواصل موثوق ومباشر بدون أي وسيط أو عمولات في محافظة السويس.
+              تمت مراجعة أرقام الهاتف وبيانات الهوية لاعتماد الحساب في الدليل وضمان تواصل مباشر بدون أي وسيط أو عمولات في محافظة السويس.
             </p>
           </div>
         </div>
@@ -220,6 +224,7 @@ export function TechnicianProfileView({
 
       {/* 7. الشريط السفلي الملتصق للموبايل */}
       <StickyProfileBar
+        technicianId={technician.id}
         phone={technician.phone}
         whatsapp={technician.whatsapp}
         fullName={technician.full_name}
