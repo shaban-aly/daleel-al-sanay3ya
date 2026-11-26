@@ -10,8 +10,15 @@ import {
   Sparkles,
   BadgeCheck,
   AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
-import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
+import {
+  Badge,
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
+  Button,
+} from "@/components/ui";
 import { formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
 import { TechniciansCards } from "./TechniciansCards";
 import { TechnicianRowActions } from "./TechnicianRowActions";
@@ -21,6 +28,8 @@ import type { TechnicianListItem } from "../types";
 export interface TechniciansTableProps {
   technicians: TechnicianListItem[];
   duplicatePhoneIds: Set<string>;
+  hasActiveFilters?: boolean;
+  onClearFilters?: () => void;
   onOpenEdit: (tech: TechnicianListItem) => void;
   onOpenVerification: (tech: TechnicianListItem) => void;
   onOpenEngagement: (tech: TechnicianListItem) => void;
@@ -35,6 +44,8 @@ export interface TechniciansTableProps {
 export const TechniciansTable: React.FC<TechniciansTableProps> = ({
   technicians,
   duplicatePhoneIds,
+  hasActiveFilters = false,
+  onClearFilters,
   onOpenEdit,
   onOpenVerification,
   onOpenEngagement,
@@ -58,6 +69,16 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
         <p className="text-xs text-muted-foreground max-w-sm mx-auto">
           لم يتم العثور على أي نتائج مطابقة لمعايير البحث والفلترة المحددة.
         </p>
+        {hasActiveFilters && onClearFilters && (
+          <Button
+            variant="secondary"
+            onClick={onClearFilters}
+            icon={<RotateCcw className="size-4 shrink-0" aria-hidden="true" />}
+            className="min-h-10 text-xs px-4 mx-auto"
+          >
+            مسح الفلاتر
+          </Button>
+        )}
       </div>
     );
   }

@@ -28,7 +28,7 @@ export default async function AdminLayout({
         adminName={admin.name}
         onSignOut={signOut}
       />
-      <main className="flex-1 p-6 md:p-8 min-w-0">{children}</main>
+      <main className="flex-1 p-4 sm:p-6 md:p-8 min-w-0">{children}</main>
     </div>
   );
 }

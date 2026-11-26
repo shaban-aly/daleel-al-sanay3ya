@@ -65,6 +65,32 @@ export const TechniciansModals: React.FC<TechniciansModalsProps> = ({
   const deleteModalTech =
     activeModal === "delete" && activeTech?.user_id === null ? activeTech : null;
 
+  const activeCategories = React.useMemo(
+    () => categories.filter((c) => c.is_active),
+    [categories]
+  );
+
+  const activeAreas = React.useMemo(
+    () => areas.filter((a) => a.is_active),
+    [areas]
+  );
+
+  const editCategories = React.useMemo(
+    () =>
+      categories
+        .filter((c) => c.is_active || c.id === editModalTech?.category_id)
+        .map((c) => (c.is_active ? c : { ...c, name: `${c.name} (معطّلة)` })),
+    [categories, editModalTech?.category_id]
+  );
+
+  const editAreas = React.useMemo(
+    () =>
+      areas
+        .filter((a) => a.is_active || a.id === editModalTech?.area_id)
+        .map((a) => (a.is_active ? a : { ...a, name: `${a.name} (معطّلة)` })),
+    [areas, editModalTech?.area_id]
+  );
+
   return (
     <>
       <VerificationModal
@@ -104,8 +130,8 @@ export const TechniciansModals: React.FC<TechniciansModalsProps> = ({
       <AddTechnicianModal
         isOpen={activeModal === "add"}
         onClose={onClose}
-        categories={categories}
-        areas={areas}
+        categories={activeCategories}
+        areas={activeAreas}
         onSuccess={onTechnicianAdded}
       />
 
@@ -113,8 +139,8 @@ export const TechniciansModals: React.FC<TechniciansModalsProps> = ({
         isOpen={activeModal === "edit" && Boolean(editModalTech)}
         onClose={onClose}
         technician={editModalTech}
-        categories={categories}
-        areas={areas}
+        categories={editCategories}
+        areas={editAreas}
         onSave={onUpdateTechnician}
         isProcessing={isProcessing}
       />

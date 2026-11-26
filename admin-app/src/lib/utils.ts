@@ -39,7 +39,7 @@ const EASTERN_ARABIC_DIGITS = /[۰-۹]/g;
 /**
  * تحويل الأرقام العربية والهندية إلى أرقام إنجليزية قياسية
  */
-function normalizeDigits(value: string): string {
+export function normalizeDigits(value: string): string {
   return value
     .replace(ARABIC_INDIC_DIGITS, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(EASTERN_ARABIC_DIGITS, (d) => String(d.charCodeAt(0) - 0x06f0));

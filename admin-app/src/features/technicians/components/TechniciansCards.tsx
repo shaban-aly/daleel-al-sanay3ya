@@ -7,11 +7,14 @@ import {
   Sparkles,
   BadgeCheck,
   AlertTriangle,
+  SlidersHorizontal,
+  ChevronDown,
 } from "lucide-react";
 import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
-import { formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
+import { cn, formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
 import { TechnicianRowActions } from "./TechnicianRowActions";
 import { TechnicianDaysStatus } from "./TechnicianDaysStatus";
+import { isTechnicianExpiringSoon } from "../utils";
 import type { TechnicianListItem } from "../types";
 
 export interface TechniciansCardsProps {
@@ -41,6 +44,10 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
   onOpenDeleteUnclaimed,
   isProcessing,
 }) => {
+  const [expandedCardId, setExpandedCardId] = React.useState<string | null>(
+    null
+  );
+
   return (
     <div className="md:hidden space-y-3">
       {technicians.map((tech) => {
@@ -50,6 +57,13 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
         );
         const isAdminManaged = tech.user_id === null;
         const isDuplicatePhone = duplicatePhoneIds.has(tech.id);
+        const isExpanded = expandedCardId === tech.id;
+        const contextBadge =
+          tech.verification_status === "pending"
+            ? "اعتماد معلق"
+            : isTechnicianExpiringSoon(tech)
+              ? "تذكير متاح"
+              : null;
 
         return (
           <div
@@ -129,13 +143,13 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <a
                 href={telUrl || `tel:${tech.phone}`}
-                className="font-mono tabular-nums flex items-center gap-1 hover:text-accent"
+                className="min-h-10 px-2 rounded-lg font-mono tabular-nums inline-flex items-center gap-1.5 hover:text-accent hover:bg-elevated transition-colors"
                 dir="ltr"
               >
-                <Phone className="size-3 text-accent shrink-0" aria-hidden="true" />
+                <Phone className="size-3.5 text-accent shrink-0" aria-hidden="true" />
                 <span>{tech.phone}</span>
               </a>
               {whatsappUrl && (
@@ -143,28 +157,69 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-action hover:underline flex items-center gap-1 font-mono"
+                  className="min-h-10 px-2 rounded-lg text-action hover:underline hover:bg-elevated inline-flex items-center gap-1.5 font-mono transition-colors"
                   dir="ltr"
                 >
-                  <MessageSquare className="size-3 shrink-0" aria-hidden="true" />
+                  <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>واتساب</span>
                 </a>
               )}
             </div>
 
-            <TechnicianRowActions
-              tech={tech}
-              layout="card"
-              onOpenEdit={onOpenEdit}
-              onOpenVerification={onOpenVerification}
-              onOpenEngagement={onOpenEngagement}
-              onOpenExtend={onOpenExtend}
-              onToggleActive={onToggleActive}
-              onToggleVerified={onToggleVerified}
-              onMarkExpiryReminded={onMarkExpiryReminded}
-              onOpenDeleteUnclaimed={onOpenDeleteUnclaimed}
-              isProcessing={isProcessing}
-            />
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedCardId((prev) => (prev === tech.id ? null : tech.id))
+              }
+              aria-expanded={isExpanded}
+              aria-controls={`tech-actions-${tech.id}`}
+              className="w-full min-h-11 px-3 py-2 rounded-lg border border-border bg-elevated hover:bg-popover text-xs font-semibold text-foreground flex items-center justify-between gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <span className="inline-flex items-center gap-2">
+                <SlidersHorizontal
+                  className="size-4 text-accent shrink-0"
+                  aria-hidden="true"
+                />
+                <span>إجراءات الصنايعي</span>
+              </span>
+
+              <span className="inline-flex items-center gap-2">
+                {!isExpanded && contextBadge && (
+                  <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-warning/15 text-warning border border-warning/30">
+                    {contextBadge}
+                  </span>
+                )}
+                <ChevronDown
+                  className={cn(
+                    "size-4 text-muted-foreground shrink-0 transition-transform duration-150 motion-reduce:transition-none",
+                    isExpanded && "rotate-180"
+                  )}
+                  aria-hidden="true"
+                />
+              </span>
+            </button>
+
+            {isExpanded && (
+              <div
+                id={`tech-actions-${tech.id}`}
+                role="region"
+                aria-label={`إجراءات ${tech.full_name}`}
+              >
+                <TechnicianRowActions
+                  tech={tech}
+                  layout="card"
+                  onOpenEdit={onOpenEdit}
+                  onOpenVerification={onOpenVerification}
+                  onOpenEngagement={onOpenEngagement}
+                  onOpenExtend={onOpenExtend}
+                  onToggleActive={onToggleActive}
+                  onToggleVerified={onToggleVerified}
+                  onMarkExpiryReminded={onMarkExpiryReminded}
+                  onOpenDeleteUnclaimed={onOpenDeleteUnclaimed}
+                  isProcessing={isProcessing}
+                />
+              </div>
+            )}
           </div>
         );
       })}

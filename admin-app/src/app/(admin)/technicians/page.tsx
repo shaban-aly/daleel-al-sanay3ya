@@ -29,9 +29,6 @@ export default async function TechniciansPage(props: TechniciansPageProps) {
     fetchAreas(),
   ]);
 
-  const activeCategories = categories.filter((c) => c.is_active);
-  const activeAreas = areas.filter((a) => a.is_active);
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-border">
@@ -54,8 +51,8 @@ export default async function TechniciansPage(props: TechniciansPageProps) {
       >
         <TechniciansManager
           initialTechnicians={technicians}
-          categories={activeCategories}
-          areas={activeAreas}
+          categories={categories}
+          areas={areas}
         />
       </Suspense>
     </div>

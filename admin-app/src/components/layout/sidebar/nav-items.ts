@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard,
   Users,
+  UserCheck,
   Receipt,
   Layers,
   MessageSquare,
@@ -55,6 +56,6 @@ export const navItems: NavItem[] = [
   {
     label: "العملاء",
     href: "/users",
-    icon: Users,
+    icon: UserCheck,
   },
 ];

@@ -1,5 +1,6 @@
 export * from "./TechniciansTable";
 export * from "./TechniciansCards";
+export * from "./TechniciansToolbar";
 export * from "./TechnicianRowActions";
 export * from "./TechnicianDaysStatus";
 export * from "./VerificationModal";

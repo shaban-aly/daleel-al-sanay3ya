@@ -39,8 +39,12 @@ export const OverviewEngagementCard: React.FC<OverviewEngagementCardProps> = ({
               إجمالي زيارات ملفات الصنايعية ونقرات الاتصال والواتساب
             </p>
           </div>
-          <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-elevated text-chart-label border border-border">
-            آخر 30 يوم
+          <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-elevated text-chart-label border border-border shrink-0">
+            <span>آخر</span>
+            <span dir="ltr" className="tabular-nums">
+              30
+            </span>
+            <span>يوم</span>
           </span>
         </div>
 
