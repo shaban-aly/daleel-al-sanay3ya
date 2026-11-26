@@ -208,7 +208,7 @@ export function ContactForm() {
           name="message"
           rows={4}
           maxLength={MAX_CONTACT_MESSAGE_LENGTH}
-          placeholder="اكتب استفسارك أو تفاصيل الصنايعي الذي تبحث عنه..."
+          placeholder="اكتب رسالتك أو استفسارك بالتفصيل..."
           value={message}
           disabled={isSubmitting}
           error={fieldErrors.message}

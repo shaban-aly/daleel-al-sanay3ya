@@ -6,7 +6,6 @@ export interface HomeStats {
 
 export const CONTACT_SUBJECT_OPTIONS = [
   "استفسار عام",
-  "طلب مساعدة في العثور على صنايعي",
   "ملاحظة أو اقتراح",
   "إبلاغ عن مشكلة أو شكوى",
   "استفسار عن تسجيل صنايعي",

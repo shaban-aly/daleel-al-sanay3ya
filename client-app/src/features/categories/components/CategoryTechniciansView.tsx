@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MapPin, Search, X, RotateCcw, SlidersHorizontal, ChevronDown } from "lucide-react";
+import { MapPin, Search, X, RotateCcw, SlidersHorizontal, ChevronDown, Wrench } from "lucide-react";
 import { TechnicianCard } from "@/features/technicians";
 import { Pagination } from "@/components/ui";
 import { ITEMS_PER_PAGE } from "@/lib/constants";
@@ -230,12 +230,36 @@ export function CategoryTechniciansView({
             getPageHref={(p) => buildFilterUrl(activeArea, activeSort, activeQuery, p)}
             scroll={true}
           />
+
+          {/* دعوة لطلب فني عبر المنصة أسفل القائمة */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-[var(--radius-card)] border border-border bg-card p-5 text-center sm:text-start shadow-2xs">
+            <div className="flex items-center gap-3.5">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+                <Wrench className="size-5" strokeWidth={2} aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-foreground">
+                  محتاج مساعدة في الوصول لفني {category.name} متاح؟
+                </h3>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  سجّل طلبك عبر المنصة وسيساعدك فريقنا في الوصول لفني مناسب في منطقتك.
+                </p>
+              </div>
+            </div>
+            <Link
+              href={`/request-technician?category=${encodeURIComponent(category.slug)}${activeArea ? `&area=${encodeURIComponent(activeArea)}` : ""}`}
+              className="inline-flex min-h-11 w-full sm:w-auto shrink-0 items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-on-accent transition-opacity hover:opacity-90"
+            >
+              اطلب فني عبر المنصة
+            </Link>
+          </div>
         </>
       ) : (
         /* 5. حالة الفراغ */
         <CategoryEmptyState
           categoryName={category.name}
           categorySlug={category.slug}
+          activeArea={activeArea}
           isFiltered={isFiltered}
         />
       )}

@@ -8,8 +8,11 @@ export function FloatingWhatsAppButton() {
   const pathname = usePathname();
   const adminContact = getAdminContact();
 
-  // إخفاء زر واتساب الإدارة في صفحة بروفايل الفني لمنع التشتيت والمنافسة مع زر واتساب الفني المباشر
-  if (pathname.startsWith("/technicians/")) {
+  // إخفاء زر واتساب الإدارة في صفحة بروفايل الفني وصفحة طلب فني لمنع التشتيت
+  if (
+    pathname.startsWith("/technicians/") ||
+    pathname.startsWith("/request-technician")
+  ) {
     return null;
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Search, UserPlus } from "lucide-react";
+import { Search, UserPlus, Wrench } from "lucide-react";
 import type { PublicTechnician } from "@/features/technicians/types";
 import { TechnicianCard } from "@/features/technicians/components";
 import { Pagination } from "@/components/ui";
@@ -43,33 +43,48 @@ export function SearchResults({
   );
 
   if (technicians.length === 0) {
+    const requestParams = new URLSearchParams();
+    if (category) requestParams.set("category", category);
+    if (area) requestParams.set("area", area);
+    if (query.trim()) requestParams.set("q", query.trim());
+    const requestHref = requestParams.toString()
+      ? `/request-technician?${requestParams.toString()}`
+      : "/request-technician";
+
     return (
       <div className="space-y-8 mt-4">
         {/* حالة عدم وجود نتائج */}
         <div className="rounded-2xl border border-dashed border-border bg-card/60 p-8 text-center sm:p-12">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/10 text-accent">
-            <Search className="h-7 w-7" aria-hidden="true" />
+            <Search className="h-7 w-7" strokeWidth={2} aria-hidden="true" />
           </div>
           <h2 className="mt-4 text-lg font-bold text-foreground sm:text-xl">
             لم نجد نتائج مطابقة
           </h2>
           <p className="mt-2 text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
             {query.trim()
-              ? `لم نجد صنايعي مطابقاً لـ «${query.trim()}» — جرّب كلمة أخرى أو أزل بعض الفلاتر.`
+              ? `لم نجد صنايعي مطابقاً لـ «${query.trim()}» — جرّب كلمة أخرى، أو اطلب فني عبر المنصة مباشرة.`
               : hasFilters
-              ? "لا توجد نتائج تطابق الفلاتر المحددة حالياً — جرّب اختيار حي أو تخصص آخر."
+              ? "لا توجد نتائج تطابق الفلاتر المحددة حالياً — جرّب اختيار حي أو تخصص آخر، أو اطلب فني عبر المنصة."
               : "جرّب كتابة اسم صنايعي أو تخصص أو منطقة."}
           </p>
-          {hasFilters && (
-            <div className="mt-6">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href={requestHref}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-action px-5 py-2.5 text-sm font-bold text-on-action transition-all hover:opacity-90 active:scale-[0.99]"
+            >
+              <Wrench className="size-4" strokeWidth={2} aria-hidden="true" />
+              <span>اطلب فني عبر المنصة</span>
+            </Link>
+            {hasFilters && (
               <Link
                 href="/search"
                 className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-on-accent transition-all hover:opacity-90 active:scale-[0.99]"
               >
                 عرض كل الصنايعية (مسح الفلاتر)
               </Link>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* التخصصات المقترحة للاستكشاف السريع */}

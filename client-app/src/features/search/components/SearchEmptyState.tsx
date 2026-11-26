@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Search, UserPlus } from "lucide-react";
+import { Search, UserPlus, Wrench } from "lucide-react";
 import { getCategoryIcon } from "@/features/categories/utils";
 import { getCategoryColorVar } from "@/lib/utils";
 import { getTechnicianPortalUrl } from "@/lib/constants";
@@ -95,19 +95,34 @@ export function SearchEmptyState({
         </div>
       </div>
 
-      {/* اقتراح إضافة فني جديد */}
-      <div className="pt-2 text-center text-xs text-muted-foreground">
-        <span>مش لاقي الصنايعي المطلوب؟ </span>
-        <a
-          href={portalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+      {/* اقتراح طلب فني عبر المنصة أو إضافة فني جديد */}
+      <div className="pt-2 space-y-2.5 text-center">
+        <Link
+          href={
+            query.trim()
+              ? `/request-technician?q=${encodeURIComponent(query.trim())}`
+              : "/request-technician"
+          }
           onClick={onClose}
-          className="font-bold text-accent hover:underline inline-flex items-center gap-1"
+          className="inline-flex min-h-10 w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-action px-4 py-2 text-xs sm:text-sm font-bold text-on-action transition-opacity hover:opacity-90"
         >
-          <UserPlus className="size-3.5" aria-hidden="true" />
-          <span>انضم كصنايعي جديد للدليل ←</span>
-        </a>
+          <Wrench className="size-4" strokeWidth={2} aria-hidden="true" />
+          <span>اطلب فني عبر المنصة</span>
+        </Link>
+
+        <div className="text-xs text-muted-foreground">
+          <span>صنايعي وتريد الانضمام؟ </span>
+          <a
+            href={portalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onClose}
+            className="font-bold text-accent hover:underline inline-flex items-center gap-1"
+          >
+            <UserPlus className="size-3.5" strokeWidth={2} aria-hidden="true" />
+            <span>انضم كصنايعي جديد للدليل ←</span>
+          </a>
+        </div>
       </div>
     </div>
   );

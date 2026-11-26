@@ -1,4 +1,5 @@
-import { Headphones, MessageSquareText, Phone } from "lucide-react";
+import Link from "next/link";
+import { Headphones, MessageSquareText, Phone, Wrench } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { getAdminContact } from "@/lib/constants";
 import { formatPhoneNumber } from "@/lib/utils";
@@ -35,8 +36,32 @@ export function HomeContactSection() {
           </div>
 
           <p className="text-sm text-muted-foreground leading-relaxed">
-            فريق المنصة جاهز لمساعدتك في الوصول للفني المناسب، أو استقبال ملاحظاتك واقتراحاتك عبر النموذج المباشر أو التواصل الفوري.
+            فريق المنصة جاهز لمساعدتك في استقبال ملاحظاتك واقتراحاتك عبر النموذج
+            المباشر أو التواصل الفوري.
           </p>
+
+          {/* رابط مباشر لطلب فني عبر المنصة */}
+          <Link
+            href="/request-technician"
+            className="flex items-center justify-between gap-3 rounded-xl border border-border-strong bg-elevated px-4 py-3 text-start transition-colors hover:border-accent"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+                <Wrench className="size-4" strokeWidth={2} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <span className="block text-sm font-bold text-foreground">
+                  محتاج فني أو صنايعي؟
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  اطلب فني عبر المنصة واحصل على رقم متابعة فوري
+                </span>
+              </div>
+            </div>
+            <span className="shrink-0 text-xs font-bold text-accent">
+              اطلب الآن ←
+            </span>
+          </Link>
 
           {/* أزرار الاتصال والواتساب السريعة مع الإدارة */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">

@@ -81,6 +81,14 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  href="/request-technician"
+                  className="inline-flex text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  اطلب فني عبر المنصة
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/about"
                   className="inline-flex text-muted-foreground transition-colors hover:text-foreground"
                 >
