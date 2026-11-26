@@ -1,6 +1,16 @@
+import { isValidUuid } from "@/lib/utils";
+
 export type ActionResult<T = void> =
   | { success: true; data?: T }
   | { success: false; error: string };
+
+/**
+ * استخراج وتنظيف معرّف UUID صالح أو إرجاع null عند عدم صلاحيته
+ */
+export function parseValidUuid(value: unknown): string | null {
+  if (!isValidUuid(value)) return null;
+  return value.trim();
+}
 
 /**
  * التحقق من أن القيمة عدد صحيح موجب ضمن النطاق المسموح
@@ -115,4 +125,33 @@ export function mapMutationError(
   }
 
   return fallbackMessage;
+}
+
+/**
+ * تحديد رسالة الخطأ المناسبة عند تعارض التحديث التفاؤلي لتبديل الحالة (حذف أو تعديل متزامن)
+ */
+export async function resolveToggleConflictError(
+  lookup: PromiseLike<{
+    data: { id: string } | null;
+    error: { code?: string; message?: string } | null;
+  }>,
+  messages: {
+    lookupErrorLog: string;
+    lookupFallback: string;
+    notFound: string;
+    conflict: string;
+  }
+): Promise<string> {
+  const { data: existing, error: lookupError } = await lookup;
+
+  if (lookupError) {
+    console.error(messages.lookupErrorLog, lookupError.message ?? lookupError);
+    return mapMutationError(lookupError, messages.lookupFallback);
+  }
+
+  if (!existing) {
+    return messages.notFound;
+  }
+
+  return messages.conflict;
 }

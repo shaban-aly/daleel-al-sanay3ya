@@ -14,6 +14,7 @@ import { IdCardPreviewPanel } from "./IdCardPreviewPanel";
 import { RejectionForm } from "./RejectionForm";
 import type { TechnicianListItem } from "../queries";
 import { getSignedIdCardUrlAction } from "../actions";
+import { formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
 
 export interface VerificationModalProps {
   isOpen: boolean;
@@ -100,10 +101,8 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
   const isApproved = technician.verification_status === "approved";
   const isAdminManaged = technician.user_id === null;
   const hasIdCard = Boolean(technician.id_card_path);
-  const whatsappNumber = technician.whatsapp.startsWith("20")
-    ? technician.whatsapp
-    : `20${technician.whatsapp.replace(/^[0+]/, "")}`;
-  const whatsappUrl = `https://wa.me/${whatsappNumber}`;
+  const telUrl = formatTelUrl(technician.phone);
+  const whatsappUrl = formatEgyptianWhatsAppUrl(technician.whatsapp);
 
   return (
     <Modal
@@ -189,28 +188,48 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
 
           <div>
             <span className="text-muted-foreground block mb-0.5">رقم الهاتف:</span>
-            <a
-              href={`tel:${technician.phone}`}
-              className="font-mono tabular-nums text-foreground font-medium flex items-center gap-1 hover:text-accent"
-              dir="ltr"
-            >
-              <Phone className="size-3.5 text-accent shrink-0" aria-hidden="true" />
-              <span>{technician.phone}</span>
-            </a>
+            {telUrl ? (
+              <a
+                href={telUrl}
+                className="font-mono tabular-nums text-foreground font-medium flex items-center gap-1 hover:text-accent"
+                dir="ltr"
+              >
+                <Phone className="size-3.5 text-accent shrink-0" aria-hidden="true" />
+                <span>{technician.phone}</span>
+              </a>
+            ) : (
+              <span
+                className="font-mono tabular-nums text-muted-foreground font-medium flex items-center gap-1"
+                dir="ltr"
+              >
+                <Phone className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{technician.phone || "غير متوفر"}</span>
+              </span>
+            )}
           </div>
 
           <div>
             <span className="text-muted-foreground block mb-0.5">رقم الواتساب:</span>
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono tabular-nums text-action font-medium flex items-center gap-1 hover:underline"
-              dir="ltr"
-            >
-              <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{technician.whatsapp}</span>
-            </a>
+            {whatsappUrl ? (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono tabular-nums text-action font-medium flex items-center gap-1 hover:underline"
+                dir="ltr"
+              >
+                <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{technician.whatsapp}</span>
+              </a>
+            ) : (
+              <span
+                className="font-mono tabular-nums text-muted-foreground font-medium flex items-center gap-1"
+                dir="ltr"
+              >
+                <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{technician.whatsapp || "غير متوفر"}</span>
+              </span>
+            )}
           </div>
         </div>
 

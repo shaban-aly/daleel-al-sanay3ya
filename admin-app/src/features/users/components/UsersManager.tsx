@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Check } from "lucide-react";
 import { Pagination } from "@/components/ui";
-import { useUrlState } from "@/lib/hooks";
+import { useModalError, useUrlState } from "@/lib/hooks";
 import { UsersToolbar } from "./UsersToolbar";
 import { UsersTable } from "./UsersTable";
 import { UserDetailsModal } from "./UserDetailsModal";
@@ -45,6 +45,11 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ initialData }) => {
   const [overrides, setOverrides] = React.useState<
     Record<string, Partial<AdminClientUser>>
   >({});
+  const [prevInitialData, setPrevInitialData] = React.useState(initialData);
+  if (initialData !== prevInitialData) {
+    setPrevInitialData(initialData);
+    setOverrides({});
+  }
 
   const rawStatus = getParam("status") as ClientUserFilter;
   const activeStatus: ClientUserFilter = VALID_STATUSES.includes(rawStatus)
@@ -62,21 +67,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ initialData }) => {
   const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
   const searchQuery = draftQuery ?? urlQ;
   const [isProcessing, setIsProcessing] = React.useState(false);
-  const currentModalKey = `${activeModal}:${activeId}`;
-  const [modalErrorState, setModalErrorState] = React.useState<{
-    key: string;
-    message: string;
-  } | null>(null);
-  const modalError =
-    modalErrorState && modalErrorState.key === currentModalKey
-      ? modalErrorState.message
-      : null;
-  const setModalError = React.useCallback(
-    (message: string | null) => {
-      setModalErrorState(message ? { key: currentModalKey, message } : null);
-    },
-    [currentModalKey]
-  );
+  const { modalError, setModalError } = useModalError(activeModal, activeId);
   const [feedback, setFeedback] = React.useState<{
     type: "success" | "error";
     message: string;

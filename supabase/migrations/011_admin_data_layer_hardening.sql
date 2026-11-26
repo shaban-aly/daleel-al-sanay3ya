@@ -136,20 +136,27 @@ BEGIN
     v_pattern := NULL;
   END IF;
 
-  SELECT COUNT(*)::bigint
-  INTO v_total
-  FROM public.technician_reviews r
-  LEFT JOIN public.technicians t ON t.id = r.technician_id
-  LEFT JOIN public.client_profiles cp ON cp.user_id = r.user_id
-  WHERE (v_status IS NULL OR r.status = v_status)
-    AND (v_rating IS NULL OR r.rating = v_rating)
-    AND (
-      v_pattern IS NULL
-      OR COALESCE(r.comment, '') ILIKE v_pattern ESCAPE '\'
-      OR COALESCE(t.full_name, '') ILIKE v_pattern ESCAPE '\'
-      OR COALESCE(cp.full_name, '') ILIKE v_pattern ESCAPE '\'
-      OR COALESCE(cp.email, '') ILIKE v_pattern ESCAPE '\'
-    );
+  IF v_pattern IS NOT NULL THEN
+    SELECT COUNT(*)::bigint
+    INTO v_total
+    FROM public.technician_reviews r
+    LEFT JOIN public.technicians t ON t.id = r.technician_id
+    LEFT JOIN public.client_profiles cp ON cp.user_id = r.user_id
+    WHERE (v_status IS NULL OR r.status = v_status)
+      AND (v_rating IS NULL OR r.rating = v_rating)
+      AND (
+        COALESCE(r.comment, '') ILIKE v_pattern ESCAPE '\'
+        OR COALESCE(t.full_name, '') ILIKE v_pattern ESCAPE '\'
+        OR COALESCE(cp.full_name, '') ILIKE v_pattern ESCAPE '\'
+        OR COALESCE(cp.email, '') ILIKE v_pattern ESCAPE '\'
+      );
+  ELSE
+    SELECT COUNT(*)::bigint
+    INTO v_total
+    FROM public.technician_reviews r
+    WHERE (v_status IS NULL OR r.status = v_status)
+      AND (v_rating IS NULL OR r.rating = v_rating);
+  END IF;
 
   IF v_total = 0 THEN
     RETURN;
@@ -232,6 +239,10 @@ BEGIN
 
   IF p_user_ids IS NULL OR cardinality(p_user_ids) = 0 THEN
     RETURN;
+  END IF;
+
+  IF cardinality(p_user_ids) > 100 THEN
+    RAISE EXCEPTION 'Too many user IDs requested (max 100)';
   END IF;
 
   RETURN QUERY

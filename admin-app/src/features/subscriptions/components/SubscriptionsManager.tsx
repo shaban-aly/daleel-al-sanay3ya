@@ -1,35 +1,17 @@
 "use client";
 
 import * as React from "react";
-import {
-  Search,
-  Receipt,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  Check,
-} from "lucide-react";
-import { Input, Tabs, TabsList, TabsTrigger } from "@/components/ui";
-import { useUrlState } from "@/lib/hooks";
+import { useRouter } from "next/navigation";
+import { AlertCircle, Check } from "lucide-react";
+import { useModalError, useUrlState } from "@/lib/hooks";
 import { SubscriptionsTable } from "./SubscriptionsTable";
+import { SubscriptionsToolbar } from "./SubscriptionsToolbar";
 import { ReceiptModal } from "./ReceiptModal";
 import type { SubscriptionRequestItem, SubscriptionTabType } from "../types";
 import {
   approveSubscriptionRequestAction,
   rejectSubscriptionRequestAction,
 } from "../actions";
-
-const TAB_CONFIG: {
-  id: SubscriptionTabType;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  { id: "all", label: "الكل", icon: Receipt },
-  { id: "pending", label: "قيد المراجعة", icon: Clock },
-  { id: "approved", label: "المقبولة", icon: CheckCircle2 },
-  { id: "rejected", label: "المرفوضة", icon: XCircle },
-];
 
 export interface SubscriptionsManagerProps {
   initialRequests: SubscriptionRequestItem[];
@@ -38,6 +20,7 @@ export interface SubscriptionsManagerProps {
 export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
   initialRequests,
 }) => {
+  const router = useRouter();
   const {
     getParam,
     setParam,
@@ -49,6 +32,7 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
 
   const [requests, setRequests] =
     React.useState<SubscriptionRequestItem[]>(initialRequests);
+  const { modalError, setModalError } = useModalError(activeModal, activeId);
 
   const rawTab = getParam("tab");
   const activeTab: SubscriptionTabType = (
@@ -128,6 +112,11 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
     });
   }, [requests, activeTab, searchQuery]);
 
+  const handleCloseModal = React.useCallback(() => {
+    setModalError(null);
+    closeModal();
+  }, [closeModal, setModalError]);
+
   // اعتماد الإيصال
   const handleApprove = async (
     req: SubscriptionRequestItem,
@@ -136,6 +125,7 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
   ) => {
     setIsProcessing(true);
     setFeedback(null);
+    setModalError(null);
     try {
       const res = await approveSubscriptionRequestAction(req.id, days, adminNote);
       if (res.success) {
@@ -157,12 +147,13 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
           type: "success",
           message: `تم اعتماد إيصال (${req.technician_name}) وتمديد اشتراكه بنجاح.`,
         });
-        closeModal();
+        handleCloseModal();
+        router.refresh();
       } else {
-        setFeedback({ type: "error", message: res.error || "فشل اعتماد الطلب" });
+        setModalError(res.error || "فشل اعتماد الطلب");
       }
     } catch {
-      setFeedback({ type: "error", message: "حدث خطأ غير متوقع أثناء معالجة الطلب" });
+      setModalError("حدث خطأ غير متوقع أثناء معالجة الطلب");
     } finally {
       setIsProcessing(false);
     }
@@ -172,6 +163,7 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
   const handleReject = async (req: SubscriptionRequestItem, adminNote: string) => {
     setIsProcessing(true);
     setFeedback(null);
+    setModalError(null);
     try {
       const res = await rejectSubscriptionRequestAction(req.id, adminNote);
       if (res.success) {
@@ -191,12 +183,13 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
           type: "success",
           message: `تم رفض إيصال (${req.technician_name}) وتسجيل سبب الرفض.`,
         });
-        closeModal();
+        handleCloseModal();
+        router.refresh();
       } else {
-        setFeedback({ type: "error", message: res.error || "فشل رفض الطلب" });
+        setModalError(res.error || "فشل رفض الطلب");
       }
     } catch {
-      setFeedback({ type: "error", message: "حدث خطأ غير متوقع أثناء رفض الطلب" });
+      setModalError("حدث خطأ غير متوقع أثناء رفض الطلب");
     } finally {
       setIsProcessing(false);
     }
@@ -234,66 +227,33 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
       )}
 
       {/* التبويبات وأدوات البحث */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <Tabs
-          value={activeTab}
-          onValueChange={(val) => setParam("tab", val === "all" ? null : val)}
-        >
-          <TabsList className="overflow-x-auto max-w-full justify-start">
-            {TAB_CONFIG.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <TabsTrigger
-                  key={tab.id}
-                  value={tab.id}
-                  className="flex items-center gap-2 text-xs font-bold"
-                >
-                  <Icon className="size-3.5" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                  <span
-                    dir="ltr"
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
-                      isActive
-                        ? "bg-on-accent/20 text-on-accent"
-                        : "bg-elevated text-foreground"
-                    }`}
-                  >
-                    {counts[tab.id]}
-                  </span>
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-        </Tabs>
-
-        {/* شريط البحث */}
-        <div className="w-full md:w-72">
-          <Input
-            icon={<Search className="size-4" />}
-            aria-label="البحث في طلبات الاشتراكات"
-            placeholder="بحث بالاسم أو الهاتف أو المهنة…"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="text-xs min-h-11"
-          />
-        </div>
-      </div>
+      <SubscriptionsToolbar
+        activeTab={activeTab}
+        onTabChange={(tab) => setParam("tab", tab === "all" ? null : tab)}
+        counts={counts}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+      />
 
       {/* جدول وبطاقات الطلبات */}
       <SubscriptionsTable
         requests={filteredRequests}
-        onViewReceipt={(req) => openModal("receipt", req.id)}
+        onViewReceipt={(req) => {
+          setModalError(null);
+          openModal("receipt", req.id);
+        }}
       />
 
       {/* مودال معاينة الإيصال */}
       <ReceiptModal
         isOpen={activeModal === "receipt" && Boolean(selectedRequest)}
-        onClose={closeModal}
+        onClose={handleCloseModal}
         request={selectedRequest}
         onApprove={handleApprove}
         onReject={handleReject}
         isProcessing={isProcessing}
+        modalError={modalError}
+        onClearError={() => setModalError(null)}
       />
     </div>
   );

@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
-import { mapMutationError, sanitizeStoragePath } from "@/lib/actions";
+import {
+  mapMutationError,
+  parseValidUuid,
+  resolveToggleConflictError,
+  sanitizeStoragePath,
+} from "@/lib/actions";
 import {
   buildTechnicianCacheTags,
   extractRelationSlug,
@@ -10,7 +15,6 @@ import {
 } from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
 import { getSignedUrl } from "@/lib/storage";
-import { isValidUuid } from "@/lib/utils";
 import type { TechnicianActionResult } from "./types";
 
 const MAX_REASON_LENGTH = 500;
@@ -22,7 +26,8 @@ export async function approveTechnicianAction(
   id: string
 ): Promise<TechnicianActionResult<{ subscription_ends_at: string | null }>> {
   try {
-    if (!id || !isValidUuid(id)) {
+    const validId = parseValidUuid(id);
+    if (!validId) {
       return { success: false, error: "معرف الصنايعي غير صالح" };
     }
 
@@ -32,7 +37,7 @@ export async function approveTechnicianAction(
     }
 
     const { data, error } = await access.supabase.rpc("approve_technician", {
-      p_technician_id: id,
+      p_technician_id: validId,
       p_trial_days: 30,
     });
 
@@ -48,9 +53,12 @@ export async function approveTechnicianAction(
     revalidatePath("/subscriptions");
     revalidatePath("/");
 
-    const techMeta = await resolveTechnicianCategorySlug(access.supabase, id);
+    const techMeta = await resolveTechnicianCategorySlug(
+      access.supabase,
+      validId
+    );
     const tags = buildTechnicianCacheTags(
-      id,
+      validId,
       techMeta.error ? null : techMeta.categorySlug,
       { includeListings: true, includeCategoriesTaxonomy: true }
     );
@@ -77,11 +85,12 @@ export async function rejectTechnicianAction(
   reason: string
 ): Promise<TechnicianActionResult<void>> {
   try {
-    if (!id || !isValidUuid(id)) {
+    const validId = parseValidUuid(id);
+    if (!validId) {
       return { success: false, error: "معرف الصنايعي غير صالح" };
     }
 
-    const trimmedReason = reason?.trim();
+    const trimmedReason = typeof reason === "string" ? reason.trim() : "";
     if (!trimmedReason) {
       return {
         success: false,
@@ -101,7 +110,10 @@ export async function rejectTechnicianAction(
       return { success: false, error: access.error };
     }
 
-    const techMeta = await resolveTechnicianCategorySlug(access.supabase, id);
+    const techMeta = await resolveTechnicianCategorySlug(
+      access.supabase,
+      validId
+    );
 
     const { data, error } = await access.supabase
       .from("technicians")
@@ -109,7 +121,7 @@ export async function rejectTechnicianAction(
         verification_status: "rejected",
         rejection_reason: trimmedReason,
       })
-      .eq("id", id)
+      .eq("id", validId)
       .select("id")
       .maybeSingle();
 
@@ -129,17 +141,13 @@ export async function rejectTechnicianAction(
     revalidatePath("/subscriptions");
     revalidatePath("/");
 
-    const includeGlobalLists =
-      Boolean(techMeta.error) || techMeta.verificationStatus === "approved";
-    const tags = buildTechnicianCacheTags(
-      id,
-      includeGlobalLists ? techMeta.categorySlug : null,
-      {
-        includeListings: includeGlobalLists,
-        includeCategoriesTaxonomy: includeGlobalLists,
-      }
-    );
-    await revalidateClientTags(tags);
+    if (techMeta.error || techMeta.verificationStatus !== "rejected") {
+      const tags = buildTechnicianCacheTags(validId, techMeta.categorySlug, {
+        includeListings: true,
+        includeCategoriesTaxonomy: true,
+      });
+      await revalidateClientTags(tags);
+    }
 
     return { success: true };
   } catch (err) {
@@ -163,7 +171,8 @@ export async function toggleTechnicianActiveAction(
       return { success: false, error: "الحالة الحالية غير صالحة" };
     }
 
-    if (!id || !isValidUuid(id)) {
+    const validId = parseValidUuid(id);
+    if (!validId) {
       return { success: false, error: "معرف الصنايعي غير صالح" };
     }
 
@@ -176,7 +185,7 @@ export async function toggleTechnicianActiveAction(
     const { data, error } = await access.supabase
       .from("technicians")
       .update({ is_active: nextStatus })
-      .eq("id", id)
+      .eq("id", validId)
       .eq("is_active", currentStatus)
       .select("id, verification_status, categories(slug)")
       .maybeSingle();
@@ -190,46 +199,35 @@ export async function toggleTechnicianActiveAction(
     }
 
     if (!data) {
-      const { data: existing, error: lookupError } = await access.supabase
-        .from("technicians")
-        .select("id, is_active")
-        .eq("id", id)
-        .maybeSingle();
-
-      if (lookupError) {
-        console.error(
-          "Error checking technician existence after toggle conflict:",
-          lookupError.message
-        );
-        return {
-          success: false,
-          error: mapMutationError(lookupError, "فشل التحقق من حالة الصنايعي"),
-        };
-      }
-
-      if (!existing) {
-        return { success: false, error: "الصنايعي غير موجود" };
-      }
-
-      return {
-        success: false,
-        error: "تم تحديث حالة الصنايعي مسبقاً، يرجى تحديث الصفحة",
-      };
+      const errorMessage = await resolveToggleConflictError(
+        access.supabase
+          .from("technicians")
+          .select("id")
+          .eq("id", validId)
+          .maybeSingle(),
+        {
+          lookupErrorLog:
+            "Error checking technician existence after toggle conflict:",
+          lookupFallback: "فشل التحقق من حالة الصنايعي",
+          notFound: "الصنايعي غير موجود",
+          conflict: "تم تحديث حالة الصنايعي مسبقاً، يرجى تحديث الصفحة",
+        }
+      );
+      return { success: false, error: errorMessage };
     }
 
     revalidatePath("/technicians");
     revalidatePath("/subscriptions");
     revalidatePath("/");
 
-    const isApproved = data.verification_status === "approved";
-    const categorySlug = isApproved
-      ? extractRelationSlug(data.categories)
-      : null;
-    const tags = buildTechnicianCacheTags(id, categorySlug, {
-      includeListings: isApproved,
-      includeCategoriesTaxonomy: isApproved,
-    });
-    await revalidateClientTags(tags);
+    if (data.verification_status === "approved") {
+      const categorySlug = extractRelationSlug(data.categories);
+      const tags = buildTechnicianCacheTags(validId, categorySlug, {
+        includeListings: true,
+        includeCategoriesTaxonomy: true,
+      });
+      await revalidateClientTags(tags);
+    }
 
     return { success: true, data: { is_active: nextStatus } };
   } catch (err) {

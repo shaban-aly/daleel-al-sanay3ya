@@ -2,9 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
-import { mapMutationError } from "@/lib/actions";
+import { mapMutationError, parseValidUuid } from "@/lib/actions";
 import { revalidateClientTags } from "@/lib/revalidate-client";
-import { isValidUuid } from "@/lib/utils";
 import {
   MAX_BAN_REASON_LENGTH,
   collectClientReviewRevalidationTags,
@@ -26,11 +25,8 @@ export async function banClientUserAction(input: {
   }>
 > {
   try {
-    const userId = input.userId?.trim();
+    const userId = parseValidUuid(input.userId);
     if (!userId) {
-      return { success: false, error: "معرف العميل مطلوب" };
-    }
-    if (!isValidUuid(userId)) {
       return { success: false, error: "معرف العميل غير صالح" };
     }
 
@@ -125,11 +121,8 @@ export async function unbanClientUserAction(userId: string): Promise<
   }>
 > {
   try {
-    const cleanId = userId?.trim();
+    const cleanId = parseValidUuid(userId);
     if (!cleanId) {
-      return { success: false, error: "معرف العميل مطلوب" };
-    }
-    if (!isValidUuid(cleanId)) {
       return { success: false, error: "معرف العميل غير صالح" };
     }
 

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
-import { mapMutationError } from "@/lib/actions";
+import { mapMutationError, resolveToggleConflictError } from "@/lib/actions";
 import { resolveTaxonomyTechniciansTags } from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
 import {
@@ -55,6 +55,7 @@ export async function createArea(
 
     revalidatePath("/taxonomy");
     revalidatePath("/technicians");
+    revalidatePath("/subscriptions");
     await revalidateClientTags(["taxonomy:areas"]);
     return { success: true };
   } catch (err) {
@@ -122,6 +123,7 @@ export async function updateArea(
 
     revalidatePath("/taxonomy");
     revalidatePath("/technicians");
+    revalidatePath("/subscriptions");
     const tags = await resolveTaxonomyTechniciansTags(
       access.supabase,
       "area_id",
@@ -176,32 +178,26 @@ export async function toggleAreaActive(
     }
 
     if (!data) {
-      const { data: existing, error: lookupError } = await access.supabase
-        .from("areas")
-        .select("id, is_active")
-        .eq("id", validId)
-        .maybeSingle();
-
-      if (lookupError) {
-        console.error("Error fetching area after empty toggle:", lookupError);
-        return {
-          success: false,
-          error: mapMutationError(lookupError, "فشل تغيير حالة المنطقة."),
-        };
-      }
-
-      if (!existing) {
-        return { success: false, error: "المنطقة غير موجودة." };
-      }
-
-      return {
-        success: false,
-        error: "تم تحديث الحالة مسبقاً، يرجى تحديث الصفحة.",
-      };
+      const errorMessage = await resolveToggleConflictError(
+        access.supabase
+          .from("areas")
+          .select("id")
+          .eq("id", validId)
+          .maybeSingle(),
+        {
+          lookupErrorLog: "Error fetching area after empty toggle:",
+          lookupFallback: "فشل تغيير حالة المنطقة.",
+          notFound: "المنطقة غير موجودة.",
+          conflict: "تم تحديث الحالة مسبقاً، يرجى تحديث الصفحة.",
+        }
+      );
+      return { success: false, error: errorMessage };
     }
 
     revalidatePath("/taxonomy");
     revalidatePath("/technicians");
+    revalidatePath("/subscriptions");
+    revalidatePath("/subscriptions");
     const tags = await resolveTaxonomyTechniciansTags(
       access.supabase,
       "area_id",

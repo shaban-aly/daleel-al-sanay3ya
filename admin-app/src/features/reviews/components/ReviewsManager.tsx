@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Check } from "lucide-react";
 import { Pagination } from "@/components/ui";
-import { useUrlState } from "@/lib/hooks";
+import { useModalError, useUrlState } from "@/lib/hooks";
 import { ReviewsToolbar } from "./ReviewsToolbar";
 import { ReviewsTable } from "./ReviewsTable";
 import { ReviewDetailsModal } from "./ReviewDetailsModal";
@@ -39,6 +39,12 @@ export const ReviewsManager: React.FC<ReviewsManagerProps> = ({
     Record<string, Partial<AdminReviewItem>>
   >({});
   const [deletedIds, setDeletedIds] = React.useState<string[]>([]);
+  const [prevInitialData, setPrevInitialData] = React.useState(initialData);
+  if (initialData !== prevInitialData) {
+    setPrevInitialData(initialData);
+    setOverrides({});
+    setDeletedIds([]);
+  }
 
   const rawStatus = getParam("status") as ReviewStatusFilter;
   const activeStatus: ReviewStatusFilter = VALID_STATUSES.includes(rawStatus)
@@ -54,21 +60,7 @@ export const ReviewsManager: React.FC<ReviewsManagerProps> = ({
   const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
   const searchQuery = draftQuery ?? urlQ;
   const [processingId, setProcessingId] = React.useState<string | null>(null);
-  const currentModalKey = `${activeModal}:${activeId}`;
-  const [modalErrorState, setModalErrorState] = React.useState<{
-    key: string;
-    message: string;
-  } | null>(null);
-  const modalError =
-    modalErrorState && modalErrorState.key === currentModalKey
-      ? modalErrorState.message
-      : null;
-  const setModalError = React.useCallback(
-    (message: string | null) => {
-      setModalErrorState(message ? { key: currentModalKey, message } : null);
-    },
-    [currentModalKey]
-  );
+  const { modalError, setModalError } = useModalError(activeModal, activeId);
   const [feedback, setFeedback] = React.useState<{
     type: "success" | "error";
     message: string;

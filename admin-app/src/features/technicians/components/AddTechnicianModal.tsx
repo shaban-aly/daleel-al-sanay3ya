@@ -122,9 +122,10 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
     if (!phone.trim()) return setError("يرجى إدخال رقم هاتف الصنايعي");
     if (!whatsapp.trim()) return setError("يرجى إدخال رقم الواتساب");
 
-    const finalDays = customDays ? parseInt(customDays, 10) : subscriptionDays;
-    if (isNaN(finalDays) || finalDays < 0 || finalDays > 365) {
-      return setError("يرجى تحديد مدة اشتراك صالحة (0 إلى 365 يوماً)");
+    const trimmedCustomDays = customDays.trim();
+    const finalDays = trimmedCustomDays ? Number(trimmedCustomDays) : subscriptionDays;
+    if (!Number.isInteger(finalDays) || finalDays < 0 || finalDays > 365) {
+      return setError("يرجى تحديد مدة اشتراك صالحة (عدد صحيح من 0 إلى 365 يوماً)");
     }
 
     setIsSubmitting(true);
@@ -281,8 +282,10 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
           }}
           onCustomDaysChange={(val) => {
             setCustomDays(val);
-            const n = parseInt(val, 10);
-            if (!isNaN(n)) setSubscriptionDays(n);
+            const trimmed = val.trim();
+            if (!trimmed) return;
+            const n = Number(trimmed);
+            if (Number.isInteger(n)) setSubscriptionDays(n);
           }}
           disabled={isSubmitting}
         />

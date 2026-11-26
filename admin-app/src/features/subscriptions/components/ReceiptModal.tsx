@@ -24,6 +24,8 @@ export interface ReceiptModalProps {
   ) => Promise<void>;
   onReject: (req: SubscriptionRequestItem, adminNote: string) => Promise<void>;
   isProcessing: boolean;
+  modalError?: string | null;
+  onClearError?: () => void;
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({
@@ -33,6 +35,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   onApprove,
   onReject,
   isProcessing,
+  modalError,
+  onClearError,
 }) => {
   const [fetchResult, setFetchResult] = React.useState<{
     key: string;
@@ -179,6 +183,16 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       }
     >
       <div className="space-y-4 min-w-0">
+        {modalError && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl border bg-danger/10 border-danger/30 text-danger text-xs font-semibold flex items-center gap-2"
+          >
+            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+            <span>{modalError}</span>
+          </div>
+        )}
+
         {/* بيانات مختصرة للصنايعي */}
         <div className="bg-elevated border border-border-strong rounded-xl p-3.5 text-xs space-y-2">
           <div className="flex items-center justify-between flex-wrap gap-2">
@@ -263,6 +277,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               onChange={(e) => {
                 setAdminNote(e.target.value);
                 if (rejectError) setRejectError(null);
+                if (modalError) onClearError?.();
               }}
               rows={2}
               placeholder="مثال: تم التأكد من التحويل بنجاح، أو: صورة الإيصال غير واضحة..."

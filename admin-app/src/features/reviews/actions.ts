@@ -2,13 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
-import { mapMutationError } from "@/lib/actions";
+import { mapMutationError, parseValidUuid } from "@/lib/actions";
 import {
   buildTechnicianCacheTags,
   extractRelationSlug,
 } from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
-import { isValidUuid } from "@/lib/utils";
 import {
   MAX_REASON_LENGTH,
   VALID_REVIEW_STATUSES,
@@ -32,11 +31,8 @@ export async function toggleReviewVisibilityAction(input: {
   }>
 > {
   try {
-    const reviewId = input.reviewId?.trim();
+    const reviewId = parseValidUuid(input.reviewId);
     if (!reviewId) {
-      return { success: false, error: "معرف التقييم مطلوب" };
-    }
-    if (!isValidUuid(reviewId)) {
       return { success: false, error: "معرف التقييم غير صالح" };
     }
 
@@ -151,11 +147,8 @@ export async function updateReviewNoteAction(input: {
   }>
 > {
   try {
-    const reviewId = input.reviewId?.trim();
+    const reviewId = parseValidUuid(input.reviewId);
     if (!reviewId) {
-      return { success: false, error: "معرف التقييم مطلوب" };
-    }
-    if (!isValidUuid(reviewId)) {
       return { success: false, error: "معرف التقييم غير صالح" };
     }
 
@@ -222,11 +215,8 @@ export async function deleteReviewAdminAction(
   reviewId: string
 ): Promise<ReviewActionResult<void>> {
   try {
-    const cleanId = reviewId?.trim();
+    const cleanId = parseValidUuid(reviewId);
     if (!cleanId) {
-      return { success: false, error: "معرف التقييم مطلوب" };
-    }
-    if (!isValidUuid(cleanId)) {
       return { success: false, error: "معرف التقييم غير صالح" };
     }
 

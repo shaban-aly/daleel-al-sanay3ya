@@ -2,8 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
-import { mapMutationError } from "@/lib/actions";
-import { isValidUuid } from "@/lib/utils";
+import { mapMutationError, parseValidUuid } from "@/lib/actions";
 import type { ContactMessageStatus, MessageActionResult } from "./types";
 
 const VALID_STATUSES: ReadonlyArray<ContactMessageStatus> = [
@@ -31,8 +30,8 @@ export async function updateContactMessageAction(input: {
   }>
 > {
   try {
-    const id = typeof input.id === "string" ? input.id.trim() : "";
-    if (!id || !isValidUuid(id)) {
+    const id = parseValidUuid(input.id);
+    if (!id) {
       return { success: false, error: "معرف الرسالة غير صالح" };
     }
 
@@ -110,8 +109,8 @@ export async function deleteContactMessageAction(
   id: string
 ): Promise<MessageActionResult<void>> {
   try {
-    const cleanId = typeof id === "string" ? id.trim() : "";
-    if (!cleanId || !isValidUuid(cleanId)) {
+    const cleanId = parseValidUuid(id);
+    if (!cleanId) {
       return { success: false, error: "معرف الرسالة غير صالح" };
     }
 

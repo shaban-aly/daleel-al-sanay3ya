@@ -5,6 +5,7 @@ import { verifyAdminAccess } from "@/features/auth/queries";
 import {
   isValidPositiveInt,
   mapMutationError,
+  parseValidUuid,
   sanitizeStoragePath,
 } from "@/lib/actions";
 import {
@@ -12,15 +13,14 @@ import {
   resolveTechnicianCategorySlug,
 } from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
-import {
-  isValidUuid,
-  sanitizePhoneNumber,
-  sanitizeWhatsappNumber,
-} from "@/lib/utils";
+import { sanitizePhoneNumber, sanitizeWhatsappNumber } from "@/lib/utils";
 import type {
   CreateAdminTechnicianInput,
   TechnicianActionResult,
 } from "./types";
+
+const MAX_FULL_NAME_LENGTH = 100;
+const MAX_BIO_LENGTH = 1000;
 
 const AVATAR_PATH_REGEX =
   /^(admin-managed\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-zA-Z0-9._-]+)\.(jpg|jpeg|png|webp)$/i;
@@ -68,7 +68,8 @@ export async function manualExtendSubscriptionAction(
   days: number = 30
 ): Promise<TechnicianActionResult<{ subscription_ends_at: string }>> {
   try {
-    if (!technicianId || !isValidUuid(technicianId)) {
+    const validTechnicianId = parseValidUuid(technicianId);
+    if (!validTechnicianId) {
       return { success: false, error: "معرف الصنايعي غير صالح" };
     }
 
@@ -87,7 +88,7 @@ export async function manualExtendSubscriptionAction(
     const { data: newEnd, error: rpcError } = await access.supabase.rpc(
       "extend_technician_subscription",
       {
-        p_technician_id: technicianId,
+        p_technician_id: validTechnicianId,
         p_days: days,
       }
     );
@@ -112,19 +113,19 @@ export async function manualExtendSubscriptionAction(
 
     const techMeta = await resolveTechnicianCategorySlug(
       access.supabase,
-      technicianId
+      validTechnicianId
     );
-    const includeGlobalLists =
-      Boolean(techMeta.error) || techMeta.verificationStatus === "approved";
-    const tags = buildTechnicianCacheTags(
-      technicianId,
-      includeGlobalLists ? techMeta.categorySlug : null,
-      {
-        includeListings: includeGlobalLists,
-        includeCategoriesTaxonomy: includeGlobalLists,
-      }
-    );
-    await revalidateClientTags(tags);
+    if (techMeta.error || techMeta.verificationStatus === "approved") {
+      const tags = buildTechnicianCacheTags(
+        validTechnicianId,
+        techMeta.categorySlug,
+        {
+          includeListings: true,
+          includeCategoriesTaxonomy: true,
+        }
+      );
+      await revalidateClientTags(tags);
+    }
 
     return {
       success: true,
@@ -147,22 +148,40 @@ export async function createTechnicianByAdminAction(
   formData: CreateAdminTechnicianInput
 ): Promise<TechnicianActionResult<{ id: string }>> {
   try {
-    const fullName = formData.fullName?.trim();
+    const fullName =
+      typeof formData.fullName === "string" ? formData.fullName.trim() : "";
     if (!fullName || fullName.length < 2) {
       return { success: false, error: "الاسم الكامل مطلوب (حرفان على الأقل)" };
     }
+    if (fullName.length > MAX_FULL_NAME_LENGTH) {
+      return {
+        success: false,
+        error: `الاسم الكامل يجب ألا يتجاوز ${MAX_FULL_NAME_LENGTH} حرف`,
+      };
+    }
 
-    const categoryId = formData.categoryId?.trim() || "";
-    if (!categoryId || !isValidUuid(categoryId)) {
+    const trimmedBio =
+      typeof formData.bio === "string" ? formData.bio.trim() : "";
+    if (trimmedBio.length > MAX_BIO_LENGTH) {
+      return {
+        success: false,
+        error: `النبذة المختصرة يجب ألا تتجاوز ${MAX_BIO_LENGTH} حرف`,
+      };
+    }
+
+    const categoryId = parseValidUuid(formData.categoryId);
+    if (!categoryId) {
       return { success: false, error: "يرجى اختيار مهنة صالحة" };
     }
 
-    const areaId = formData.areaId?.trim() || "";
-    if (!areaId || !isValidUuid(areaId)) {
+    const areaId = parseValidUuid(formData.areaId);
+    if (!areaId) {
       return { success: false, error: "يرجى اختيار منطقة صالحة" };
     }
 
-    const cleanPhone = sanitizePhoneNumber(formData.phone || "");
+    const cleanPhone = sanitizePhoneNumber(
+      typeof formData.phone === "string" ? formData.phone : ""
+    );
     if (!/^01[0125][0-9]{8}$/.test(cleanPhone)) {
       return {
         success: false,
@@ -170,7 +189,9 @@ export async function createTechnicianByAdminAction(
       };
     }
 
-    const cleanWhatsapp = sanitizeWhatsappNumber(formData.whatsapp || "");
+    const cleanWhatsapp = sanitizeWhatsappNumber(
+      typeof formData.whatsapp === "string" ? formData.whatsapp : ""
+    );
     if (!/^201[0125][0-9]{8}$/.test(cleanWhatsapp)) {
       return {
         success: false,
@@ -192,7 +213,8 @@ export async function createTechnicianByAdminAction(
     }
 
     let safeAvatarUrl: string | null = null;
-    const trimmedAvatar = formData.avatarUrl?.trim();
+    const trimmedAvatar =
+      typeof formData.avatarUrl === "string" ? formData.avatarUrl.trim() : "";
     if (trimmedAvatar) {
       const sanitized = sanitizeStoragePath(trimmedAvatar);
       if (!sanitized || !AVATAR_PATH_REGEX.test(sanitized)) {
@@ -214,7 +236,7 @@ export async function createTechnicianByAdminAction(
         p_area_id: areaId,
         p_phone: cleanPhone,
         p_whatsapp: cleanWhatsapp,
-        p_bio: formData.bio?.trim() || null,
+        p_bio: trimmedBio || null,
         p_avatar_url: safeAvatarUrl,
         p_subscription_days: subscriptionDays,
       }
@@ -222,6 +244,17 @@ export async function createTechnicianByAdminAction(
 
     if (error) {
       console.error("Error creating admin-managed technician:", error.message);
+      if (safeAvatarUrl && safeAvatarUrl.startsWith("admin-managed/")) {
+        const { error: cleanupError } = await access.supabase.storage
+          .from("avatars")
+          .remove([safeAvatarUrl]);
+        if (cleanupError) {
+          console.error(
+            "Failed to clean up orphaned admin avatar:",
+            cleanupError.message
+          );
+        }
+      }
       return {
         success: false,
         error: mapMutationError(error, "فشل إنشاء حساب الصنايعي"),

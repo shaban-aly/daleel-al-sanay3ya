@@ -65,7 +65,7 @@ export function useTechnicianActions(
       if (res.success) {
         const newEndsAt = res.data?.subscription_ends_at || null;
         const { daysRemaining, isActive } = computeSubscriptionState(newEndsAt);
-        const hadExistingSubscription = Boolean(tech.subscription_ends_at);
+        const grantedTrial = !tech.subscription_ends_at && Boolean(newEndsAt);
         setTechnicians((prev) =>
           prev.map((item) =>
             item.id === tech.id
@@ -82,9 +82,9 @@ export function useTechnicianActions(
         );
         setFeedback({
           type: "success",
-          message: hadExistingSubscription
-            ? `تم اعتماد وتوثيق الصنايعي (${tech.full_name}) بنجاح.`
-            : `تم اعتماد وتوثيق الصنايعي (${tech.full_name}) بنجاح ومنحه 30 يوماً فترة تجريبية مجانية.`,
+          message: grantedTrial
+            ? `تم اعتماد وتوثيق الصنايعي (${tech.full_name}) بنجاح ومنحه 30 يوماً فترة تجريبية مجانية.`
+            : `تم اعتماد وتوثيق الصنايعي (${tech.full_name}) بنجاح.`,
         });
         onSuccessCallback?.();
       } else {
@@ -110,8 +110,9 @@ export function useTechnicianActions(
   ) => {
     setIsProcessing(true);
     setFeedback(null);
+    const trimmedReason = reason.trim();
     try {
-      const res = await rejectTechnicianAction(tech.id, reason);
+      const res = await rejectTechnicianAction(tech.id, trimmedReason);
       if (res.success) {
         setTechnicians((prev) =>
           prev.map((item) =>
@@ -119,7 +120,7 @@ export function useTechnicianActions(
               ? {
                   ...item,
                   verification_status: "rejected",
-                  rejection_reason: reason,
+                  rejection_reason: trimmedReason,
                 }
               : item
           )

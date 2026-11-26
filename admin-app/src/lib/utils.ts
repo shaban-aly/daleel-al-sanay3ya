@@ -115,8 +115,8 @@ export const UUID_REGEX =
 /**
  * التحقق من صحة صيغة UUID القياسية
  */
-export function isValidUuid(value: string): boolean {
-  return UUID_REGEX.test(value.trim());
+export function isValidUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID_REGEX.test(value.trim());
 }
 
 /**

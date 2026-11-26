@@ -130,32 +130,80 @@ export async function fetchAdminClientUsers(
         : "all";
 
     const queryTerm = (params.q?.trim() ?? "").slice(0, MAX_QUERY_LENGTH);
+    const hasRawSearch = queryTerm.length > 0;
     const escapedQuery = escapePostgrestIlikeTerm(queryTerm);
     const startIdx = (requestedPage - 1) * PAGE_SIZE;
 
+    const statsQueries = [
+      supabase
+        .from("client_profiles")
+        .select("user_id", { count: "exact", head: true })
+        .eq("is_deleted", false)
+        .eq("is_banned", false)
+        .eq("profile_completed", true),
+      supabase
+        .from("client_profiles")
+        .select("user_id", { count: "exact", head: true })
+        .eq("is_deleted", false)
+        .eq("is_banned", true),
+      supabase
+        .from("client_profiles")
+        .select("user_id", { count: "exact", head: true })
+        .eq("is_deleted", false)
+        .eq("is_banned", false)
+        .eq("profile_completed", false),
+      supabase
+        .from("client_profiles")
+        .select("user_id", { count: "exact", head: true })
+        .eq("is_deleted", true),
+    ] as const;
+
+    if (hasRawSearch && !escapedQuery) {
+      const [activeRes, bannedRes, incompleteRes, deletedRes] =
+        await Promise.all(statsQueries);
+
+      if (activeRes.error) {
+        console.error("Error counting active clients:", activeRes.error.message);
+      }
+      if (bannedRes.error) {
+        console.error("Error counting banned clients:", bannedRes.error.message);
+      }
+      if (incompleteRes.error) {
+        console.error(
+          "Error counting incomplete clients:",
+          incompleteRes.error.message
+        );
+      }
+      if (deletedRes.error) {
+        console.error(
+          "Error counting deleted clients:",
+          deletedRes.error.message
+        );
+      }
+
+      const activeCount = activeRes.count ?? 0;
+      const bannedCount = bannedRes.count ?? 0;
+      const incompleteCount = incompleteRes.count ?? 0;
+      const deletedCount = deletedRes.count ?? 0;
+
+      return {
+        users: [],
+        stats: {
+          total: activeCount + bannedCount + incompleteCount,
+          active: activeCount,
+          banned: bannedCount,
+          incomplete: incompleteCount,
+          deleted: deletedCount,
+        },
+        totalFiltered: 0,
+        currentPage: 1,
+        pageSize: PAGE_SIZE,
+      };
+    }
+
     const [activeRes, bannedRes, incompleteRes, deletedRes, pageRes] =
       await Promise.all([
-        supabase
-          .from("client_profiles")
-          .select("user_id", { count: "exact", head: true })
-          .eq("is_deleted", false)
-          .eq("is_banned", false)
-          .eq("profile_completed", true),
-        supabase
-          .from("client_profiles")
-          .select("user_id", { count: "exact", head: true })
-          .eq("is_deleted", false)
-          .eq("is_banned", true),
-        supabase
-          .from("client_profiles")
-          .select("user_id", { count: "exact", head: true })
-          .eq("is_deleted", false)
-          .eq("is_banned", false)
-          .eq("profile_completed", false),
-        supabase
-          .from("client_profiles")
-          .select("user_id", { count: "exact", head: true })
-          .eq("is_deleted", true),
+        ...statsQueries,
         buildFilteredClientProfilesQuery(
           supabase,
           statusFilter,

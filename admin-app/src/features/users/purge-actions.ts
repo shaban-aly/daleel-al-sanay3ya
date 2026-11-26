@@ -2,10 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
-import { mapMutationError } from "@/lib/actions";
+import { mapMutationError, parseValidUuid } from "@/lib/actions";
 import { buildTechnicianCacheTags } from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
-import { isValidUuid } from "@/lib/utils";
 import {
   NON_CLIENT_ACTION_ERROR,
   SOFT_PURGE_NAME,
@@ -95,11 +94,8 @@ export async function softPurgeClientUserAction(userId: string): Promise<
   }>
 > {
   try {
-    const cleanId = userId?.trim();
+    const cleanId = parseValidUuid(userId);
     if (!cleanId) {
-      return { success: false, error: "معرف العميل مطلوب" };
-    }
-    if (!isValidUuid(cleanId)) {
       return { success: false, error: "معرف العميل غير صالح" };
     }
 

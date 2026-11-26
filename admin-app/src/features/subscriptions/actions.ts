@@ -5,6 +5,7 @@ import { verifyAdminAccess } from "@/features/auth/queries";
 import {
   isValidPositiveInt,
   mapMutationError,
+  parseValidUuid,
   sanitizeStoragePath,
 } from "@/lib/actions";
 import {
@@ -13,7 +14,6 @@ import {
 } from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
 import { getSignedUrl } from "@/lib/storage";
-import { isValidUuid } from "@/lib/utils";
 import type { SubscriptionActionResult } from "./types";
 
 const MAX_NOTE_LENGTH = 1000;
@@ -27,7 +27,8 @@ export async function approveSubscriptionRequestAction(
   adminNote?: string
 ): Promise<SubscriptionActionResult<{ subscription_ends_at: string | null }>> {
   try {
-    if (!requestId || !isValidUuid(requestId)) {
+    const validRequestId = parseValidUuid(requestId);
+    if (!validRequestId) {
       return { success: false, error: "معرف الطلب غير صالح" };
     }
 
@@ -38,7 +39,8 @@ export async function approveSubscriptionRequestAction(
       };
     }
 
-    const trimmedNote = adminNote?.trim() || null;
+    const trimmedNote =
+      typeof adminNote === "string" ? adminNote.trim() || null : null;
     if (trimmedNote && trimmedNote.length > MAX_NOTE_LENGTH) {
       return {
         success: false,
@@ -54,7 +56,7 @@ export async function approveSubscriptionRequestAction(
     const { data, error } = await access.supabase.rpc(
       "approve_subscription_request",
       {
-        p_request_id: requestId,
+        p_request_id: validRequestId,
         p_days: days,
         p_admin_note: trimmedNote,
       }
@@ -75,7 +77,7 @@ export async function approveSubscriptionRequestAction(
     const { data: req, error: reqError } = await access.supabase
       .from("subscription_requests")
       .select("technician_id, technicians(categories(slug))")
-      .eq("id", requestId)
+      .eq("id", validRequestId)
       .maybeSingle();
 
     if (reqError) {
@@ -118,11 +120,12 @@ export async function rejectSubscriptionRequestAction(
   adminNote: string
 ): Promise<SubscriptionActionResult<void>> {
   try {
-    if (!requestId || !isValidUuid(requestId)) {
+    const validRequestId = parseValidUuid(requestId);
+    if (!validRequestId) {
       return { success: false, error: "معرف الطلب غير صالح" };
     }
 
-    const trimmedNote = adminNote?.trim();
+    const trimmedNote = typeof adminNote === "string" ? adminNote.trim() : "";
     if (!trimmedNote) {
       return {
         success: false,
@@ -143,7 +146,7 @@ export async function rejectSubscriptionRequestAction(
     }
 
     const { error } = await access.supabase.rpc("reject_subscription_request", {
-      p_request_id: requestId,
+      p_request_id: validRequestId,
       p_admin_note: trimmedNote,
     });
 

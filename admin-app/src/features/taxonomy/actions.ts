@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/features/auth/queries";
-import { mapMutationError } from "@/lib/actions";
+import { mapMutationError, resolveToggleConflictError } from "@/lib/actions";
 import { resolveTaxonomyTechniciansTags } from "@/lib/cache-tags";
 import { revalidateClientTags } from "@/lib/revalidate-client";
 import {
@@ -61,6 +61,7 @@ export async function createCategory(
 
     revalidatePath("/taxonomy");
     revalidatePath("/technicians");
+    revalidatePath("/subscriptions");
     await revalidateClientTags([
       "taxonomy:categories",
       "home:featured",
@@ -154,6 +155,7 @@ export async function updateCategory(
 
     revalidatePath("/taxonomy");
     revalidatePath("/technicians");
+    revalidatePath("/subscriptions");
 
     const oldSlug = existing.slug;
     const baseTags = [
@@ -215,35 +217,26 @@ export async function toggleCategoryActive(
     }
 
     if (!data) {
-      const { data: existing, error: lookupError } = await access.supabase
-        .from("categories")
-        .select("id, is_active")
-        .eq("id", validId)
-        .maybeSingle();
-
-      if (lookupError) {
-        console.error(
-          "Error fetching category after empty toggle:",
-          lookupError
-        );
-        return {
-          success: false,
-          error: mapMutationError(lookupError, "فشل تغيير حالة المهنة."),
-        };
-      }
-
-      if (!existing) {
-        return { success: false, error: "المهنة غير موجودة." };
-      }
-
-      return {
-        success: false,
-        error: "تم تحديث الحالة مسبقاً، يرجى تحديث الصفحة.",
-      };
+      const errorMessage = await resolveToggleConflictError(
+        access.supabase
+          .from("categories")
+          .select("id")
+          .eq("id", validId)
+          .maybeSingle(),
+        {
+          lookupErrorLog: "Error fetching category after empty toggle:",
+          lookupFallback: "فشل تغيير حالة المهنة.",
+          notFound: "المهنة غير موجودة.",
+          conflict: "تم تحديث الحالة مسبقاً، يرجى تحديث الصفحة.",
+        }
+      );
+      return { success: false, error: errorMessage };
     }
 
     revalidatePath("/taxonomy");
     revalidatePath("/technicians");
+    revalidatePath("/subscriptions");
+    revalidatePath("/subscriptions");
 
     const tags = await resolveTaxonomyTechniciansTags(
       access.supabase,
