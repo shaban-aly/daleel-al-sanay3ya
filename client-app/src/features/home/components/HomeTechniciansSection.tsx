@@ -38,7 +38,7 @@ export function HomeTechniciansSection({
 
         <Link
           href="/categories"
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-accent hover:underline decoration-accent underline-offset-4 self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-accent-text hover:underline decoration-accent-text underline-offset-4 self-start sm:self-auto"
         >
           <span>تصفح حسب المهنة</span>
           <ArrowLeft className="size-4" aria-hidden="true" />

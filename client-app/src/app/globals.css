@@ -7,8 +7,10 @@
   --muted-foreground: #4b5563;
   --accent: #3b5fe3;
   --on-accent: #ffffff;
+  --accent-text: #2e4ec9;
   --action: #22c55e;
   --on-action: #14142b;
+  --action-text: #15803d;
   --warning: #f59e0b;       /* كهرماني — إشارات التنبيه والأذونات */
   --on-warning: #14142b;
   --danger: #ef4444;
@@ -62,8 +64,10 @@
   --muted-foreground: #b0b8d4;
   --accent: #5b7fff;
   --on-accent: #10131f;
+  --accent-text: #7b99ff;
   --action: #34d399;
   --on-action: #10131f;
+  --action-text: #34d399;
   --warning: #fbbf24;       /* كهرماني فاتح أكثر إضاءة للوضع الغامق */
   --on-warning: #10131f;
   --danger: #f87171;
@@ -101,8 +105,10 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
+  --color-accent-text: var(--accent-text);
   --color-action: var(--action);
   --color-on-action: var(--on-action);
+  --color-action-text: var(--action-text);
   --color-warning: var(--warning);
   --color-on-warning: var(--on-warning);
   --color-danger: var(--danger);

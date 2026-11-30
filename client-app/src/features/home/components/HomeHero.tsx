@@ -18,7 +18,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
   const { openSearch } = useSearchModal();
 
   return (
-    <section className="relative overflow-hidden pt-6 pb-6 sm:pt-14 sm:pb-16 border-b border-border/60">
+    <section className="relative overflow-hidden pt-6 pb-6 sm:py-10 border-b border-border/60">
       {/* صورة الخلفية الحقيقية مع طبقة التعتيم الزجاجية المتكيفة */}
       <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
         <picture>
@@ -34,7 +34,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
         </picture>
 
         {/* تدرج لوني زجاجي لضمان وضوح النصوص في الوضعين الفاتح والغامق */}
-        <div className="absolute inset-0 bg-linear-to-b from-background/85 via-background/70 to-background" />
+        <div className="absolute inset-0 bg-linear-to-b from-background/70 via-background/50 to-background" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-linear-to-b from-transparent to-background" />
       </div>
 
@@ -59,7 +59,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
         </h1>
 
         {/* النص التوضيحي */}
-        <p className="mx-auto mt-2 sm:mt-4 max-w-xl text-sm sm:text-base text-foreground/90 leading-relaxed font-medium">
+        <p className="mx-auto mt-2 sm:mt-4 max-w-xl text-sm sm:text-base text-foreground leading-relaxed font-medium">
           سباك، كهربائي، نقاش، نجار أو تكييف ...
           <br className="hidden sm:inline" />
           ابحث عن التخصص وتواصل مباشرة بدون وسيط وبدون تسجيل حساب.
@@ -74,8 +74,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
             aria-label="ابحث عن صنايعي، مهنة، أو منطقة في السويس"
             className="group flex min-h-12 sm:min-h-14 w-full items-center justify-between gap-1 sm:gap-2 rounded-full border border-border/80 bg-card/90 p-1 sm:p-1.5 shadow-[var(--card-shadow)] backdrop-blur-md transition-all hover:bg-card hover:border-accent hover:ring-2 hover:ring-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.99] cursor-pointer"
           >
-            <div className="flex flex-1 items-center gap-2 ps-3 text-start min-w-0">
-              <Search className="size-4 sm:size-5 text-muted-foreground group-hover:text-accent group-focus-visible:text-accent transition-colors shrink-0" aria-hidden="true" />
+            <div className="flex flex-1 items-center ps-4 text-start min-w-0">
               <span className="text-xs sm:text-sm md:text-base font-medium text-muted-foreground truncate">
                 ابحث باسم الصنايعي، المهنة، أو المنطقة...
               </span>
@@ -100,7 +99,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
                 <span className="inline-flex size-6 sm:size-7 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent shadow-2xs">
                   <Users className="size-3.5 sm:size-4" aria-hidden="true" />
                 </span>
-                <span dir="ltr" className="font-mono text-xl sm:text-2xl font-extrabold text-foreground tabular-nums">
+                <span dir="ltr" className="text-xl sm:text-2xl font-extrabold text-foreground tabular-nums">
                   +{stats.technicians}
                 </span>
               </div>
@@ -114,7 +113,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
                 <span className="inline-flex size-6 sm:size-7 shrink-0 items-center justify-center rounded-lg bg-action text-on-action shadow-2xs">
                   <LayoutGrid className="size-3.5 sm:size-4" aria-hidden="true" />
                 </span>
-                <span dir="ltr" className="font-mono text-xl sm:text-2xl font-extrabold text-foreground tabular-nums">
+                <span dir="ltr" className="text-xl sm:text-2xl font-extrabold text-foreground tabular-nums">
                   +{stats.categories}
                 </span>
               </div>
@@ -128,7 +127,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
                 <span className="inline-flex size-6 sm:size-7 shrink-0 items-center justify-center rounded-lg bg-warning text-on-warning shadow-2xs">
                   <MapPin className="size-3.5 sm:size-4" aria-hidden="true" />
                 </span>
-                <span dir="ltr" className="font-mono text-xl sm:text-2xl font-extrabold text-foreground tabular-nums">
+                <span dir="ltr" className="text-xl sm:text-2xl font-extrabold text-foreground tabular-nums">
                   +{stats.areas}
                 </span>
               </div>
@@ -140,7 +139,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
         </div>
 
         {/* مميزات سريعة تحت الإحصائيات */}
-        <div className="mx-auto mt-6 flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-foreground/80 font-medium">
+        <div className="mx-auto mt-6 hidden sm:flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm text-muted-foreground font-medium">
           <div className="flex items-center gap-1.5">
             <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
               <ShieldCheck className="size-3.5" aria-hidden="true" />

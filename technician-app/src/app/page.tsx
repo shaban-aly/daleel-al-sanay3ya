@@ -49,13 +49,10 @@ export default async function TechnicianLandingPage() {
         <LandingSessionRedirect />
       </Suspense>
 
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-12 sm:pb-16 space-y-12 sm:space-y-16">
-        <LandingHero clientAppUrl={clientAppUrl} />
-        <LandingBenefitsAndPrivacy />
-        <LandingHowItWorks />
-        <LandingPlansSection plans={plans} />
-      </div>
-
+      <LandingHero clientAppUrl={clientAppUrl} />
+      <LandingBenefitsAndPrivacy />
+      <LandingHowItWorks />
+      <LandingPlansSection plans={plans} />
       <LandingFaqAndCta />
     </>
   );

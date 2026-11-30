@@ -29,8 +29,8 @@ export function HomeCategoriesSidebar({
             التخصصات المتاحة
           </h2>
         </div>
-        <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent">
-          <span dir="ltr" className="tabular-nums font-mono">
+        <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent-text">
+          <span dir="ltr" className="tabular-nums">
             {categories.length}
           </span>{" "}
           مهنة
@@ -71,7 +71,7 @@ export function HomeCategoriesSidebar({
               {/* العداد والسهم */}
               <div className="flex items-center gap-1 shrink-0">
                 <span className="text-xs font-medium text-muted-foreground">
-                  <span dir="ltr" className="tabular-nums font-mono">
+                  <span dir="ltr" className="tabular-nums">
                     {category.count ?? 0}
                   </span>
                 </span>

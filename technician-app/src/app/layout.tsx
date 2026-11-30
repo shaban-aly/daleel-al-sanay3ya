@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cairo } from "next/font/google";
-import { Header, Footer } from "@/components/layout";
+import { Header, Footer, InstallPromptBanner } from "@/components/layout";
 import {
   APP_NAME,
   APP_DESCRIPTION,
@@ -35,6 +35,11 @@ export const metadata: Metadata = {
     icon: "/favicon.ico",
     apple: "/apple-touch-icon.png",
   },
+  appleWebApp: {
+    capable: true,
+    title: "بوابة الصنايعية",
+    statusBarStyle: "default",
+  },
 };
 
 export default function RootLayout({
@@ -63,6 +68,7 @@ export default function RootLayout({
         >
           تخطي إلى المحتوى
         </a>
+        <InstallPromptBanner />
         <Header />
         <main
           id="main-content"

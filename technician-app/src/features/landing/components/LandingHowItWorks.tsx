@@ -5,8 +5,13 @@ import { formatMetricNumber } from "@/lib/utils";
  */
 export function LandingHowItWorks() {
   return (
-    <section id="steps" aria-labelledby="steps-heading" className="scroll-mt-20 space-y-5">
-      <div className="space-y-1.5 text-start">
+    <section
+      id="steps"
+      aria-labelledby="steps-heading"
+      className="scroll-mt-20 w-full bg-elevated/50 border-y border-border/70 py-12 sm:py-16"
+    >
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="space-y-1.5 text-start">
         <h2
           id="steps-heading"
           className="text-xl sm:text-2xl font-bold text-foreground"
@@ -22,11 +27,11 @@ export function LandingHowItWorks() {
         </p>
       </div>
 
-      <ol className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        <li className="rounded-card border border-border bg-card p-4 sm:p-5 shadow-card space-y-2.5 text-start">
+      <ol className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        <li className="rounded-card border border-border bg-card p-5 space-y-3 text-start">
           <span
             dir="ltr"
-            className="inline-flex size-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent tabular-nums"
+            className="inline-flex size-9 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent tabular-nums"
           >
             1
           </span>
@@ -42,10 +47,10 @@ export function LandingHowItWorks() {
           </p>
         </li>
 
-        <li className="rounded-card border border-border bg-card p-4 sm:p-5 shadow-card space-y-2.5 text-start">
+        <li className="rounded-card border border-border bg-card p-5 space-y-3 text-start">
           <span
             dir="ltr"
-            className="inline-flex size-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent tabular-nums"
+            className="inline-flex size-9 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent tabular-nums"
           >
             2
           </span>
@@ -57,14 +62,14 @@ export function LandingHowItWorks() {
             ساعة ثم تفعيل الباقة
           </h3>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            فريق الإدارة يراجع بياناتك وصورة البطاقة مجاناً، وبمجرد الموافقة تختار الباقة المناسبة وتفعّل اشتراكك للظهور في الدليل.
+            فريق الإدارة يراجع بياناتك وصورة وش البطاقة مجاناً، وبمجرد الموافقة تختار الباقة المناسبة وتفعّل اشتراكك للظهور في الدليل.
           </p>
         </li>
 
-        <li className="rounded-card border border-border bg-card p-4 sm:p-5 shadow-card space-y-2.5 text-start">
+        <li className="rounded-card border border-border bg-card p-5 space-y-3 text-start">
           <span
             dir="ltr"
-            className="inline-flex size-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent tabular-nums"
+            className="inline-flex size-9 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent tabular-nums"
           >
             3
           </span>
@@ -80,6 +85,7 @@ export function LandingHowItWorks() {
           </p>
         </li>
       </ol>
+      </div>
     </section>
   );
 }

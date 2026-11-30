@@ -18,7 +18,7 @@ const BENEFIT_ITEMS = [
     icon: Wallet,
     title: "تسجيل ومراجعة مجانية بدون دفع مسبق",
     description:
-      "التسجيل ومراجعة البطاقة مجاناً — لا تدفع أي مبلغ إلا بعد موافقة الإدارة على حسابك واختيار باقتك.",
+      "التسجيل ومراجعة وش البطاقة مجاناً — لا تدفع أي مبلغ إلا بعد موافقة الإدارة على حسابك واختيار باقتك.",
   },
   {
     icon: ShieldCheck,
@@ -39,8 +39,13 @@ const BENEFIT_ITEMS = [
  */
 export function LandingBenefitsAndPrivacy() {
   return (
-    <section id="benefits" aria-labelledby="benefits-heading" className="scroll-mt-20 space-y-6">
-      <div className="space-y-1.5 text-start">
+    <section
+      id="benefits"
+      aria-labelledby="benefits-heading"
+      className="scroll-mt-20 w-full bg-background py-12 sm:py-16"
+    >
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="space-y-1.5 text-start">
         <h2
           id="benefits-heading"
           className="text-xl sm:text-2xl font-bold text-foreground"
@@ -52,15 +57,12 @@ export function LandingBenefitsAndPrivacy() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         {BENEFIT_ITEMS.map((item) => {
           const Icon = item.icon;
           return (
-            <article
-              key={item.title}
-              className="flex items-start gap-3 p-4 rounded-card border border-border bg-card shadow-card text-start"
-            >
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent-text">
+            <article key={item.title} className="flex items-start gap-3.5 text-start">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-border bg-elevated text-accent-text">
                 <Icon className="size-5" strokeWidth={2} aria-hidden="true" />
               </div>
               <div className="space-y-1 min-w-0">
@@ -79,7 +81,7 @@ export function LandingBenefitsAndPrivacy() {
       <div
         role="note"
         aria-labelledby="privacy-note-heading"
-        className="rounded-card border border-accent/30 bg-accent/10 p-5 space-y-3 text-start"
+        className="rounded-card border border-border bg-elevated p-5 space-y-3 text-start"
       >
         <div className="flex items-center gap-2.5">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent">
@@ -89,7 +91,7 @@ export function LandingBenefitsAndPrivacy() {
             id="privacy-note-heading"
             className="text-base sm:text-lg font-bold text-foreground"
           >
-            ليه بنطلب صورة وش البطاقة الشخصية؟
+            ليه بنطلب صورة وش البطاقة فقط؟
           </h3>
         </div>
 
@@ -103,7 +105,7 @@ export function LandingBenefitsAndPrivacy() {
           <li className="flex items-start gap-2">
             <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
             <span>
-              <strong>لا تظهر للعملاء نهائياً:</strong> صورة بطاقتك سرية بالكامل ومستحيل يراها أي عميل أو زائر في الدليل.
+              <strong>لا تظهر للعملاء نهائياً:</strong> صورة وش البطاقة سرية بالكامل ومستحيل يراها أي عميل أو زائر في الدليل.
             </span>
           </li>
           <li className="flex items-start gap-2">
@@ -117,6 +119,7 @@ export function LandingBenefitsAndPrivacy() {
             </span>
           </li>
         </ul>
+      </div>
       </div>
     </section>
   );

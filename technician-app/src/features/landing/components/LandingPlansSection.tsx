@@ -17,8 +17,13 @@ export function LandingPlansSection({ plans }: LandingPlansSectionProps) {
   }, 0);
 
   return (
-    <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-20 space-y-5">
-      <div className="space-y-1.5 text-start">
+    <section
+      id="plans"
+      aria-labelledby="plans-heading"
+      className="scroll-mt-20 w-full bg-background py-12 sm:py-16"
+    >
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5">
+        <div className="space-y-1.5 text-start">
         <h2
           id="plans-heading"
           className="text-xl sm:text-2xl font-bold text-foreground"
@@ -26,7 +31,7 @@ export function LandingPlansSection({ plans }: LandingPlansSectionProps) {
           باقات الاشتراك والأسعار
         </h2>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          التسجيل ومراجعة البطاقة مجاناً — لا تدفع أي مبلغ إلا بعد موافقة الإدارة على حسابك.
+          اختر المدة المناسبة لظهورك في الدليل — الدفع متاح فقط بعد اعتماد حسابك من الإدارة.
         </p>
       </div>
 
@@ -36,11 +41,11 @@ export function LandingPlansSection({ plans }: LandingPlansSectionProps) {
           <span>خطوة بخطوة — بدون دفع مسبق</span>
         </span>
         <p className="text-sm sm:text-base font-bold text-foreground leading-relaxed">
-          التسجيل ومراجعة البطاقة مجاناً بالكامل — لا تدفع أي مبلغ إلا بعد موافقة الإدارة على حسابك. تبدأ باقات الظهور في الدليل من{" "}
+          لا توجد أي رسوم عند إنشاء الحساب؛ تبدأ باقات الظهور في الدليل من{" "}
           <span dir="ltr" className="tabular-nums text-accent-text">
             {formatMetricNumber(500)}
           </span>{" "}
-          ج.م / شهر بعد الاعتماد.
+          ج.م / شهر بعد مراجعة وش البطاقة واعتماد الإدارة.
         </p>
       </div>
 
@@ -61,7 +66,7 @@ export function LandingPlansSection({ plans }: LandingPlansSectionProps) {
             باقات الاشتراك غير متاحة للعرض حالياً
           </p>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            يمكنك تسجيل حسابك ومراجعة بطاقتك مجاناً الآن، واختيار الباقة المناسبة وتفعيل اشتراكك من داخل لوحة التحكم بعد الاعتماد.
+            يمكنك تسجيل حسابك ومراجعة وش البطاقة مجاناً الآن، واختيار الباقة المناسبة وتفعيل اشتراكك من داخل لوحة التحكم بعد الاعتماد.
           </p>
         </div>
       ) : (
@@ -83,7 +88,7 @@ export function LandingPlansSection({ plans }: LandingPlansSectionProps) {
                 className={`flex flex-col justify-between rounded-card p-4 sm:p-5 space-y-4 text-start ${
                   isPopular
                     ? "border-2 border-accent bg-elevated shadow-card"
-                    : "border border-border bg-card shadow-card"
+                    : "border border-border bg-card"
                 }`}
               >
                 <div className="space-y-3">
@@ -162,11 +167,12 @@ export function LandingPlansSection({ plans }: LandingPlansSectionProps) {
 
         <Link
           href="/login?tab=signup"
-          className="inline-flex min-h-12 w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm sm:text-base font-bold text-on-accent shadow-card transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          className="inline-flex min-h-12 w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm sm:text-base font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
           <span>سجّل حسابك مجاناً الآن</span>
           <ArrowLeft className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
         </Link>
+      </div>
       </div>
     </section>
   );
