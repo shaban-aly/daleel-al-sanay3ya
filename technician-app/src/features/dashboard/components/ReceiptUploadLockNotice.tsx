@@ -33,8 +33,7 @@ export function ReceiptUploadLockNotice({
           <div className="space-y-1">
             <p>رفع الإيصال غير متاح قبل اعتماد البطاقة</p>
             <p className="text-xs font-normal text-muted-foreground leading-relaxed">
-              تم رفض صورة البطاقة السابقة. يرجى إعادة رفع صورة البطاقة من تبويب «نظرة عامة» أولاً، وبمجرد الاعتماد ستحصل على فترة تجريبية مجانية لمدة{" "}
-              <span dir="ltr" className="tabular-nums font-semibold">30</span> يوماً.
+              تم رفض صورة البطاقة السابقة. يرجى إعادة رفع صورة البطاقة من تبويب «نظرة عامة» أولاً، وبمجرد الاعتماد يُفتح لك اختيار الباقة ورفع إيصال الاشتراك للظهور في الدليل.
             </p>
           </div>
         </div>
@@ -64,8 +63,7 @@ export function ReceiptUploadLockNotice({
         <div className="space-y-1">
           <p>حسابك قيد المراجعة — لا حاجة للدفع الآن</p>
           <p className="text-xs font-normal text-muted-foreground leading-relaxed">
-            تتم مراجعة صورة البطاقة حالياً، وبمجرد اعتمادها ستحصل تلقائياً على فترة تجريبية مجانية لمدة{" "}
-            <span dir="ltr" className="tabular-nums font-semibold">30</span> يوماً قبل إتاحة رفع إيصالات التجديد.
+            تتم مراجعة صورة البطاقة حالياً، وبمجرد الموافقة عليها يُفتح لك رفع إيصال التحويل عبر فودافون كاش أو إنستاباي لتفعيل ظهورك في الدليل.
           </p>
         </div>
       </div>

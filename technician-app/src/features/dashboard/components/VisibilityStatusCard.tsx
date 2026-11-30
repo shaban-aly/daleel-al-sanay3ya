@@ -146,11 +146,11 @@ export function VisibilityStatusCard({
               aria-hidden="true"
             />
             <span>
-              تتم مراجعة بطاقتك وتفعيل التجربة المجانية خلال أقل من{" "}
+              تتم مراجعة بطاقتك خلال أقل من{" "}
               <span dir="ltr" className="tabular-nums font-bold">
                 24
               </span>{" "}
-              ساعة.
+              ساعة — وبعد الاعتماد يمكنك اختيار الباقة وتفعيل اشتراكك.
             </span>
           </div>
           {pendingSupportUrl && (

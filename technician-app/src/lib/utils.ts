@@ -195,3 +195,14 @@ export function formatArabicFullDate(dateStr: string | null | undefined): string
     return "";
   }
 }
+
+const METRIC_NUMBER_FMT = new Intl.NumberFormat("en-US", {
+  numberingSystem: "latn",
+});
+
+/**
+ * تنسيق الأرقام الإنجليزية مع الفواصل عند الحاجة
+ */
+export function formatMetricNumber(value: number): string {
+  return METRIC_NUMBER_FMT.format(value);
+}

@@ -5,4 +5,5 @@ export * from "./ResetPasswordForm";
 export * from "./RoleConflictCard";
 export * from "./ResendConfirmationBox";
 export * from "./HeaderSignOutButton";
+export * from "./HeaderAuthActions";
 export * from "./TurnstileWidget";

@@ -1,74 +1,62 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { AlertCircle, LogOut } from "lucide-react";
-import { Button, Card } from "@/components/ui";
-import { RoleConflictCard, getCurrentTechnicianAuthState } from "@/features/auth";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { getClientAppUrl } from "@/lib/constants";
+import {
+  LandingBenefitsAndPrivacy,
+  LandingFaqAndCta,
+  LandingHero,
+  LandingHowItWorks,
+  LandingPlansSection,
+  LandingSessionRedirect,
+  getPublicSubscriptionPlans,
+  type PublicSubscriptionPlan,
+} from "@/features/landing";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
-export default async function TechnicianPortalHomePage() {
-  const {
-    hasSession,
-    email,
-    emailVerified,
-    blockedRole,
-    verificationFailed,
-    technician,
-    lookupError,
-  } = await getCurrentTechnicianAuthState();
+const PAGE_TITLE =
+  "انضم لدليل الصنايعية في السويس — عمولة 0% وتسجيل مجاني";
+const PAGE_DESCRIPTION =
+  "سجّل حسابك كصنايعي أو فني في السويس مجاناً، وبعد اعتماد البطاقة اختر باقة الاشتراك للظهور في الدليل واستقبال المكالمات والواتساب مباشرة بعمولة 0%.";
 
-  if (!hasSession) {
-    redirect("/login");
+export const metadata: Metadata = {
+  title: PAGE_TITLE,
+  description: PAGE_DESCRIPTION,
+  robots: { index: true, follow: true },
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "ar_EG",
+    url: "/",
+    title: PAGE_TITLE,
+    description: PAGE_DESCRIPTION,
+  },
+};
+
+export default async function TechnicianLandingPage() {
+  let plans: PublicSubscriptionPlan[] = [];
+  try {
+    plans = await getPublicSubscriptionPlans();
+  } catch {
+    plans = [];
   }
 
-  if (blockedRole) {
-    return <RoleConflictCard blockedRole={blockedRole} email={email} />;
-  }
+  const clientAppUrl = getClientAppUrl();
 
-  if (verificationFailed || lookupError) {
-    return (
-      <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
-        <Card className="border-danger/30 p-6 text-center space-y-4">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
-            <AlertCircle className="size-6" aria-hidden="true" />
-          </div>
-          <h1 className="text-lg font-bold text-foreground">
-            تعذر التحقق من صلاحية الحساب
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            حدث خطأ مؤقت أثناء قراءة بيانات الحساب. يرجى إعادة المحاولة أو تسجيل
-            الخروج.
-          </p>
-          <div className="space-y-2.5">
-            <Link
-              href="/"
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-            >
-              إعادة المحاولة
-            </Link>
-            <form action="/auth/signout" method="post">
-              <Button
-                type="submit"
-                variant="secondary"
-                icon={<LogOut className="size-4" />}
-                className="w-full"
-              >
-                تسجيل الخروج
-              </Button>
-            </form>
-          </div>
-        </Card>
+  return (
+    <>
+      <Suspense fallback={null}>
+        <LandingSessionRedirect />
+      </Suspense>
+
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-12 sm:pb-16 space-y-12 sm:space-y-16">
+        <LandingHero clientAppUrl={clientAppUrl} />
+        <LandingBenefitsAndPrivacy />
+        <LandingHowItWorks />
+        <LandingPlansSection plans={plans} />
       </div>
-    );
-  }
 
-  if (!emailVerified) {
-    redirect("/login?error=unconfirmed");
-  }
-
-  if (technician) {
-    redirect("/dashboard");
-  }
-
-  redirect("/onboarding");
+      <LandingFaqAndCta />
+    </>
+  );
 }

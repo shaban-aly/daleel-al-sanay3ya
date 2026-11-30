@@ -111,7 +111,7 @@ export function computeVisibilityStatus(
       conditions,
       headline: "طلبك قيد المراجعة من الإدارة",
       description:
-        "بمجرد اعتماد البطاقة ستحصل على شهر تجريبي مجاني ويظهر ملفك تلقائياً في الدليل.",
+        "تتم مراجعة صورة البطاقة حالياً، وبمجرد الاعتماد يمكنك اختيار الباقة وتفعيل الاشتراك للظهور في الدليل.",
     };
   }
 
@@ -127,7 +127,20 @@ export function computeVisibilityStatus(
     };
   }
 
-  if (!hasValidSubscription) {
+  if (profile.verification_status === "approved" && !hasValidSubscription) {
+    if (!profile.subscription_ends_at) {
+      return {
+        isPubliclyVisible: false,
+        daysRemaining: 0,
+        isExpiringSoon: false,
+        conditions,
+        headline: "تم اعتماد بطاقتك — فعّل اشتراكك للظهور للعملاء",
+        description:
+          "اختر الباقة المناسبة وحوّل المبلغ عبر فودافون كاش أو إنستاباي ثم ارفع الإيصال ليظهر ملفك في الدليل.",
+        actionTab: "subscription",
+        actionLabel: "تفعيل الاشتراك الآن",
+      };
+    }
     return {
       isPubliclyVisible: false,
       daysRemaining: 0,
@@ -159,8 +172,9 @@ export function computeVisibilityStatus(
  * توحيد شارة حالة الحساب بين الشريط الجانبي وبطاقة الظهور
  */
 export function getTechnicianStatusBadge(
-  profile: Pick<TechnicianProfile, "verification_status" | "is_active">,
-  visibility: Pick<VisibilitySummary, "isPubliclyVisible" | "daysRemaining">
+  profile: Pick<TechnicianProfile, "verification_status" | "is_active" | "subscription_ends_at">,
+  visibility: Pick<VisibilitySummary, "isPubliclyVisible" | "daysRemaining">,
+  nowMs: number = Date.now()
 ): { variant: "approved" | "pending" | "rejected" | "expired"; label: string } {
   if (profile.verification_status === "rejected") {
     return { variant: "rejected", label: "مرفوض" };
@@ -171,7 +185,13 @@ export function getTechnicianStatusBadge(
   if (!profile.is_active) {
     return { variant: "rejected", label: "حساب موقوف" };
   }
-  if (visibility.daysRemaining === 0) {
+  const endMs = profile.subscription_ends_at
+    ? new Date(profile.subscription_ends_at).getTime()
+    : NaN;
+  if (!profile.subscription_ends_at) {
+    return { variant: "pending", label: "بانتظار التفعيل" };
+  }
+  if (Number.isFinite(endMs) && endMs <= nowMs) {
     return { variant: "expired", label: "منتهي الاشتراك" };
   }
   if (visibility.isPubliclyVisible) {
@@ -188,31 +208,37 @@ export function resolveCurrentPlan(
   visibility: VisibilitySummary,
   allRequests: SubscriptionRequestItem[],
   plans: SubscriptionPlan[],
-  latestApprovedRequest: SubscriptionRequestItem | null = null
+  latestApprovedRequest: SubscriptionRequestItem | null = null,
+  nowMs: number = Date.now()
 ): ActivePlanSummary {
   if (profile.verification_status !== "approved") {
     return {
       planCode: null,
       label: "بانتظار اعتماد البطاقة",
-      sublabel: "تبدأ التجربة المجانية فور القبول",
-      isTrial: false,
+      sublabel: "يتاح اختيار الباقة وتفعيل الاشتراك فور الاعتماد",
     };
   }
 
-  if (
-    !profile.subscription_ends_at ||
-    visibility.daysRemaining === 0 ||
-    visibility.daysRemaining === null
-  ) {
+  const endMs = profile.subscription_ends_at
+    ? new Date(profile.subscription_ends_at).getTime()
+    : NaN;
+  const hasValidSubscription = Number.isFinite(endMs) && endMs > nowMs;
+
+  if (!profile.subscription_ends_at || !hasValidSubscription) {
+    if (!profile.subscription_ends_at) {
+      return {
+        planCode: null,
+        label: "بانتظار تفعيل الاشتراك",
+        sublabel: "اختر الباقة وارفع الإيصال للظهور",
+      };
+    }
     return {
       planCode: null,
       label: "منتهي الاشتراك",
       sublabel: "اختر باقة للتجديد والظهور",
-      isTrial: false,
     };
   }
 
-  const endMs = Date.parse(profile.subscription_ends_at);
   const latestApproved =
     latestApprovedRequest ??
     allRequests.find((r) => r.status === "approved") ??
@@ -223,18 +249,18 @@ export function resolveCurrentPlan(
       ? Date.parse(latestApproved.reviewed_at)
       : NaN;
     const isMisalignedWithManualExtension =
-      visibility.daysRemaining > (latestApproved.requested_days ?? 0) + 35 ||
-      (Number.isFinite(reviewedMs) &&
-        Number.isFinite(endMs) &&
-        endMs - reviewedMs >
-          ((latestApproved.requested_days ?? 30) + 35) * MS_PER_DAY);
+      visibility.daysRemaining !== null &&
+      (visibility.daysRemaining > (latestApproved.requested_days ?? 0) + 35 ||
+        (Number.isFinite(reviewedMs) &&
+          Number.isFinite(endMs) &&
+          endMs - reviewedMs >
+            ((latestApproved.requested_days ?? 30) + 35) * MS_PER_DAY));
 
     if (isMisalignedWithManualExtension) {
       return {
         planCode: null,
         label: "اشتراك مفعّل من الإدارة",
         sublabel: null,
-        isTrial: false,
       };
     }
 
@@ -245,30 +271,12 @@ export function resolveCurrentPlan(
       sublabel: latestApproved.requested_days
         ? `${latestApproved.requested_days} يوماً`
         : null,
-      isTrial: false,
-    };
-  }
-
-  const createdMs = Date.parse(profile.created_at);
-  const isInitialTrial =
-    allRequests.length === 0 &&
-    Number.isFinite(createdMs) &&
-    Number.isFinite(endMs) &&
-    endMs - createdMs <= 45 * MS_PER_DAY;
-
-  if (visibility.daysRemaining <= 31 && isInitialTrial) {
-    return {
-      planCode: null,
-      label: "فترة تجريبية مجانية",
-      sublabel: "30 يوماً عند التفعيل الأول",
-      isTrial: true,
     };
   }
 
   return {
     planCode: null,
-    label: "اشتراك مفعّل من الإدارة",
-    sublabel: null,
-    isTrial: false,
+    label: "اشتراك مفعل",
+    sublabel: "مفعّل عبر الإدارة",
   };
 }

@@ -145,7 +145,6 @@ export interface ActivePlanSummary {
   planCode: PlanCode | null;
   label: string;
   sublabel: string | null;
-  isTrial: boolean;
 }
 
 export interface DashboardData {

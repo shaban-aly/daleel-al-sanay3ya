@@ -72,10 +72,10 @@ export function SubscriptionPlansSection({
 
   const endDateFormatted = formatArabicFullDate(subscriptionEndsAt);
   const hasRemainingDays = daysRemaining !== null && daysRemaining > 0;
-  const statusBadge = currentPlan.isTrial
-    ? { label: "فترة تجريبية", className: "bg-accent/15 text-accent-text" }
-    : hasRemainingDays
+  const statusBadge = hasRemainingDays
     ? { label: "سارٍ", className: "bg-action/15 text-action-text" }
+    : !subscriptionEndsAt
+    ? { label: "بانتظار التفعيل", className: "bg-warning/15 text-warning-text" }
     : { label: "منتهي", className: "bg-danger/15 text-danger-text" };
 
   return (

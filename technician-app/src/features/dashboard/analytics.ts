@@ -1,9 +1,12 @@
+import { formatMetricNumber } from "@/lib/utils";
 import type {
   DailyStatRow,
   EngagementPeakDay,
   EngagementPeriodCounts,
   EngagementSummary,
 } from "./types";
+
+export { formatMetricNumber };
 
 const CAIRO_TZ = "Africa/Cairo";
 
@@ -39,10 +42,6 @@ const CAIRO_AXIS_DATE_FMT = new Intl.DateTimeFormat("en-GB", {
   timeZone: CAIRO_TZ,
   day: "numeric",
   month: "numeric",
-  numberingSystem: "latn",
-});
-
-const METRIC_NUMBER_FMT = new Intl.NumberFormat("en-US", {
   numberingSystem: "latn",
 });
 
@@ -252,11 +251,4 @@ export function formatCairoAxisDate(dateKey: string): string {
   if (!parsed) return dateKey;
 
   return CAIRO_AXIS_DATE_FMT.format(parsed);
-}
-
-/**
- * تنسيق الأرقام الإنجليزية مع الفواصل عند الحاجة
- */
-export function formatMetricNumber(value: number): string {
-  return METRIC_NUMBER_FMT.format(value);
 }
