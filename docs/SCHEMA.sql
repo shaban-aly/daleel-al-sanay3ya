@@ -41,7 +41,7 @@ GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 CREATE POLICY "Admins can view admin list"
   ON public.admin_users FOR SELECT
   TO authenticated
-  USING (user_id = auth.uid() OR public.is_admin());
+  USING (user_id = (select auth.uid()) OR (select public.is_admin()));
 
 -- 3) جدول المهن (Categories)
 CREATE TABLE public.categories (
@@ -120,6 +120,9 @@ CREATE TABLE public.technicians (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE INDEX IF NOT EXISTS idx_technicians_area_id
+  ON public.technicians (area_id);
 
 CREATE INDEX idx_technicians_directory
   ON public.technicians (category_id, area_id)
@@ -229,13 +232,13 @@ CREATE TRIGGER trg_protect_technician_fields
 CREATE POLICY "Technician reads own profile or Admin reads all"
   ON public.technicians FOR SELECT
   TO authenticated
-  USING (user_id = auth.uid() OR public.is_admin());
+  USING (user_id = (select auth.uid()) OR (select public.is_admin()));
 
 CREATE POLICY "Technician updates own profile or Admin updates all"
   ON public.technicians FOR UPDATE
   TO authenticated
-  USING (user_id = auth.uid() OR public.is_admin())
-  WITH CHECK (user_id = auth.uid() OR public.is_admin());
+  USING (user_id = (select auth.uid()) OR (select public.is_admin()))
+  WITH CHECK (user_id = (select auth.uid()) OR (select public.is_admin()));
 
 CREATE POLICY "Admins can delete technician"
   ON public.technicians FOR DELETE
@@ -386,6 +389,15 @@ CREATE INDEX idx_subscription_requests_status
 CREATE INDEX idx_subscription_requests_tech
   ON public.subscription_requests (technician_id, created_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_subscription_requests_user_id
+  ON public.subscription_requests (user_id);
+
+CREATE INDEX IF NOT EXISTS idx_subscription_requests_plan_code
+  ON public.subscription_requests (plan_code);
+
+CREATE INDEX IF NOT EXISTS idx_subscription_requests_reviewed_by
+  ON public.subscription_requests (reviewed_by);
+
 -- يمنع وجود أكثر من طلب pending واحد لنفس الصنايعي في وقت واحد (حماية DB + UI)
 CREATE UNIQUE INDEX idx_one_pending_per_technician
   ON public.subscription_requests (technician_id)
@@ -433,7 +445,7 @@ ALTER TABLE public.subscription_requests ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Technician reads own requests or Admin reads all"
   ON public.subscription_requests FOR SELECT
   TO authenticated
-  USING (user_id = auth.uid() OR public.is_admin());
+  USING (user_id = (select auth.uid()) OR (select public.is_admin()));
 
 -- (Migration 010 + Stage 1 Target Migration 013: منع تزوير حقول المراجعة وتقييد الإرسال بالدور الحصري والبريد المؤكد)
 CREATE POLICY "Technician submits own renewal request"
@@ -1014,6 +1026,9 @@ CREATE TABLE IF NOT EXISTS public.service_requests (
 CREATE INDEX IF NOT EXISTS idx_service_requests_status_created
   ON public.service_requests (status, created_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_service_requests_area_id
+  ON public.service_requests (area_id);
+
 CREATE INDEX IF NOT EXISTS idx_service_requests_created
   ON public.service_requests (created_at DESC);
 
@@ -1316,7 +1331,7 @@ AS $$
   END;
 $$;
 
-REVOKE ALL ON FUNCTION public.get_my_account_role() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_my_account_role() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_my_account_role() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.has_client_exclusive_role()
@@ -1331,7 +1346,7 @@ AS $$
     AND NOT EXISTS (SELECT 1 FROM public.technicians t WHERE t.user_id = auth.uid());
 $$;
 
-REVOKE ALL ON FUNCTION public.has_client_exclusive_role() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.has_client_exclusive_role() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.has_client_exclusive_role() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.has_technician_exclusive_role()
@@ -1346,7 +1361,7 @@ AS $$
     AND NOT EXISTS (SELECT 1 FROM public.client_profiles cp WHERE cp.user_id = auth.uid());
 $$;
 
-REVOKE ALL ON FUNCTION public.has_technician_exclusive_role() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.has_technician_exclusive_role() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.has_technician_exclusive_role() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.is_email_verified()
@@ -1364,7 +1379,7 @@ AS $$
   );
 $$;
 
-REVOKE ALL ON FUNCTION public.is_email_verified() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.is_email_verified() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_email_verified() TO authenticated;
 
 -- (Migration 010 + Stage 1 Target Migration 013: التحقق من البريد ومنع تزوير التقييمات والرفض و is_verified و last_expiry_reminder_at)
@@ -1392,7 +1407,7 @@ CREATE POLICY "Client creates own profile"
     user_id = (select auth.uid())
     AND (select public.is_email_verified())
     AND (select public.has_client_exclusive_role())
-    AND lower(trim(email)) = lower(trim(coalesce((select auth.jwt() ->> 'email'), '')))
+    AND lower(trim(email)) = lower(trim(coalesce(((select auth.jwt()) ->> 'email'), '')))
     AND is_banned = false
     AND banned_reason IS NULL
     AND banned_at IS NULL
