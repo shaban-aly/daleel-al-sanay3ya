@@ -10,6 +10,7 @@ import {
   fetchTechnicianRatingBreakdown,
   fetchTechnicianReviews,
 } from "@/features/reviews/queries";
+import { getSearchFiltersData } from "@/features/search";
 import { DEFAULT_OG_IMAGE } from "@/lib/constants";
 import { buildAvatarUrl } from "@/lib/storage";
 import {
@@ -31,6 +32,7 @@ export async function generateMetadata({
   if (!technician) {
     return {
       title: "فني غير موجود",
+      robots: { index: false, follow: false },
     };
   }
 
@@ -56,6 +58,12 @@ export async function generateMetadata({
         },
       ],
     },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
   };
 }
 
@@ -69,12 +77,11 @@ export default async function TechnicianDetailPage({
     notFound();
   }
 
-  const categorySortOrder = 0;
   const categorySlug =
     (technician as { category_slug?: string | null }).category_slug ??
     undefined;
 
-  const [relatedTechnicians, initialReviews, ratingBreakdown] =
+  const [relatedTechnicians, initialReviews, ratingBreakdown, filtersData] =
     await Promise.all([
       getRelatedPublicTechnicians(
         technician.category_id,
@@ -84,7 +91,12 @@ export default async function TechnicianDetailPage({
       ).catch(() => []),
       fetchTechnicianReviews(technician.id).catch(() => []),
       fetchTechnicianRatingBreakdown(technician.id).catch(() => undefined),
+      getSearchFiltersData().catch(() => ({ categories: [], areas: [] })),
     ]);
+
+  const categorySortOrder =
+    filtersData.categories.find((cat) => cat.id === technician.category_id)
+      ?.sort_order ?? 0;
 
   const breadcrumbItems = [
     { name: "الرئيسية", path: "/" },

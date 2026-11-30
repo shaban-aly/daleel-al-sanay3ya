@@ -9,7 +9,9 @@ export const APP_DESCRIPTION = "الدليل المباشر للوصول الس�
 export const DEVELOPER_NAME = "Shaban Aly";
 export const DEVELOPER_WEBSITE_URL = "https://www.shabanaly.site";
 
-export const DEFAULT_OG_IMAGE = "/web-app-manifest-512x512.png";
+export const DEFAULT_OG_IMAGE = "/og.jpg";
+export const DEFAULT_OG_IMAGE_WIDTH = 1200;
+export const DEFAULT_OG_IMAGE_HEIGHT = 630;
 
 export const ITEMS_PER_PAGE = 12;
 

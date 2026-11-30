@@ -16,6 +16,8 @@ import {
   APP_NAME,
   APP_DESCRIPTION,
   DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_WIDTH,
+  DEFAULT_OG_IMAGE_HEIGHT,
   getSiteUrl,
 } from "@/lib/constants";
 import "./globals.css";
@@ -52,14 +54,17 @@ export const metadata: Metadata = {
     images: [
       {
         url: DEFAULT_OG_IMAGE,
-        width: 512,
-        height: 512,
+        width: DEFAULT_OG_IMAGE_WIDTH,
+        height: DEFAULT_OG_IMAGE_HEIGHT,
         alt: APP_NAME,
       },
     ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
+    title: `${APP_NAME} — الدليل المباشر للصنايعية والحرفيين المعتمدين بالسويس`,
+    description: APP_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
   appleWebApp: {
     capable: true,

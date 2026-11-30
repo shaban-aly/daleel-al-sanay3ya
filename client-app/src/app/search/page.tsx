@@ -11,6 +11,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const SEARCH_RESULTS_LIMIT = 200;
+
 interface SearchPageProps {
   searchParams: Promise<{
     q?: string;
@@ -57,7 +59,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       area,
       sort: currentSort,
       verifiedOnly,
-      limit: 100,
+      limit: SEARCH_RESULTS_LIMIT,
     }),
     getSearchFiltersData(),
   ]);
@@ -112,6 +114,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               sort={currentSort}
               verifiedOnly={verifiedOnly}
               currentPage={Number(params.page) || 1}
+              resultLimit={SEARCH_RESULTS_LIMIT}
             />
           </div>
         </div>

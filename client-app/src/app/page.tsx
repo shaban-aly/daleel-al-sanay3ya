@@ -9,7 +9,13 @@ import {
   HomeTechniciansSection,
   HomeContactSection,
 } from "@/features/home";
-import { APP_DESCRIPTION, APP_NAME, DEFAULT_OG_IMAGE } from "@/lib/constants";
+import {
+  APP_DESCRIPTION,
+  APP_NAME,
+  DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_WIDTH,
+  DEFAULT_OG_IMAGE_HEIGHT,
+} from "@/lib/constants";
 import { buildWebSiteJsonLd, serializeJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -23,11 +29,17 @@ export const metadata: Metadata = {
     images: [
       {
         url: DEFAULT_OG_IMAGE,
-        width: 512,
-        height: 512,
+        width: DEFAULT_OG_IMAGE_WIDTH,
+        height: DEFAULT_OG_IMAGE_HEIGHT,
         alt: APP_NAME,
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "دليل الصنايعية - السويس",
+    description: APP_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 

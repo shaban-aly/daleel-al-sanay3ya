@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import crypto from "crypto";
 
 const ALLOWED_STATIC_TAGS = new Set([
@@ -72,9 +72,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  let body: unknown;
   try {
-    const body = await req.json();
-    const tags = body?.tags;
+    body = await req.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Bad Request: Invalid JSON body" },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const tags =
+      body && typeof body === "object"
+        ? (body as { tags?: unknown }).tags
+        : undefined;
 
     if (!Array.isArray(tags) || tags.length === 0) {
       return NextResponse.json(
@@ -104,6 +116,16 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const shouldRevalidateSitemap = revalidatedTags.some(
+      (tag) =>
+        tag === "taxonomy:categories" ||
+        tag.startsWith("category:") ||
+        tag.startsWith("technician:")
+    );
+    if (shouldRevalidateSitemap) {
+      revalidatePath("/sitemap.xml");
+    }
+
     return NextResponse.json({
       revalidated: true,
       tags: revalidatedTags,
@@ -111,8 +133,10 @@ export async function POST(req: NextRequest) {
       timestamp: Date.now(),
     });
   } catch (err: unknown) {
-    const message =
-      err instanceof Error ? err.message : "Internal Server Error";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[revalidate] Unexpected error:", err);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
   }
 }

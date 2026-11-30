@@ -1,11 +1,8 @@
 import { createPublicClient } from "@/lib/supabase/public";
 import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
-import {
-  escapePostgrestLike,
-  isValidUuid,
-  sanitizePostgrestOrToken,
-} from "@/lib/utils";
+import { isValidUuid, sanitizePostgrestOrToken } from "@/lib/utils";
 import { PUBLIC_TECHNICIAN_FIELDS } from "@/features/technicians/queries";
+import { matchesTechnicianQuery } from "@/features/search/lib/search-engine";
 import type { Category, CategoryWithCount } from "./types";
 import type { PublicTechnician } from "@/features/technicians/types";
 
@@ -160,7 +157,6 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
 async function runCategoryTechniciansQuery(
   categoryId: string,
   areaId: string,
-  sanitizedQuery: string,
   sort: "recent" | "rating",
   verifiedOnly: boolean,
   boundedLimit: number
@@ -178,11 +174,6 @@ async function runCategoryTechniciansQuery(
 
   if (verifiedOnly) {
     queryBuilder = queryBuilder.eq("is_verified", true);
-  }
-
-  if (sanitizedQuery) {
-    const escaped = escapePostgrestLike(sanitizedQuery);
-    queryBuilder = queryBuilder.ilike("full_name", `%${escaped}%`);
   }
 
   if (sort === "rating") {
@@ -208,9 +199,46 @@ async function runCategoryTechniciansQuery(
   return (data || []) as PublicTechnician[];
 }
 
+function fetchCategoryTechniciansCached(
+  categoryId: string,
+  slug: string,
+  normalizedAreaId: string,
+  sort: "recent" | "rating",
+  verifiedOnly: boolean,
+  boundedLimit: number
+): Promise<PublicTechnician[]> {
+  const tags: string[] = slug
+    ? [CACHE_TAGS.category(slug)]
+    : [CACHE_TAGS.categories];
+
+  return cachedQuery(
+    async (): Promise<PublicTechnician[]> =>
+      runCategoryTechniciansQuery(
+        categoryId,
+        normalizedAreaId,
+        sort,
+        verifiedOnly,
+        boundedLimit
+      ),
+    [
+      "category",
+      "technicians",
+      categoryId,
+      slug || "",
+      normalizedAreaId,
+      sort,
+      verifiedOnly ? "verified" : "all",
+      String(boundedLimit),
+    ],
+    {
+      tags,
+    }
+  )();
+}
+
 /**
  * جلب صنايعية التصنيف الموثقين مع دعم فلاتر المنطقة والبحث والترتيب
- * يقرأ حصراً من View public_technicians بأعمدة صريحة، ويتجاوز الكاش عند وجود نص بحث
+ * يقرأ حصراً من View public_technicians بأعمدة صريحة، ويطابق النص العربي في الذاكرة دون تخزين مفاتيح كاش لـ ?q=
  */
 export async function getCategoryTechnicians(options: {
   categoryId: string;
@@ -256,45 +284,37 @@ export async function getCategoryTechnicians(options: {
     }
   }
 
-  if (sanitizedQuery !== "") {
-    return runCategoryTechniciansQuery(
+  if (sanitizedQuery === "") {
+    return fetchCategoryTechniciansCached(
       categoryId,
+      slug,
       normalizedAreaId,
-      sanitizedQuery,
       sort,
       verifiedOnly,
       boundedLimit
     );
   }
 
-  const tags: string[] = slug
-    ? [CACHE_TAGS.category(slug)]
-    : [CACHE_TAGS.categories];
+  const candidates = await fetchCategoryTechniciansCached(
+    categoryId,
+    slug,
+    normalizedAreaId,
+    sort,
+    verifiedOnly,
+    1000
+  );
 
-  return cachedQuery(
-    async (): Promise<PublicTechnician[]> =>
-      runCategoryTechniciansQuery(
-        categoryId,
-        normalizedAreaId,
-        "",
-        sort,
-        verifiedOnly,
-        boundedLimit
-      ),
-    [
-      "category",
-      "technicians",
-      categoryId,
-      slug || "",
-      normalizedAreaId,
-      sort,
-      verifiedOnly ? "verified" : "all",
-      String(boundedLimit),
-    ],
-    {
-      tags,
-    }
-  )();
+  return candidates
+    .filter((tech) =>
+      matchesTechnicianQuery(
+        sanitizedQuery,
+        tech.full_name,
+        tech.bio,
+        tech.category_name,
+        tech.area_name
+      )
+    )
+    .slice(0, boundedLimit);
 }
 
 /**

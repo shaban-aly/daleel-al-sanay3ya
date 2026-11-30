@@ -26,6 +26,7 @@ export async function generateMetadata({
   if (!category) {
     return {
       title: "التصنيف غير موجود",
+      robots: { index: false, follow: false },
     };
   }
 
@@ -43,6 +44,11 @@ export async function generateMetadata({
       title: pageTitle,
       description,
       url: canonicalPath,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: pageTitle,
+      description,
     },
   };
 }

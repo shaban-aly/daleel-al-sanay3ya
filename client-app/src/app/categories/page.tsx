@@ -16,6 +16,11 @@ export const metadata: Metadata = {
     description: CATEGORIES_DESCRIPTION,
     url: "/categories",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: CATEGORIES_TITLE,
+    description: CATEGORIES_DESCRIPTION,
+  },
 };
 
 export default async function CategoriesPage() {

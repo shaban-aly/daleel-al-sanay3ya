@@ -19,6 +19,7 @@ interface SearchResultsProps {
   sort?: string;
   verifiedOnly?: boolean;
   currentPage?: number;
+  resultLimit?: number;
 }
 
 export function SearchResults({
@@ -30,6 +31,7 @@ export function SearchResults({
   sort = "",
   verifiedOnly = false,
   currentPage = 1,
+  resultLimit = 200,
 }: SearchResultsProps) {
   const hasFilters = Boolean(query.trim() || category || area || verifiedOnly);
   const portalUrl = getTechnicianPortalUrl();
@@ -146,7 +148,7 @@ export function SearchResults({
     <div className="mt-2 space-y-6">
       <h2 className="sr-only">نتائج البحث</h2>
       {/* شريط عدد النتائج */}
-      <div className="flex items-center justify-between pb-2 border-b border-border/60">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/60">
         <p className="text-sm sm:text-base font-semibold text-muted-foreground">
           {hasFilters ? (
             <>
@@ -167,6 +169,16 @@ export function SearchResults({
           )}
         </p>
       </div>
+
+      {technicians.length >= resultLimit && (
+        <p className="rounded-xl border border-border bg-card/70 px-4 py-2.5 text-xs sm:text-sm text-muted-foreground">
+          تُعرض أول{" "}
+          <span dir="ltr" className="font-bold text-foreground tabular-nums font-mono">
+            {resultLimit}
+          </span>{" "}
+          نتيجة مطابقة — جرّب تحديد التخصص أو الحي لتضييق نطاق البحث.
+        </p>
+      )}
 
       {/* شبكة كروت الصنايعية الموحدة */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">

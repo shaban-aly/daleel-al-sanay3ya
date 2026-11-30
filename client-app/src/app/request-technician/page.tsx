@@ -7,16 +7,24 @@ import {
 } from "@/features/requests";
 import { APP_NAME } from "@/lib/constants";
 
+const REQUEST_PAGE_TITLE = `اطلب فني عبر المنصة | ${APP_NAME}`;
+const REQUEST_PAGE_DESCRIPTION =
+  "سجّل طلبك السريع أو تواصل مع فريق دليل الصنايعية بالسويس عبر واتساب والهاتف لمساعدتك في الوصول إلى فني متاح في منطقتك بدون وسيط أو عمولة.";
+
 export const metadata: Metadata = {
-  title: `اطلب فني عبر المنصة | ${APP_NAME}`,
-  description:
-    "سجّل طلبك السريع أو تواصل مع فريق دليل الصنايعية بالسويس عبر واتساب والهاتف لمساعدتك في الوصول إلى فني متاح في منطقتك بدون وسيط أو عمولة.",
+  title: REQUEST_PAGE_TITLE,
+  description: REQUEST_PAGE_DESCRIPTION,
   alternates: { canonical: "/request-technician" },
   openGraph: {
-    title: `اطلب فني عبر المنصة | ${APP_NAME}`,
+    title: REQUEST_PAGE_TITLE,
     description:
       "سجّل طلبك السريع أو تواصل مع فريق دليل الصنايعية بالسويس لمساعدتك في الوصول إلى فني متاح في منطقتك.",
     url: "/request-technician",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: REQUEST_PAGE_TITLE,
+    description: REQUEST_PAGE_DESCRIPTION,
   },
 };
 

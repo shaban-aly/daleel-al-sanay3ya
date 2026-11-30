@@ -1,5 +1,6 @@
-import { APP_DESCRIPTION, APP_NAME, DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/constants";
+import { APP_DESCRIPTION, APP_NAME, getSiteUrl } from "@/lib/constants";
 import { buildAvatarUrl } from "@/lib/storage";
+import { sanitizeEgyptianPhone } from "@/lib/utils";
 import type { PublicTechnician } from "@/features/technicians/types";
 
 /**
@@ -26,13 +27,18 @@ export function buildWebSiteJsonLd() {
         url: siteUrl,
         inLanguage: "ar",
         publisher: { "@id": `${siteUrl}/#organization` },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${siteUrl}/search?q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
       },
       {
         "@type": "Organization",
         "@id": `${siteUrl}/#organization`,
         name: APP_NAME,
         url: siteUrl,
-        logo: `${siteUrl}${DEFAULT_OG_IMAGE}`,
+        logo: `${siteUrl}/web-app-manifest-512x512.png`,
         areaServed: "محافظة السويس",
       },
     ],
@@ -98,6 +104,10 @@ export function buildTechnicianJsonLd(
   const siteUrl = getSiteUrl();
   const imageUrl = buildAvatarUrl(technician.avatar_url);
   const roleTitle = technician.category_technician_title || technician.category_name;
+  const sanitizedPhone = sanitizeEgyptianPhone(technician.phone);
+  const formattedTelephone = sanitizedPhone
+    ? `+2${sanitizedPhone}`
+    : technician.phone;
 
   const data: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -107,7 +117,7 @@ export function buildTechnicianJsonLd(
       technician.bio ||
       `${roleTitle} ${technician.is_verified ? "معتمد وموثق" : "معتمد"} في منطقة ${technician.area_name} بالسويس.`,
     url: `${siteUrl}/technicians/${technician.id}`,
-    telephone: technician.phone,
+    telephone: formattedTelephone,
     areaServed: "محافظة السويس",
     address: {
       "@type": "PostalAddress",

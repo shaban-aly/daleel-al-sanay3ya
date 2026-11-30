@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search, X, Loader2 } from "lucide-react";
 import { useSearchModal } from "../hooks/useSearchModal";
 import { useSearch } from "../hooks/useSearch";
+import { useSearchData } from "../hooks/useSearchData";
 import { useRecentSearches } from "../hooks/useRecentSearches";
 import { useFocusTrap } from "@/lib/hooks/useFocusTrap";
 import { useBodyScrollLock } from "@/lib/hooks/useBodyScrollLock";
@@ -30,6 +31,16 @@ export function SearchModal() {
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const { suggestions, loading } = useSearch(isOpen ? query : "", isOpen);
+  const { data: searchData } = useSearchData(isOpen);
+
+  const quickCategories: QuickCategory[] =
+    searchData?.categories && searchData.categories.length > 0
+      ? searchData.categories.slice(0, 6).map((cat) => ({
+          slug: cat.slug,
+          name: cat.name,
+          sortOrder: cat.sort_order,
+        }))
+      : QUICK_CATEGORIES;
 
   useBodyScrollLock(isOpen);
   useFocusTrap(containerRef, isOpen, {
@@ -172,7 +183,7 @@ export function SearchModal() {
             ) : (
               <SearchEmptyState
                 query={query}
-                quickCategories={QUICK_CATEGORIES}
+                quickCategories={quickCategories}
                 onSubmit={submit}
                 onClear={() => {
                   setQuery("");
@@ -188,7 +199,7 @@ export function SearchModal() {
           ) : (
             <SearchRecentSection
               searches={searches}
-              quickCategories={QUICK_CATEGORIES}
+              quickCategories={quickCategories}
               onSelectSearch={(item) => {
                 setQuery(item);
                 submit(item);

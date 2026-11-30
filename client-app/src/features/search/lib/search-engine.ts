@@ -108,7 +108,7 @@ export function normalizeArabic(input: string): string {
     .toLowerCase();
 }
 
-/** هل الاستعلام مطابق لأحد الحقول (مع التطبيع العربي)؟ */
+/** هل الاستعلام مطابق لأحد الحقول أو لمجموع الحقول (مع التطبيع العربي وتقسيم الكلمات)؟ */
 export function matchesQuery(
   query: string,
   ...fields: Array<string | null | undefined>
@@ -116,15 +116,40 @@ export function matchesQuery(
   const q = normalizeArabic(query);
   if (!q) return false;
   const qWords = q.split(/\s+/).filter(Boolean);
-  return fields.some((raw) => {
-    const t = normalizeArabic(raw ?? "");
-    if (!t) return false;
-    if (t.includes(q)) return true;
-    return qWords.length > 1 && qWords.every((word) => t.includes(word));
-  });
+  if (qWords.length === 0) return false;
+
+  const normalizedFields = fields
+    .map((raw) => normalizeArabic(raw ?? ""))
+    .filter(Boolean);
+  if (normalizedFields.length === 0) return false;
+
+  if (
+    normalizedFields.some(
+      (t) =>
+        t.includes(q) ||
+        (qWords.length > 1 && qWords.every((word) => t.includes(word)))
+    )
+  ) {
+    return true;
+  }
+
+  if (qWords.length > 1) {
+    const combined = normalizedFields.join(" ");
+    return qWords.every((word) => combined.includes(word));
+  }
+
+  return false;
 }
 
-/** درجة مطابقة للترتيب: تطابق تام > بداية > جزء > كلمات متفرقة */
+/** مطابقة استعلام البحث على حقول الصنايعي (الاسم، النبذة، المهنة، المنطقة) */
+export function matchesTechnicianQuery(
+  query: string,
+  ...fields: Array<string | null | undefined>
+): boolean {
+  return matchesQuery(query, ...fields);
+}
+
+/** درجة مطابقة للترتيب: تطابق تام > بداية > جزء > كل الكلمات > كلمات متفرقة */
 export function matchScore(query: string, text: string): number {
   const q = normalizeArabic(query);
   const t = normalizeArabic(text);
@@ -135,7 +160,8 @@ export function matchScore(query: string, text: string): number {
   const qWords = q.split(/\s+/).filter(Boolean);
   if (qWords.length > 1) {
     const matched = qWords.filter((word) => t.includes(word)).length;
-    if (matched > 0) return 10 + Math.round((matched / qWords.length) * 30);
+    if (matched === qWords.length) return 50;
+    if (matched > 0) return 10 + Math.round((matched / qWords.length) * 25);
   }
   return 0;
 }
@@ -182,15 +208,27 @@ export function buildSuggestions(
   }
 
   const craftsmanMatches = (data.craftsmen || [])
-    .map((craftsman) => ({
-      craftsman,
-      score: Math.max(
-        matchScore(q, craftsman.name),
-        matchScore(q, craftsman.category),
-        matchScore(q, craftsman.area)
-      ),
-    }))
-    .filter((match) => match.score > 0)
+    .map((craftsman) => {
+      const combined = [craftsman.name, craftsman.category, craftsman.area]
+        .filter(Boolean)
+        .join(" ");
+      return {
+        craftsman,
+        matchesAll: matchesTechnicianQuery(
+          q,
+          craftsman.name,
+          craftsman.category,
+          craftsman.area
+        ),
+        score: Math.max(
+          matchScore(q, craftsman.name),
+          matchScore(q, craftsman.category),
+          matchScore(q, craftsman.area),
+          matchScore(q, combined)
+        ),
+      };
+    })
+    .filter((match) => match.score > 0 && match.matchesAll)
     .sort(
       (a, b) =>
         b.score - a.score ||

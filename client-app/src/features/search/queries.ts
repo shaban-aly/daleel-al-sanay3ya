@@ -1,13 +1,10 @@
 import { createPublicClient } from "@/lib/supabase/public";
 import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
 import { buildAvatarUrl } from "@/lib/storage";
-import {
-  escapePostgrestLike,
-  isValidUuid,
-  sanitizePostgrestOrToken,
-} from "@/lib/utils";
+import { isValidUuid, sanitizePostgrestOrToken } from "@/lib/utils";
 import { PUBLIC_TECHNICIAN_FIELDS } from "@/features/technicians/queries";
 import type { PublicTechnician } from "@/features/technicians/types";
+import { matchesTechnicianQuery } from "./lib/search-engine";
 import type {
   SearchData,
   SearchFiltersData,
@@ -104,7 +101,6 @@ async function resolveActiveTaxonomyId(
 }
 
 async function runSearchTechniciansQuery(
-  sanitizedQuery: string,
   category: string,
   area: string,
   sort: string,
@@ -135,14 +131,6 @@ async function runSearchTechniciansQuery(
 
   if (verifiedOnly) {
     queryBuilder = queryBuilder.eq("is_verified", true);
-  }
-
-  // 3. فلتر نص البحث (الاسم، النبذة، المهنة، أو الحي)
-  if (sanitizedQuery) {
-    const escaped = escapePostgrestLike(sanitizedQuery);
-    queryBuilder = queryBuilder.or(
-      `full_name.ilike.%${escaped}%,bio.ilike.%${escaped}%,category_name.ilike.%${escaped}%,area_name.ilike.%${escaped}%`
-    );
   }
 
   // ترتيب: أبجدياً بالاسم أو الأعلى تقييماً أو الأحدث أولاً (مع أولوية الموثقين)
@@ -185,7 +173,7 @@ const fetchSearchTechniciansCached = cachedQuery(
     verifiedOnly: boolean,
     limit: number
   ): Promise<PublicTechnician[]> =>
-    runSearchTechniciansQuery("", category, area, sort, verifiedOnly, limit),
+    runSearchTechniciansQuery(category, area, sort, verifiedOnly, limit),
   ["search", "technicians"],
   {
     tags: [CACHE_TAGS.categories, CACHE_TAGS.areas, CACHE_TAGS.homeFeatured],
@@ -194,7 +182,7 @@ const fetchSearchTechniciansCached = cachedQuery(
 
 /**
  * استعلام البحث الشامل في الفنيين المعتمدين
- * يقرأ حصراً من View public_technicians، ويستخدم الكاش فقط عند غياب نص البحث الحر
+ * يقرأ حصراً من View public_technicians، ويجلب مجموعة المرشحين المخزنة ثم يطابق النص العربي في الذاكرة دون إنشاء مفاتيح كاش لـ ?q=
  */
 export async function searchPublicTechnicians(
   options: SearchTechniciansOptions
@@ -210,40 +198,40 @@ export async function searchPublicTechnicians(
   const verifiedOnly = Boolean(options.verifiedOnly);
   const limit = Math.min(Math.max(1, options.limit ?? 20), 1000);
 
-  if (sanitizedQuery === "") {
-    let resolvedCategory = "";
-    let resolvedArea = "";
+  let resolvedCategory = "";
+  let resolvedArea = "";
 
-    if (category || area) {
-      const filtersData = await getSearchFiltersData();
+  if (category || area) {
+    const filtersData = await getSearchFiltersData();
 
-      if (category) {
-        const token = sanitizePostgrestOrToken(category);
-        const matchedCat = filtersData.categories.find(
-          (c) =>
-            c.id === category ||
-            c.slug === category ||
-            c.name === category ||
-            (Boolean(token) && (c.slug === token || c.name === token))
-        );
-        if (!matchedCat) return [];
-        resolvedCategory = matchedCat.id;
-      }
-
-      if (area) {
-        const token = sanitizePostgrestOrToken(area);
-        const matchedArea = filtersData.areas.find(
-          (a) =>
-            a.id === area ||
-            a.slug === area ||
-            a.name === area ||
-            (Boolean(token) && (a.slug === token || a.name === token))
-        );
-        if (!matchedArea) return [];
-        resolvedArea = matchedArea.id;
-      }
+    if (category) {
+      const token = sanitizePostgrestOrToken(category);
+      const matchedCat = filtersData.categories.find(
+        (c) =>
+          c.id === category ||
+          c.slug === category ||
+          c.name === category ||
+          (Boolean(token) && (c.slug === token || c.name === token))
+      );
+      if (!matchedCat) return [];
+      resolvedCategory = matchedCat.id;
     }
 
+    if (area) {
+      const token = sanitizePostgrestOrToken(area);
+      const matchedArea = filtersData.areas.find(
+        (a) =>
+          a.id === area ||
+          a.slug === area ||
+          a.name === area ||
+          (Boolean(token) && (a.slug === token || a.name === token))
+      );
+      if (!matchedArea) return [];
+      resolvedArea = matchedArea.id;
+    }
+  }
+
+  if (sanitizedQuery === "") {
     return fetchSearchTechniciansCached(
       resolvedCategory,
       resolvedArea,
@@ -253,14 +241,25 @@ export async function searchPublicTechnicians(
     );
   }
 
-  return runSearchTechniciansQuery(
-    sanitizedQuery,
-    category,
-    area,
+  const candidates = await fetchSearchTechniciansCached(
+    resolvedCategory,
+    resolvedArea,
     sort,
     verifiedOnly,
-    limit
+    1000
   );
+
+  return candidates
+    .filter((tech) =>
+      matchesTechnicianQuery(
+        sanitizedQuery,
+        tech.full_name,
+        tech.bio,
+        tech.category_name,
+        tech.area_name
+      )
+    )
+    .slice(0, limit);
 }
 
 /**
