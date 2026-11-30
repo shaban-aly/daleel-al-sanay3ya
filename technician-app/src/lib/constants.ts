@@ -57,10 +57,24 @@ export function getClientAppUrl(): string {
 }
 
 /**
+ * التحقق مما إذا كان رابط البوابة مضبوطاً صراحةً في متغيرات البيئة للإنتاج
+ */
+export function isConfiguredProductionSiteUrl(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_SITE_URL?.trim());
+}
+
+/**
  * الرابط الأساسي لبوابة الصنايعية (technician-app) بدون شرطة مائلة نهائية
  */
 export function getSiteUrl(): string {
   return (
     process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3002"
   ).replace(/\/+$/, "");
+}
+
+/**
+ * مفتاح موقع Cloudflare Turnstile لحماية نماذج المصادقة (اختياري)
+ */
+export function getTurnstileSiteKey(): string {
+  return process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
 }

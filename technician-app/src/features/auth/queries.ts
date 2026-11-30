@@ -65,20 +65,29 @@ export async function verifyTechnicianExclusiveRole(
   };
 }
 
+export interface EmailVerificationResult {
+  verified: boolean;
+  verificationFailed: boolean;
+}
+
 /**
  * التحقق من تأكيد البريد الإلكتروني عبر الجلسة ودالة is_email_verified() في قاعدة البيانات
  */
 export async function isTechnicianEmailVerified(
   supabase: SupabaseClient,
   emailConfirmedAt?: string | null
-): Promise<boolean> {
-  if (!emailConfirmedAt) return false;
+): Promise<EmailVerificationResult> {
+  if (!emailConfirmedAt) {
+    return { verified: false, verificationFailed: false };
+  }
   try {
     const { data, error } = await supabase.rpc("is_email_verified");
-    if (error) return false;
-    return data === true;
+    if (error) {
+      return { verified: false, verificationFailed: true };
+    }
+    return { verified: data === true, verificationFailed: false };
   } catch {
-    return false;
+    return { verified: false, verificationFailed: true };
   }
 }
 
@@ -136,12 +145,24 @@ export async function getCurrentTechnicianAuthState(): Promise<CurrentTechnician
       };
     }
 
-    const emailVerified = await isTechnicianEmailVerified(
+    const emailCheck = await isTechnicianEmailVerified(
       supabase,
       user.email_confirmed_at
     );
 
-    if (!emailVerified) {
+    if (emailCheck.verificationFailed) {
+      return {
+        hasSession: true,
+        email: user.email ?? null,
+        emailVerified: false,
+        blockedRole: null,
+        verificationFailed: true,
+        technician: null,
+        lookupError: false,
+      };
+    }
+
+    if (!emailCheck.verified) {
       return {
         hasSession: true,
         email: user.email ?? null,

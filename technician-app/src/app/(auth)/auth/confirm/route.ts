@@ -3,10 +3,11 @@ import {
   type EmailOtpType,
   type User,
 } from "@supabase/supabase-js";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   getSafeNextPath,
+  redirectNoStore,
   resolveSafeOrigin,
   resolveSafePostAuthPath,
 } from "@/features/auth/action-helpers";
@@ -24,17 +25,6 @@ const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   "email_change",
   "email",
 ]);
-
-function redirectNoStore(url: string): NextResponse {
-  const response = NextResponse.redirect(url);
-  response.headers.set(
-    "Cache-Control",
-    "no-store, no-cache, must-revalidate, private"
-  );
-  response.headers.set("Pragma", "no-cache");
-  response.headers.set("Expires", "0");
-  return response;
-}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -71,13 +61,25 @@ export async function GET(request: NextRequest) {
     return redirectNoStore(`${origin}/login?error=invalid_link`);
   }
 
-  const emailVerified = await isTechnicianEmailVerified(
+  const isRecoveryFlow =
+    typeParam === "recovery" ||
+    safeNext === "/reset-password" ||
+    safeNext.startsWith("/reset-password?");
+
+  const emailCheck = await isTechnicianEmailVerified(
     supabase,
     verifiedUser.email_confirmed_at
   );
-  if (!emailVerified) {
+  if (!emailCheck.verificationFailed && !emailCheck.verified) {
     await supabase.auth.signOut({ scope: "local" });
     return redirectNoStore(`${origin}/login?error=unconfirmed`);
+  }
+
+  if (emailCheck.verificationFailed) {
+    if (isRecoveryFlow) {
+      return redirectNoStore(`${origin}/reset-password`);
+    }
+    return redirectNoStore(`${origin}/login?error=auth_failed`);
   }
 
   const roleCheck = await verifyTechnicianExclusiveRole(supabase);
@@ -88,16 +90,14 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (!roleCheck.allowed) {
-    await supabase.auth.signOut({ scope: "local" });
+  if (roleCheck.verificationFailed || !roleCheck.allowed) {
+    if (isRecoveryFlow) {
+      return redirectNoStore(`${origin}/reset-password`);
+    }
     return redirectNoStore(`${origin}/login?error=auth_failed`);
   }
 
-  if (
-    typeParam === "recovery" ||
-    safeNext === "/reset-password" ||
-    safeNext.startsWith("/reset-password?")
-  ) {
+  if (isRecoveryFlow) {
     return redirectNoStore(`${origin}/reset-password`);
   }
 

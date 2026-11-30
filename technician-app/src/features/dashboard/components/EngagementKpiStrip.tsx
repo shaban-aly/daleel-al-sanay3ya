@@ -126,9 +126,9 @@ export function EngagementKpiStrip({ engagement }: EngagementKpiStripProps) {
 
         <div className="space-y-1.5">
           <DeltaPill delta={viewsDelta} />
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
             <Clock className="size-3 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span className="truncate">{formatCairoTimestamp(engagement.lastViewAt)}</span>
+            <span className="min-w-0 truncate">{formatCairoTimestamp(engagement.lastViewAt)}</span>
           </p>
         </div>
       </Card>
@@ -152,9 +152,9 @@ export function EngagementKpiStrip({ engagement }: EngagementKpiStripProps) {
 
         <div className="space-y-1.5">
           <DeltaPill delta={callsDelta} />
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
             <Clock className="size-3 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span className="truncate">{formatCairoTimestamp(engagement.lastCallAt)}</span>
+            <span className="min-w-0 truncate">{formatCairoTimestamp(engagement.lastCallAt)}</span>
           </p>
         </div>
       </Card>
@@ -178,9 +178,9 @@ export function EngagementKpiStrip({ engagement }: EngagementKpiStripProps) {
 
         <div className="space-y-1.5">
           <DeltaPill delta={whatsappDelta} />
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
             <Clock className="size-3 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span className="truncate">
+            <span className="min-w-0 truncate">
               {formatCairoTimestamp(engagement.lastWhatsappAt)}
             </span>
           </p>

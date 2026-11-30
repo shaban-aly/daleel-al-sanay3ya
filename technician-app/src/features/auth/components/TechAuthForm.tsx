@@ -3,16 +3,20 @@
 import { useActionState, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, Mail, AlertCircle, CheckCircle2, Sparkles } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import { Button, Input } from "@/components/ui";
-import { signInWithPasswordAction, signUpWithPasswordAction } from "../actions";
+import { getTurnstileSiteKey } from "@/lib/constants";
+import { signInWithPasswordAction, signUpWithPasswordAction } from "../auth-actions";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import { getBlockedRoleErrorMessage, type TechAuthActionState } from "../types";
 import { ResendConfirmationBox } from "./ResendConfirmationBox";
+import { TechAuthFeedbackBanners } from "./TechAuthFeedbackBanners";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 export interface TechAuthFormProps {
   nextPath?: string;
   initialError?: string;
+  initialPendingEmail?: string;
   initialVerified?: boolean;
   initialMode?: "login" | "signup";
 }
@@ -29,21 +33,43 @@ const URL_ERROR_MAP: Record<string, string> = {
 export function TechAuthForm({
   nextPath = "/dashboard",
   initialError,
+  initialPendingEmail,
   initialVerified = false,
   initialMode = "login",
 }: TechAuthFormProps) {
   const router = useRouter();
+  const turnstileSiteKey = getTurnstileSiteKey();
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [email, setEmail] = useState("");
   const [dismissedUrlError, setDismissedUrlError] = useState(false);
   const [smtpFallbackFromResend, setSmtpFallbackFromResend] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const loginTabRef = useRef<HTMLButtonElement>(null);
   const signupTabRef = useRef<HTMLButtonElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
 
-  const [loginState, loginAction, isLoginPending] = useActionState(signInWithPasswordAction, initialState);
-  const [signupState, signupAction, isSignupPending] = useActionState(signUpWithPasswordAction, initialState);
+  const [loginState, loginAction, isLoginPending] = useActionState(
+    async (prev: TechAuthActionState, formData: FormData) => {
+      if (captchaToken) formData.set("captchaToken", captchaToken);
+      const res = await signInWithPasswordAction(prev, formData);
+      setCaptchaToken("");
+      setCaptchaResetKey((k) => k + 1);
+      return res;
+    },
+    initialState
+  );
+  const [signupState, signupAction, isSignupPending] = useActionState(
+    async (prev: TechAuthActionState, formData: FormData) => {
+      if (captchaToken) formData.set("captchaToken", captchaToken);
+      const res = await signUpWithPasswordAction(prev, formData);
+      setCaptchaToken("");
+      setCaptchaResetKey((k) => k + 1);
+      return res;
+    },
+    initialState
+  );
   const { signInWithGoogle, isLoading: isGoogleLoading, error: googleError } = useGoogleSignIn(nextPath);
 
   const activeState = mode === "login" ? loginState : signupState;
@@ -127,9 +153,11 @@ export function TechAuthForm({
       <div role="tablist" aria-label="نوع العملية" className="grid grid-cols-2 gap-1.5 rounded-xl bg-elevated p-1 border border-border">
         <button
           ref={loginTabRef}
+          id="tech-tab-login"
           type="button"
           role="tab"
           aria-selected={mode === "login"}
+          aria-controls="tech-auth-panel"
           tabIndex={mode === "login" ? 0 : -1}
           onClick={() => switchMode("login")}
           onKeyDown={handleTabKeyDown}
@@ -141,9 +169,11 @@ export function TechAuthForm({
         </button>
         <button
           ref={signupTabRef}
+          id="tech-tab-signup"
           type="button"
           role="tab"
           aria-selected={mode === "signup"}
+          aria-controls="tech-auth-panel"
           tabIndex={mode === "signup" ? 0 : -1}
           onClick={() => switchMode("signup")}
           onKeyDown={handleTabKeyDown}
@@ -155,49 +185,32 @@ export function TechAuthForm({
         </button>
       </div>
 
-      {initialVerified && !hasActionFeedback && (
-        <div role="status" className="flex items-start gap-2.5 rounded-xl border border-action/40 bg-action/15 p-3.5 text-xs sm:text-sm font-semibold text-foreground">
-          <CheckCircle2 className="size-4 shrink-0 mt-0.5 text-action-text" aria-hidden="true" />
-          <span>تم تأكيد بريدك الإلكتروني بنجاح. يمكنك المتابعة الآن.</span>
-        </div>
-      )}
+      <TechAuthFeedbackBanners
+        showVerifiedBanner={Boolean(initialVerified && !hasActionFeedback)}
+        bannerError={bannerError}
+        showSmtpFallback={showSmtpFallback}
+        successMessage={activeState.success}
+      />
 
-      {bannerError && (
-        <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 p-3.5 text-xs sm:text-sm font-semibold text-danger-text">
-          <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
-          <span>{bannerError}</span>
-        </div>
-      )}
-
-      {showSmtpFallback && (
-        <div className="flex flex-col gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-xs text-foreground leading-relaxed">
-          <div className="flex items-center gap-2 font-bold">
-            <Sparkles className="size-4 text-warning-text shrink-0" aria-hidden="true" />
-            <span>بديل أسرع: الدخول الفوري بحساب جوجل</span>
-          </div>
-          <p className="text-muted-foreground">
-            إذا تأخر وصول رسالة البريد الإلكتروني، يمكنك الدخول فوراً بدون انتظار عبر زر «المتابعة بحساب جوجل» بالأعلى.
-          </p>
-        </div>
-      )}
-
-      {activeState.success && (
-        <div role="status" className="flex items-start gap-2.5 rounded-xl border border-action/40 bg-action/15 p-3.5 text-xs sm:text-sm font-semibold text-foreground">
-          <CheckCircle2 className="size-4 shrink-0 mt-0.5 text-action-text" aria-hidden="true" />
-          <span>{activeState.success}</span>
-        </div>
-      )}
-
-      {activeState.pendingEmail && (
+      {(activeState.pendingEmail ||
+        (mode === "login" &&
+          initialError === "unconfirmed" &&
+          initialPendingEmail &&
+          !dismissedUrlError)) && (
         <ResendConfirmationBox
-          key={activeState.pendingEmail}
-          email={activeState.pendingEmail}
+          key={activeState.pendingEmail ?? initialPendingEmail!}
+          email={activeState.pendingEmail ?? initialPendingEmail!}
           initialCooldownSeconds={mode === "signup" ? 60 : 0}
           onSmtpFallback={() => setSmtpFallbackFromResend(true)}
         />
       )}
 
-      <form action={mode === "login" ? loginAction : signupAction} className="space-y-4" noValidate>
+      <div
+        id="tech-auth-panel"
+        role="tabpanel"
+        aria-labelledby={mode === "login" ? "tech-tab-login" : "tech-tab-signup"}
+      >
+        <form action={mode === "login" ? loginAction : signupAction} className="space-y-4" noValidate>
         <input type="hidden" name="next" value={nextPath} />
 
         <Input
@@ -240,6 +253,13 @@ export function TechAuthForm({
           </div>
         )}
 
+        <TurnstileWidget
+          siteKey={turnstileSiteKey}
+          onTokenChange={setCaptchaToken}
+          resetKey={captchaResetKey}
+          error={activeState.fieldErrors?.captcha}
+        />
+
         <Button
           type="submit"
           variant="primary"
@@ -249,7 +269,8 @@ export function TechAuthForm({
         >
           {mode === "login" ? "تسجيل الدخول" : "إنشاء الحساب"}
         </Button>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }

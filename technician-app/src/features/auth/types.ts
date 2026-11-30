@@ -38,5 +38,6 @@ export interface TechAuthActionState {
     email?: string;
     password?: string;
     confirmPassword?: string;
+    captcha?: string;
   };
 }

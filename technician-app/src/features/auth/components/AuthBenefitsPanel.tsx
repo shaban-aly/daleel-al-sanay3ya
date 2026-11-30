@@ -1,33 +1,51 @@
+import type { ReactNode } from "react";
 import { ShieldCheck, PhoneCall, Sparkles, Gift } from "lucide-react";
 
-const BENEFITS = [
+const BENEFITS: Array<{
+  id: string;
+  icon: typeof Gift;
+  title: ReactNode;
+  description: string;
+  tone: "accent" | "action" | "warning";
+}> = [
   {
+    id: "trial",
     icon: Gift,
     title: "شهر تجريبي مجاني عند الاعتماد",
     description:
       "احصل على 30 يوماً ظهور مجاني في دليل السويس فور مراجعة البطاقة واعتماد حسابك.",
-    tone: "accent" as const,
+    tone: "accent",
   },
   {
+    id: "zero-commission",
     icon: PhoneCall,
     title: "عمولة 0% وتواصل مباشر",
     description:
       "العملاء يتصلون بك أو يراسلونك على واتساب مباشرة بدون أي وسطاء أو خصومات على شغلك.",
-    tone: "action" as const,
+    tone: "action",
   },
   {
+    id: "verified-badge",
     icon: ShieldCheck,
     title: "شارة «موثق» وتقييمات حقيقية",
     description:
       "ابنِ سمعتك بتقييمات العملاء الحقيقية وتميز بشارة التوثيق لزيادة ثقة أهالي السويس.",
-    tone: "accent" as const,
+    tone: "accent",
   },
   {
+    id: "google-login",
     icon: Sparkles,
-    title: "دخول سريع بحساب Google",
+    title: (
+      <>
+        دخول سريع بحساب{" "}
+        <span dir="ltr" translate="no">
+          Google
+        </span>
+      </>
+    ),
     description:
       "سجّل دخولك بضغطة واحدة بحساب جوجل أو بالبريد الإلكتروني وتابع إحصائيات صفحتك بسهولة.",
-    tone: "warning" as const,
+    tone: "warning",
   },
 ];
 
@@ -60,7 +78,7 @@ export function AuthBenefitsPanel() {
           const Icon = item.icon;
           return (
             <li
-              key={item.title}
+              key={item.id}
               className="rounded-xl border border-border bg-elevated p-4 space-y-2"
             >
               <div className="flex items-center gap-2.5">

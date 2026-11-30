@@ -1,18 +1,29 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Mail, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
-import { requestPasswordResetAction } from "../actions";
+import { getTurnstileSiteKey } from "@/lib/constants";
+import { requestPasswordResetAction } from "../recovery-actions";
 import type { TechAuthActionState } from "../types";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 const initialState: TechAuthActionState = {};
 
 export function ForgotPasswordForm() {
+  const turnstileSiteKey = getTurnstileSiteKey();
   const emailRef = useRef<HTMLInputElement>(null);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [state, formAction, isPending] = useActionState(
-    requestPasswordResetAction,
+    async (prev: TechAuthActionState, formData: FormData) => {
+      if (captchaToken) formData.set("captchaToken", captchaToken);
+      const res = await requestPasswordResetAction(prev, formData);
+      setCaptchaToken("");
+      setCaptchaResetKey((k) => k + 1);
+      return res;
+    },
     initialState
   );
 
@@ -46,6 +57,7 @@ export function ForgotPasswordForm() {
       {state.success && (
         <div
           role="status"
+          aria-live="polite"
           className="flex items-start gap-2.5 rounded-xl border border-action/40 bg-action/15 p-3.5 text-xs sm:text-sm font-semibold text-foreground"
         >
           <CheckCircle2
@@ -69,6 +81,13 @@ export function ForgotPasswordForm() {
           autoComplete="email"
           icon={<Mail className="size-4" />}
           error={state.fieldErrors?.email}
+        />
+
+        <TurnstileWidget
+          siteKey={turnstileSiteKey}
+          onTokenChange={setCaptchaToken}
+          resetKey={captchaResetKey}
+          error={state.fieldErrors?.captcha}
         />
 
         <Button

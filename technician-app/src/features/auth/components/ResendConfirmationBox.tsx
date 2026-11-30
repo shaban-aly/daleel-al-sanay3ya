@@ -3,7 +3,9 @@
 import { useEffect, useState, useTransition } from "react";
 import { MailCheck, AlertCircle, CheckCircle2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui";
-import { resendConfirmationEmailAction } from "../actions";
+import { getTurnstileSiteKey } from "@/lib/constants";
+import { resendConfirmationEmailAction } from "../recovery-actions";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 export interface ResendConfirmationBoxProps {
   email: string;
@@ -40,8 +42,12 @@ export function ResendConfirmationBox({
   initialCooldownSeconds = COOLDOWN_SECONDS,
   onSmtpFallback,
 }: ResendConfirmationBoxProps) {
+  const turnstileSiteKey = getTurnstileSiteKey();
   const [isPending, startTransition] = useTransition();
   const [cooldown, setCooldown] = useState(initialCooldownSeconds);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const [captchaError, setCaptchaError] = useState<string | undefined>(undefined);
   const [feedback, setFeedback] = useState<{
     error?: string;
     success?: string;
@@ -59,8 +65,15 @@ export function ResendConfirmationBox({
   const handleResend = () => {
     if (cooldown > 0 || isPending) return;
     setFeedback({});
+    setCaptchaError(undefined);
+    if (turnstileSiteKey && !captchaToken) {
+      setCaptchaError("يرجى إتمام التحقق الأمني أولاً.");
+      return;
+    }
     startTransition(async () => {
-      const result = await resendConfirmationEmailAction(email);
+      const result = await resendConfirmationEmailAction(email, captchaToken);
+      setCaptchaToken("");
+      setCaptchaResetKey((k) => k + 1);
       setFeedback({ error: result.error, success: result.success });
       if (result.success || result.smtpFallbackSuggested) {
         setCooldown(COOLDOWN_SECONDS);
@@ -121,6 +134,18 @@ export function ResendConfirmationBox({
         </div>
       </div>
 
+      {turnstileSiteKey && (
+        <TurnstileWidget
+          siteKey={turnstileSiteKey}
+          onTokenChange={(nextToken) => {
+            setCaptchaToken(nextToken);
+            if (nextToken) setCaptchaError(undefined);
+          }}
+          resetKey={captchaResetKey}
+          error={captchaError}
+        />
+      )}
+
       {feedback.error && (
         <div
           role="alert"
@@ -134,6 +159,7 @@ export function ResendConfirmationBox({
       {feedback.success && (
         <div
           role="status"
+          aria-live="polite"
           className="flex items-start gap-2 rounded-lg border border-action/40 bg-action/15 p-2.5 text-xs font-semibold text-foreground"
         >
           <CheckCircle2

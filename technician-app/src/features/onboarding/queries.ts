@@ -30,17 +30,12 @@ export async function getOnboardingFormOptions(
       .order("name", { ascending: true }),
   ]);
 
-  if (categoriesResult.error) {
-    console.error(
-      "[onboarding/queries] Failed loading categories:",
-      categoriesResult.error.message
-    );
-  }
-  if (areasResult.error) {
-    console.error(
-      "[onboarding/queries] Failed loading areas:",
-      areasResult.error.message
-    );
+  if (categoriesResult.error || areasResult.error) {
+    console.error("[onboarding/queries] Failed loading form options:", {
+      categories: categoriesResult.error?.message,
+      areas: areasResult.error?.message,
+    });
+    throw new Error("تعذر تحميل قوائم المهن والمناطق حالياً.");
   }
 
   return {

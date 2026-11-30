@@ -93,7 +93,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
         )}
         aria-label="تبديل مظهر العرض"
       >
-        <span className="size-5 shrink-0" />
+        <span className="size-5 shrink-0" aria-hidden="true" />
         {showLabel && <span className="text-sm font-semibold">المظهر</span>}
       </button>
     );

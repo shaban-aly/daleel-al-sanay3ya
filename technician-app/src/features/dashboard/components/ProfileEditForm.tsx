@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { AlertCircle, Briefcase, CheckCircle2, MapPin, Phone, RotateCcw, Save, User } from "lucide-react";
 import { Button, Card, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, WhatsAppIcon } from "@/components/ui";
 import { sanitizeEgyptianPhone, sanitizeEgyptianWhatsapp, sanitizePhoneNumber } from "@/lib/utils";
-import { updateProfileAction } from "../actions";
+import { updateProfileAction } from "../profile-actions";
 import type { DashboardAreaOption, DashboardCategoryOption, ProfileUpdateActionState, TechnicianProfile } from "../types";
 import { ProfileIdentitySidebar } from "./ProfileIdentitySidebar";
 
@@ -40,6 +40,7 @@ export function ProfileEditForm({ profile, categories, areas }: ProfileEditFormP
       const res = await updateProfileAction(prev, formData);
       if (res.success) {
         setAvatarFile(null);
+        setAvatarResetKey((k) => k + 1);
         const nextPhone = sanitizePhoneNumber(String(formData.get("phone") || phone));
         const useSame = formData.get("sameAsPhone") === "on";
         const nextWhatsapp = useSame

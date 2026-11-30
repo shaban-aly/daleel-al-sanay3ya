@@ -1,20 +1,25 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, Clock, Upload } from "lucide-react";
+import { AlertCircle, CheckCircle2, Upload } from "lucide-react";
 import { Button, Textarea } from "@/components/ui";
 import { IdCardUploader } from "@/features/onboarding";
-import { submitRenewalRequestAction } from "../actions";
+import { submitRenewalRequestAction } from "../subscription-actions";
 import { formatMetricNumber } from "../analytics";
 import type {
   RenewalRequestActionState,
   SubscriptionPlan,
+  VerificationStatus,
 } from "../types";
+import { ReceiptUploadLockNotice } from "./ReceiptUploadLockNotice";
 
 export interface ReceiptUploadFormProps {
   selectedPlan: SubscriptionPlan | null;
   plansCount: number;
   hasPendingRequest: boolean;
+  verificationStatus: VerificationStatus;
+  isActive: boolean;
+  technicianName?: string;
 }
 
 const initialState: RenewalRequestActionState = {};
@@ -23,6 +28,9 @@ export function ReceiptUploadForm({
   selectedPlan,
   plansCount,
   hasPendingRequest,
+  verificationStatus,
+  isActive,
+  technicianName,
 }: ReceiptUploadFormProps) {
   const [note, setNote] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
@@ -52,24 +60,14 @@ export function ReceiptUploadForm({
     else if (errors.note) noteRef.current?.focus();
   }, [state.fieldErrors]);
 
-  if (hasPendingRequest) {
+  if (verificationStatus !== "approved" || !isActive || hasPendingRequest) {
     return (
-      <div
-        role="status"
-        className="flex items-start gap-2.5 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm font-semibold text-foreground text-start"
-      >
-        <Clock
-          className="size-5 shrink-0 mt-0.5 text-warning-text"
-          strokeWidth={2}
-          aria-hidden="true"
-        />
-        <div className="space-y-1">
-          <p>لديك طلب تجديد قيد المراجعة حالياً</p>
-          <p className="text-xs font-normal text-muted-foreground leading-relaxed">
-            تقوم الإدارة بمراجعة الإيصال المرسل وتمديد الاشتراك. لا يمكن رفع إيصال جديد حتى البت في الطلب الحالي.
-          </p>
-        </div>
-      </div>
+      <ReceiptUploadLockNotice
+        verificationStatus={verificationStatus}
+        isActive={isActive}
+        hasPendingRequest={hasPendingRequest}
+        technicianName={technicianName}
+      />
     );
   }
 
@@ -167,8 +165,8 @@ export function ReceiptUploadForm({
         <IdCardUploader
           key={uploaderKey}
           label="صورة إيصال الدفع"
-          emptyPrompt="اضغط لتصوير الإيصال أو اختيار صورة"
-          helperText="JPG أو PNG أو WebP — تُضغط تلقائياً لأقل من 400 كيلوبايت"
+          emptyPrompt="اضغط لاختيار صورة الإيصال"
+          capture={false}
           disabled={isPending}
           triggerRef={receiptTriggerRef}
           error={state.fieldErrors?.receipt}
@@ -189,24 +187,17 @@ export function ReceiptUploadForm({
           error={state.fieldErrors?.note}
         />
 
-        <div className="space-y-2">
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isPending}
-            disabled={!receiptFile || isCompressing || plansCount === 0 || !selectedPlan}
-            loadingText="جاري رفع الإيصال…"
-            icon={<Upload className="size-4" strokeWidth={2} />}
-            className="w-full"
-          >
-            إرسال إيصال التجديد للمراجعة
-          </Button>
-          {!receiptFile && (
-            <p className="text-xs text-muted-foreground text-center">
-              أرفق صورة الإيصال أولاً لتفعيل الإرسال.
-            </p>
-          )}
-        </div>
+        <Button
+          type="submit"
+          variant="primary"
+          isLoading={isPending}
+          disabled={isCompressing || plansCount === 0 || !selectedPlan}
+          loadingText="جاري رفع الإيصال…"
+          icon={<Upload className="size-4" strokeWidth={2} />}
+          className="w-full"
+        >
+          إرسال إيصال التجديد للمراجعة
+        </Button>
       </form>
     </div>
   );

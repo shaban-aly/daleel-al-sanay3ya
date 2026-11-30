@@ -6,7 +6,7 @@ import { Button, Card, WhatsAppIcon } from "@/components/ui";
 import { IdCardUploader } from "@/features/onboarding";
 import { ADMIN_WHATSAPP_NUMBER } from "@/lib/constants";
 import { formatEgyptianWhatsAppUrl } from "@/lib/utils";
-import { reuploadRejectedIdCardAction } from "../actions";
+import { reuploadRejectedIdCardAction } from "../verification-actions";
 import type { ReuploadIdCardActionState } from "../types";
 
 export interface RejectedIdReuploadFormProps {
@@ -80,6 +80,7 @@ export function RejectedIdReuploadForm({
       {state.success && (
         <div
           role="status"
+          aria-live="polite"
           className="flex items-start gap-2 rounded-xl border border-action/40 bg-action/15 p-3 text-xs font-semibold text-foreground"
         >
           <CheckCircle2
@@ -116,7 +117,7 @@ export function RejectedIdReuploadForm({
           type="submit"
           variant="primary"
           isLoading={isPending}
-          disabled={!idCardFile || isCompressing}
+          disabled={isCompressing}
           loadingText="جاري الرفع…"
           icon={<Upload className="size-4" strokeWidth={2} />}
           className="w-full"

@@ -9,6 +9,7 @@ import type {
   PlanCode,
   SubscriptionPlan,
   SubscriptionRequestItem,
+  VerificationStatus,
 } from "../types";
 import { ReceiptUploadForm } from "./ReceiptUploadForm";
 import { SubscriptionHistoryCard } from "./SubscriptionHistoryCard";
@@ -19,6 +20,8 @@ export interface SubscriptionPlansSectionProps {
   requests: SubscriptionRequestItem[];
   hasPendingRequest: boolean;
   technicianName: string;
+  verificationStatus: VerificationStatus;
+  isActive: boolean;
   currentPlan: ActivePlanSummary;
   subscriptionEndsAt: string | null;
   daysRemaining: number | null;
@@ -29,6 +32,8 @@ export function SubscriptionPlansSection({
   requests,
   hasPendingRequest,
   technicianName,
+  verificationStatus,
+  isActive,
   currentPlan,
   subscriptionEndsAt,
   daysRemaining,
@@ -196,7 +201,14 @@ export function SubscriptionPlansSection({
       <div className="lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start space-y-5 lg:space-y-0">
         <Card className="lg:col-span-7 p-4 md:p-5 space-y-5">
           <SubscriptionTransferCard selectedPlan={selectedPlan} technicianName={technicianName} />
-          <ReceiptUploadForm selectedPlan={selectedPlan} plansCount={plans.length} hasPendingRequest={hasPendingRequest} />
+          <ReceiptUploadForm
+            selectedPlan={selectedPlan}
+            plansCount={plans.length}
+            hasPendingRequest={hasPendingRequest}
+            verificationStatus={verificationStatus}
+            isActive={isActive}
+            technicianName={technicianName}
+          />
         </Card>
 
         <div className="lg:col-span-5">

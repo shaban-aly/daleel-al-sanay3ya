@@ -51,32 +51,6 @@ function extractPhoneDigits(raw: string): string {
 }
 
 /**
- * تنسيق رقم الهاتف لبناء رابط اتصال مباشر (tel:)
- */
-export function formatTelUrl(phone: string): string {
-  const normalized = normalizeArabicDigits(phone || "").trim();
-  if (!normalized) return "";
-
-  const hasLeadingPlus = normalized.startsWith("+");
-  const digits = normalized.replace(/\D/g, "");
-  if (!digits) return "";
-
-  if (hasLeadingPlus) {
-    return `tel:+${digits}`;
-  }
-  if (digits.startsWith("00") && digits.length > 2) {
-    return `tel:+${digits.slice(2)}`;
-  }
-  if (/^201[0125]\d{8}$/.test(digits)) {
-    return `tel:0${digits.slice(2)}`;
-  }
-  if (/^1[0125]\d{8}$/.test(digits)) {
-    return `tel:0${digits}`;
-  }
-  return `tel:${digits}`;
-}
-
-/**
  * تنسيق رقم الهاتف المصري لبناء رابط واتساب مباشر (https://wa.me/201xxxxxxxxx)
  */
 export function formatEgyptianWhatsAppUrl(
@@ -200,12 +174,6 @@ export function sanitizeEgyptianWhatsapp(input: string): string | null {
   return /^201[0125][0-9]{8}$/.test(cleaned) ? cleaned : null;
 }
 
-const ARABIC_DATE_FORMATTER = new Intl.DateTimeFormat("ar-EG", {
-  year: "numeric",
-  month: "long",
-  numberingSystem: "latn",
-});
-
 const ARABIC_FULL_DATE_FORMATTER = new Intl.DateTimeFormat("ar-EG", {
   timeZone: "Africa/Cairo",
   year: "numeric",
@@ -213,20 +181,6 @@ const ARABIC_FULL_DATE_FORMATTER = new Intl.DateTimeFormat("ar-EG", {
   day: "numeric",
   numberingSystem: "latn",
 });
-
-/**
- * تنسيق التاريخ بالعربية (شهر وسنة)
- */
-export function formatArabicDate(dateStr: string): string {
-  if (!dateStr) return "";
-  try {
-    const date = new Date(dateStr);
-    if (Number.isNaN(date.getTime())) return "";
-    return ARABIC_DATE_FORMATTER.format(date);
-  } catch {
-    return "";
-  }
-}
 
 /**
  * تنسيق التاريخ الكامل بالعربية (يوم وشهر وسنة) بتوقيت القاهرة

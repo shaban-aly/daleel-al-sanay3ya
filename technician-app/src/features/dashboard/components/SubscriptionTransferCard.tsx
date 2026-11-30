@@ -92,9 +92,9 @@ export function SubscriptionTransferCard({
             className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border-strong bg-elevated px-3 text-xs font-semibold text-foreground hover:bg-popover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
             {copiedField === "vf" ? (
-              <Check className="size-3.5 text-action-text" strokeWidth={2} />
+              <Check className="size-3.5 text-action-text" strokeWidth={2} aria-hidden="true" />
             ) : (
-              <Copy className="size-3.5" strokeWidth={2} />
+              <Copy className="size-3.5" strokeWidth={2} aria-hidden="true" />
             )}
             <span>{copiedField === "vf" ? "تم النسخ" : "نسخ"}</span>
           </button>
@@ -117,9 +117,9 @@ export function SubscriptionTransferCard({
               className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border-strong bg-elevated px-3 text-xs font-semibold text-foreground hover:bg-popover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
               {copiedField === "ip" ? (
-                <Check className="size-3.5 text-action-text" strokeWidth={2} />
+                <Check className="size-3.5 text-action-text" strokeWidth={2} aria-hidden="true" />
               ) : (
-                <Copy className="size-3.5" strokeWidth={2} />
+                <Copy className="size-3.5" strokeWidth={2} aria-hidden="true" />
               )}
               <span>{copiedField === "ip" ? "تم النسخ" : "نسخ"}</span>
             </button>

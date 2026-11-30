@@ -94,9 +94,9 @@ export function EngagementDailyChart({ engagement }: EngagementDailyChartProps) 
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5 text-start">
-          <h3 className="text-base font-bold text-foreground">
+          <h2 className="text-base font-bold text-foreground">
             النشاط اليومي (المشاهدات وطلبات التواصل)
-          </h3>
+          </h2>
           <p className="text-xs text-muted-foreground">
             اضغط أو مرّر على أي يوم لعرض تفاصيله بدقة
           </p>
@@ -129,7 +129,10 @@ export function EngagementDailyChart({ engagement }: EngagementDailyChartProps) 
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-elevated px-3.5 py-2.5 text-xs">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <div
+          aria-live="polite"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1.5"
+        >
           <div className="inline-flex items-center gap-1">
             <button
               type="button"
@@ -141,7 +144,11 @@ export function EngagementDailyChart({ engagement }: EngagementDailyChartProps) 
               <ChevronRight className="size-4" strokeWidth={2} aria-hidden="true" />
             </button>
             <span className="font-bold text-foreground px-1">
-              {formatCairoDayLabel(activeDay.stat_date)}
+              {formatCairoDayLabel(
+                activeDay.stat_date,
+                engagement.todayKey,
+                engagement.yesterdayKey
+              )}
             </span>
             <button
               type="button"
@@ -179,7 +186,13 @@ export function EngagementDailyChart({ engagement }: EngagementDailyChartProps) 
             <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-foreground">
               <Award className="size-3.5 text-warning-text shrink-0" strokeWidth={2} aria-hidden="true" />
               <span>أعلى يوم:</span>
-              <span className="font-bold">{formatCairoDayLabel(engagement.peakDay.stat_date)}</span>
+              <span className="font-bold">
+                {formatCairoDayLabel(
+                  engagement.peakDay.stat_date,
+                  engagement.todayKey,
+                  engagement.yesterdayKey
+                )}
+              </span>
             </span>
           )}
           <span className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
@@ -234,7 +247,7 @@ export function EngagementDailyChart({ engagement }: EngagementDailyChartProps) 
                   }}
                   role="button"
                   tabIndex={isActive ? 0 : -1}
-                  aria-label={`${formatCairoDayLabel(row.stat_date)}: ${row.views_count} مشاهدة، ${contacts} تواصل`}
+                  aria-label={`${formatCairoDayLabel(row.stat_date, engagement.todayKey, engagement.yesterdayKey)}: ${row.views_count} مشاهدة، ${contacts} تواصل`}
                   onClick={() => setSelectedDate(row.stat_date)}
                   onMouseEnter={() => setSelectedDate(row.stat_date)}
                   onKeyDown={(e) => {

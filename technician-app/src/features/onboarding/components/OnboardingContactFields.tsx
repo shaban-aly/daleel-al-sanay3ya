@@ -38,7 +38,7 @@ export function OnboardingContactFields({
         label="رقم الموبايل للاتصال"
         value={phone}
         onChange={(e) => onPhoneChange(e.target.value)}
-        placeholder="01012345678"
+        placeholder="01012345678…"
         required
         autoComplete="tel"
         className="text-end tabular-nums"
@@ -68,7 +68,7 @@ export function OnboardingContactFields({
             label="رقم الواتساب"
             value={whatsapp}
             onChange={(e) => onWhatsappChange(e.target.value)}
-            placeholder="01012345678"
+            placeholder="01012345678…"
             required
             autoComplete="tel"
             className="text-end tabular-nums"

@@ -56,10 +56,14 @@ export function EngagementStatsCard({
     {
       label: "استوفِ شروط الظهور وشارك رابط صفحتك مع عملائك",
       done: visibility.isPubliclyVisible,
-      href: visibility.actionTab
+      href: !profile.is_active
+        ? "/dashboard"
+        : visibility.actionTab
         ? `/dashboard?tab=${visibility.actionTab}`
         : "/dashboard?tab=subscription",
-      cta: visibility.actionLabel ?? "مراجعة الاشتراك",
+      cta: !profile.is_active
+        ? "حساب موقوف — راجع الإدارة"
+        : visibility.actionLabel ?? "مراجعة الاشتراك",
     },
   ];
 

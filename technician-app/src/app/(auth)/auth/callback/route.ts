@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
+  redirectNoStore,
   resolveSafeOrigin,
   resolveSafePostAuthPath,
 } from "@/features/auth/action-helpers";
@@ -9,17 +10,6 @@ import {
   isTechnicianEmailVerified,
   verifyTechnicianExclusiveRole,
 } from "@/features/auth/queries";
-
-function redirectNoStore(url: string): NextResponse {
-  const response = NextResponse.redirect(url);
-  response.headers.set(
-    "Cache-Control",
-    "no-store, no-cache, must-revalidate, private"
-  );
-  response.headers.set("Pragma", "no-cache");
-  response.headers.set("Expires", "0");
-  return response;
-}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -38,11 +28,14 @@ export async function GET(request: NextRequest) {
     return redirectNoStore(`${origin}/login?error=auth_failed`);
   }
 
-  const emailVerified = await isTechnicianEmailVerified(
+  const emailCheck = await isTechnicianEmailVerified(
     supabase,
     data.user.email_confirmed_at
   );
-  if (!emailVerified) {
+  if (emailCheck.verificationFailed) {
+    return redirectNoStore(`${origin}/login?error=auth_failed`);
+  }
+  if (!emailCheck.verified) {
     await supabase.auth.signOut({ scope: "local" });
     return redirectNoStore(`${origin}/login?error=unconfirmed`);
   }
@@ -56,7 +49,6 @@ export async function GET(request: NextRequest) {
   }
 
   if (!roleCheck.allowed) {
-    await supabase.auth.signOut({ scope: "local" });
     return redirectNoStore(`${origin}/login?error=auth_failed`);
   }
 

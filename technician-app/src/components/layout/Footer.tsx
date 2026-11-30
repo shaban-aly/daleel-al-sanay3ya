@@ -73,7 +73,9 @@ export function Footer() {
               className="inline-flex min-h-11 items-center rounded-md px-1 font-bold text-accent-text transition-colors hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
               aria-label={`الموقع الشخصي للمطور ${DEVELOPER_NAME} (يفتح في نافذة جديدة)`}
             >
-              <span dir="ltr">{DEVELOPER_NAME}</span>
+              <span dir="ltr" translate="no">
+                {DEVELOPER_NAME}
+              </span>
             </a>
           </p>
         </div>

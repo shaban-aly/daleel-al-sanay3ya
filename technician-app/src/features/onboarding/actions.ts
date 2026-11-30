@@ -2,59 +2,30 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import {
+  getTechnicianRowSummary,
+  requireVerifiedTechActionSession,
+} from "@/features/auth";
+import {
+  AVATARS_BUCKET_LIMIT_BYTES,
   deleteUnreferencedStorageObject,
-  detectImageMimeFromBytes,
   ID_CARDS_BUCKET_LIMIT_BYTES,
-  uploadValidatedStorageImage,
+  uploadGeneratedImageWithPrefix,
 } from "@/lib/storage";
 import {
   isValidUuid,
   sanitizeEgyptianPhone,
   sanitizeEgyptianWhatsapp,
 } from "@/lib/utils";
-import {
-  getTechnicianRowSummary,
-  isTechnicianEmailVerified,
-  verifyTechnicianExclusiveRole,
-} from "@/features/auth";
 import type { OnboardingActionState } from "./types";
-
-const MIME_TO_EXT: Record<"image/jpeg" | "image/png" | "image/webp", string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
 
 export async function submitOnboardingAction(
   _prevState: OnboardingActionState,
   formData: FormData
 ): Promise<OnboardingActionState> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { error: "انتهت جلستك الحالية، يرجى تسجيل الدخول مرة أخرى." };
-  }
-
-  const emailVerified = await isTechnicianEmailVerified(
-    supabase,
-    user.email_confirmed_at
-  );
-  if (!emailVerified) {
-    return { error: "يرجى تأكيد بريدك الإلكتروني أولاً قبل إكمال البيانات." };
-  }
-
-  const roleCheck = await verifyTechnicianExclusiveRole(supabase);
-  if (!roleCheck.allowed) {
-    return {
-      error: "هذا الحساب غير مصرح له بالتسجيل في بوابة الصنايعية.",
-    };
-  }
+  const session = await requireVerifiedTechActionSession();
+  if (!session.ok) return { error: session.error };
+  const { supabase, user } = session;
 
   const existingSummary = await getTechnicianRowSummary(supabase, user.id);
   if (existingSummary.error) {
@@ -71,6 +42,9 @@ export async function submitOnboardingAction(
   const sameAsPhone = formData.get("sameAsPhone") === "on";
   const rawWhatsapp = String(formData.get("whatsapp") || "").trim();
   const bio = String(formData.get("bio") || "").trim();
+  const avatarEntry = formData.get("avatar");
+  const avatarFile =
+    avatarEntry instanceof File && avatarEntry.size > 0 ? avatarEntry : null;
   const idCardEntry = formData.get("idCard");
 
   const fieldErrors: OnboardingActionState["fieldErrors"] = {};
@@ -108,25 +82,10 @@ export async function submitOnboardingAction(
   const idCardFile = idCardEntry instanceof File ? idCardEntry : null;
   if (!idCardFile || idCardFile.size <= 0) {
     fieldErrors.idCard = "صورة وجه البطاقة الشخصية مطلوبة لتوثيق الحساب.";
-  } else if (idCardFile.size > ID_CARDS_BUCKET_LIMIT_BYTES) {
-    fieldErrors.idCard =
-      "حجم صورة البطاقة يتجاوز الحد المسموح (500 كيلوبايت). يرجى ضغطها أو اختيار صورة أخرى.";
   }
 
   if (Object.keys(fieldErrors).length > 0) {
     return { fieldErrors };
-  }
-
-  const validFile = idCardFile!;
-  const headerBytes = new Uint8Array(await validFile.slice(0, 16).arrayBuffer());
-  const detectedMime = detectImageMimeFromBytes(headerBytes);
-  if (!detectedMime) {
-    return {
-      fieldErrors: {
-        idCard:
-          "صيغة صورة البطاقة غير مدعومة (أو HEIC). يرجى اختيار صورة JPG أو PNG أو WebP.",
-      },
-    };
   }
 
   const [catCheck, areaCheck] = await Promise.all([
@@ -155,14 +114,12 @@ export async function submitOnboardingAction(
     };
   }
 
-  const ext = MIME_TO_EXT[detectedMime];
-  const uploadPath = `${user.id}/id-card-${crypto.randomUUID()}.${ext}`;
-
-  const uploadResult = await uploadValidatedStorageImage({
+  const uploadResult = await uploadGeneratedImageWithPrefix({
     client: supabase,
     bucket: "id-cards",
-    path: uploadPath,
-    file: validFile,
+    userId: user.id,
+    filePrefix: "id-card",
+    file: idCardFile!,
     maxBytes: ID_CARDS_BUCKET_LIMIT_BYTES,
   });
 
@@ -170,6 +127,33 @@ export async function submitOnboardingAction(
     return {
       fieldErrors: { idCard: uploadResult.error },
     };
+  }
+
+  let uploadedAvatarPath: string | null = null;
+  if (avatarFile) {
+    const avatarResult = await uploadGeneratedImageWithPrefix({
+      client: supabase,
+      bucket: "avatars",
+      userId: user.id,
+      filePrefix: "avatar",
+      file: avatarFile,
+      maxBytes: AVATARS_BUCKET_LIMIT_BYTES,
+      cacheControl: "31536000",
+    });
+
+    if (!avatarResult.ok) {
+      await deleteUnreferencedStorageObject(
+        supabase,
+        "id-cards",
+        uploadResult.filePath,
+        `${user.id}/`
+      );
+      return {
+        fieldErrors: { avatar: avatarResult.error },
+      };
+    }
+
+    uploadedAvatarPath = avatarResult.filePath;
   }
 
   const { error: insertError } = await supabase.from("technicians").insert({
@@ -180,6 +164,7 @@ export async function submitOnboardingAction(
     phone: normalizedPhone!,
     whatsapp: normalizedWhatsapp!,
     bio: bio || null,
+    avatar_url: uploadedAvatarPath,
     id_card_path: uploadResult.filePath,
     verification_status: "pending",
     rejection_reason: null,
@@ -192,12 +177,22 @@ export async function submitOnboardingAction(
   });
 
   if (insertError) {
-    await deleteUnreferencedStorageObject(
-      supabase,
-      "id-cards",
-      uploadResult.filePath,
-      `${user.id}/`
-    );
+    await Promise.all([
+      deleteUnreferencedStorageObject(
+        supabase,
+        "id-cards",
+        uploadResult.filePath,
+        `${user.id}/`
+      ),
+      uploadedAvatarPath
+        ? deleteUnreferencedStorageObject(
+            supabase,
+            "avatars",
+            uploadedAvatarPath,
+            `${user.id}/`
+          )
+        : Promise.resolve(false),
+    ]);
 
     if (insertError.code === "23505") {
       redirect("/dashboard");

@@ -25,6 +25,7 @@ export interface OnboardingActionState {
     phone?: string;
     whatsapp?: string;
     bio?: string;
+    avatar?: string;
     idCard?: string;
   };
 }

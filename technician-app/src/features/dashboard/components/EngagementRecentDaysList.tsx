@@ -8,9 +8,13 @@ export interface EngagementRecentDaysListProps {
 
 function DayActivityRow({
   row,
+  todayKey,
+  yesterdayKey,
   isToday = false,
 }: {
   row: DailyStatRow;
+  todayKey: string;
+  yesterdayKey: string;
   isToday?: boolean;
 }) {
   const totalDay =
@@ -27,7 +31,7 @@ function DayActivityRow({
           aria-hidden="true"
         />
         <span className="font-bold text-foreground">
-          {formatCairoDayLabel(row.stat_date)}
+          {formatCairoDayLabel(row.stat_date, todayKey, yesterdayKey)}
         </span>
       </div>
 
@@ -80,10 +84,24 @@ export function EngagementRecentDaysList({
       </div>
 
       <ul className="divide-y divide-border rounded-xl border border-border bg-elevated/50">
-        <DayActivityRow row={engagement.today} isToday />
-        <DayActivityRow row={engagement.yesterday} />
+        <DayActivityRow
+          row={engagement.today}
+          todayKey={engagement.todayKey}
+          yesterdayKey={engagement.yesterdayKey}
+          isToday
+        />
+        <DayActivityRow
+          row={engagement.yesterday}
+          todayKey={engagement.todayKey}
+          yesterdayKey={engagement.yesterdayKey}
+        />
         {earlierActiveDays.map((day) => (
-          <DayActivityRow key={day.stat_date} row={day} />
+          <DayActivityRow
+            key={day.stat_date}
+            row={day}
+            todayKey={engagement.todayKey}
+            yesterdayKey={engagement.yesterdayKey}
+          />
         ))}
       </ul>
 

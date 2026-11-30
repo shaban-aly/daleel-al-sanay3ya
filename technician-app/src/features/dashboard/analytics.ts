@@ -170,10 +170,11 @@ export function buildEngagementSummary(
   }
 
   const contactClicks30d = calls30d + whatsapp30d;
-  const total30d = views30d + contactClicks30d;
 
   const today = dailySeries[29];
   const yesterday = dailySeries[28];
+  const todayKey = today.stat_date;
+  const yesterdayKey = yesterday.stat_date;
   const last7d = sumPeriodCounts(dailySeries.slice(23, 30));
   const prev7d = sumPeriodCounts(dailySeries.slice(16, 23));
 
@@ -182,7 +183,8 @@ export function buildEngagementSummary(
     calls30d,
     whatsapp30d,
     contactClicks30d,
-    total30d,
+    todayKey,
+    yesterdayKey,
     dailySeries,
     today,
     yesterday,
@@ -221,17 +223,21 @@ export function formatCairoTimestamp(isoStr: string | null): string {
 /**
  * تنسيق تاريخ يوم الإحصائية للعرض العربي (مثال: اليوم / أمس / 14 نوفمبر)
  */
-export function formatCairoDayLabel(dateKey: string): string {
+export function formatCairoDayLabel(
+  dateKey: string,
+  todayKey?: string,
+  yesterdayKey?: string
+): string {
   const parsed = parseCairoStatDate(dateKey);
   if (!parsed) return dateKey;
 
   const shortDate = CAIRO_SHORT_DATE_FMT.format(parsed);
 
-  const todayKey = getCairoDateDaysAgo(0);
-  const yesterdayKey = getCairoDateDaysAgo(1);
+  const resolvedTodayKey = todayKey ?? getCairoDateDaysAgo(0);
+  const resolvedYesterdayKey = yesterdayKey ?? getCairoDateDaysAgo(1);
 
-  if (dateKey === todayKey) return `اليوم (${shortDate})`;
-  if (dateKey === yesterdayKey) return `أمس (${shortDate})`;
+  if (dateKey === resolvedTodayKey) return `اليوم (${shortDate})`;
+  if (dateKey === resolvedYesterdayKey) return `أمس (${shortDate})`;
 
   const weekday = CAIRO_WEEKDAY_FMT.format(parsed);
 

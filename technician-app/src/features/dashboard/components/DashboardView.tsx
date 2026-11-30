@@ -83,6 +83,8 @@ export function DashboardView({
               requests={data.requests}
               hasPendingRequest={data.hasPendingRequest}
               technicianName={profile.full_name}
+              verificationStatus={profile.verification_status}
+              isActive={profile.is_active}
               currentPlan={data.currentPlan}
               subscriptionEndsAt={profile.subscription_ends_at}
               daysRemaining={visibility.daysRemaining}

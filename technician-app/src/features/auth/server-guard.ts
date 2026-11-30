@@ -40,6 +40,49 @@ export type OnboardedTechnicianGuardResult =
 
 export type UnboardedTechnicianGuardResult = VerifiedTechAuthGuardResult;
 
+export type VerifiedTechActionSessionResult =
+  | { ok: true; supabase: SupabaseClient; user: User }
+  | { ok: false; error: string };
+
+/**
+ * التحقق الموحد للـ Server Actions من وجود جلسة صنايعي موثقة البريد ومطابقة للدور الحصري
+ */
+export async function requireVerifiedTechActionSession(): Promise<VerifiedTechActionSessionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { ok: false, error: "انتهت جلستك الحالية، يرجى تسجيل الدخول." };
+  }
+
+  const emailCheck = await isTechnicianEmailVerified(
+    supabase,
+    user.email_confirmed_at
+  );
+  if (emailCheck.verificationFailed) {
+    return {
+      ok: false,
+      error: "تعذر التحقق من حالة الحساب حالياً. يرجى المحاولة مرة أخرى.",
+    };
+  }
+  if (!emailCheck.verified) {
+    return { ok: false, error: "يرجى تأكيد بريدك الإلكتروني أولاً." };
+  }
+
+  const roleCheck = await verifyTechnicianExclusiveRole(supabase);
+  if (!roleCheck.allowed) {
+    return {
+      ok: false,
+      error: "هذا الحساب غير مصرح له بتنفيذ هذا الإجراء.",
+    };
+  }
+
+  return { ok: true, supabase, user };
+}
+
 /**
  * حارس الخادم الموحد للتحقق من الجلسة وتوثيق البريد وحصرية دور الصنايعي (1 Account = 1 Role).
  * يعيد توجيه غير المسجلين إلى /login، وغير المؤكد بريدهم إلى /login?error=unconfirmed،
@@ -56,11 +99,19 @@ export async function requireVerifiedTechnicianAuth(): Promise<VerifiedTechAuthG
     redirect("/login");
   }
 
-  const emailVerified = await isTechnicianEmailVerified(
+  const emailCheck = await isTechnicianEmailVerified(
     supabase,
     user.email_confirmed_at
   );
-  if (!emailVerified) {
+  if (emailCheck.verificationFailed) {
+    return {
+      ok: false,
+      status: "verification_failed",
+      supabase,
+      user,
+    };
+  }
+  if (!emailCheck.verified) {
     redirect("/login?error=unconfirmed");
   }
 

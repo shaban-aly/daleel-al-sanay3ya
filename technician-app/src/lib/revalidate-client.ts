@@ -20,7 +20,9 @@ export async function revalidateClientTags(tags: string[]): Promise<void> {
     return;
   }
 
-  const configuredUrl = process.env.CLIENT_APP_URL?.trim();
+  const configuredUrl =
+    process.env.CLIENT_APP_URL?.trim() ||
+    process.env.NEXT_PUBLIC_CLIENT_APP_URL?.trim();
   if (process.env.NODE_ENV === "production" && !configuredUrl) {
     console.warn(
       "[revalidateClientTags] CLIENT_APP_URL is not configured in production. Skipping client cache revalidation."

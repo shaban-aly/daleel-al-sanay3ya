@@ -20,7 +20,7 @@ export function OverviewTab({ data, clientAppUrl }: OverviewTabProps) {
     return (
       <div className="flex flex-col gap-5 xl:grid xl:grid-cols-12 xl:items-start">
         {isRejected && (
-          <div className="order-1 xl:col-span-6">
+          <div id="rejected-id-reupload" className="order-1 xl:col-span-6 scroll-mt-24">
             <RejectedIdReuploadForm
               rejectionReason={profile.rejection_reason}
             />

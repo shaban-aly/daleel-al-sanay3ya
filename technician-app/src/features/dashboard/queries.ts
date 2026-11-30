@@ -15,7 +15,7 @@ import type {
 import { computeVisibilityStatus, resolveCurrentPlan } from "./visibility";
 
 const PROFILE_FIELDS =
-  "id, user_id, full_name, category_id, area_id, phone, whatsapp, bio, avatar_url, id_card_path, verification_status, rejection_reason, subscription_ends_at, is_active, is_verified, avg_rating, reviews_count, created_at, categories(id, name, slug, is_active), areas(id, name, is_active)";
+  "id, user_id, full_name, category_id, area_id, phone, whatsapp, bio, avatar_url, verification_status, rejection_reason, subscription_ends_at, is_active, is_verified, avg_rating, reviews_count, created_at, categories(id, name, slug, is_active), areas(id, name, is_active)";
 
 const CATEGORY_FIELDS = "id, name, slug, technician_title, sort_order";
 const AREA_FIELDS = "id, name";
@@ -69,8 +69,6 @@ export async function getDashboardData(
     whatsapp: String(record.whatsapp),
     bio: typeof record.bio === "string" ? record.bio : null,
     avatar_url: typeof record.avatar_url === "string" ? record.avatar_url : null,
-    id_card_path:
-      typeof record.id_card_path === "string" ? record.id_card_path : null,
     verification_status:
       record.verification_status as TechnicianProfile["verification_status"],
     rejection_reason:
@@ -97,6 +95,7 @@ export async function getDashboardData(
     areasRes,
     plansRes,
     requestsRes,
+    latestApprovedRes,
     statsRes,
     reviewsRes,
   ] = await Promise.all([
@@ -122,7 +121,18 @@ export async function getDashboardData(
       .select(REQUEST_FIELDS)
       .eq("technician_id", profile.id)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(20),
+    supabase
+      .from("subscription_requests")
+      .select(REQUEST_FIELDS)
+      .eq("technician_id", profile.id)
+      .eq("status", "approved")
+      .order("reviewed_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
     supabase
       .from("technician_daily_stats")
       .select(DAILY_STATS_FIELDS)
@@ -134,8 +144,30 @@ export async function getDashboardData(
       .select(REVIEW_FIELDS)
       .eq("technician_id", profile.id)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(30),
   ]);
+
+  if (
+    categoriesRes.error ||
+    areasRes.error ||
+    plansRes.error ||
+    requestsRes.error ||
+    latestApprovedRes.error ||
+    statsRes.error ||
+    reviewsRes.error
+  ) {
+    console.error("[dashboard/queries] Failed loading dashboard data:", {
+      categories: categoriesRes.error?.message,
+      areas: areasRes.error?.message,
+      plans: plansRes.error?.message,
+      requests: requestsRes.error?.message,
+      latestApproved: latestApprovedRes.error?.message,
+      stats: statsRes.error?.message,
+      reviews: reviewsRes.error?.message,
+    });
+    throw new Error("تعذر تحميل بيانات لوحة التحكم حالياً.");
+  }
 
   const statsRows = (statsRes.data as Partial<DailyStatRow>[] | null) ?? [];
   const engagement = buildEngagementSummary(statsRows);
@@ -143,6 +175,8 @@ export async function getDashboardData(
   const plans = (plansRes.data as SubscriptionPlan[] | null) ?? [];
   const allRequests =
     (requestsRes.data as SubscriptionRequestItem[] | null) ?? [];
+  const latestApprovedRequest =
+    (latestApprovedRes.data as SubscriptionRequestItem | null) ?? null;
   const requests = allRequests.slice(0, 10);
   const hasPendingRequest = allRequests.some((r) => r.status === "pending");
   const visibility = computeVisibilityStatus(profile);
@@ -150,7 +184,8 @@ export async function getDashboardData(
     profile,
     visibility,
     allRequests,
-    plans
+    plans,
+    latestApprovedRequest
   );
 
   return {

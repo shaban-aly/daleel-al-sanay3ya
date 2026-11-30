@@ -27,7 +27,6 @@ export interface TechnicianProfile {
   whatsapp: string;
   bio: string | null;
   avatar_url: string | null;
-  id_card_path: string | null;
   verification_status: VerificationStatus;
   rejection_reason: string | null;
   subscription_ends_at: string | null;
@@ -101,7 +100,8 @@ export interface EngagementSummary {
   calls30d: number;
   whatsapp30d: number;
   contactClicks30d: number;
-  total30d: number;
+  todayKey: string;
+  yesterdayKey: string;
   dailySeries: DailyStatRow[];
   today: DailyStatRow;
   yesterday: DailyStatRow;

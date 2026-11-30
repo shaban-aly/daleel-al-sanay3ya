@@ -18,7 +18,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4 py-12 bg-background">
       <div className="w-full max-w-md rounded-[var(--radius-card)] bg-card border border-border p-6 sm:p-8 shadow-[var(--card-shadow)] space-y-5">
         <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-danger/10 text-danger">
-          <AlertTriangle className="size-8" strokeWidth={1.8} aria-hidden="true" />
+          <AlertTriangle className="size-8" strokeWidth={2} aria-hidden="true" />
         </div>
 
         <div className="space-y-2">

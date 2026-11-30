@@ -1,5 +1,9 @@
 import { headers } from "next/headers";
-import { getSiteUrl } from "@/lib/constants";
+import { NextResponse } from "next/server";
+import {
+  getSiteUrl,
+  isConfiguredProductionSiteUrl,
+} from "@/lib/constants";
 
 const AUTH_GUEST_PATHS = ["/login", "/forgot-password"];
 const CONTROL_CHAR_REGEX = /[\x00-\x1f\x7f]/;
@@ -70,6 +74,9 @@ export function resolveSafePostAuthPath(
 export async function resolveSafeOrigin(request?: Request): Promise<string> {
   const siteUrl = getSiteUrl();
   if (process.env.NODE_ENV === "production") {
+    if (!isConfiguredProductionSiteUrl()) {
+      throw new Error("NEXT_PUBLIC_SITE_URL must be configured in production.");
+    }
     return siteUrl;
   }
 
@@ -168,4 +175,18 @@ export function mapAuthErrorMessage(message: string): {
     text: "حدث خطأ غير متوقع أثناء المصادقة. يرجى المحاولة مرة أخرى.",
     isSmtpError: false,
   };
+}
+
+/**
+ * إنشاء استجابة إعادة توجيه مع منع التخزين المؤقت (no-store) لمسارات المصادقة
+ */
+export function redirectNoStore(url: string): NextResponse {
+  const response = NextResponse.redirect(url);
+  response.headers.set(
+    "Cache-Control",
+    "no-store, no-cache, must-revalidate, private"
+  );
+  response.headers.set("Pragma", "no-cache");
+  response.headers.set("Expires", "0");
+  return response;
 }

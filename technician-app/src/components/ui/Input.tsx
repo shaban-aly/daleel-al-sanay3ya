@@ -32,10 +32,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
     const isTel = type === "tel";
     const isEmail = type === "email";
-    const resolvedDir = dir || (isTel ? "ltr" : undefined);
+    const isPassword = type === "password";
+    const resolvedDir =
+      dir || (isTel || isEmail || isPassword ? "ltr" : undefined);
     const resolvedInputMode = inputMode || (isTel ? "tel" : undefined);
     const resolvedSpellCheck =
-      spellCheck ?? (isTel || isEmail ? false : undefined);
+      spellCheck ?? (isTel || isEmail || isPassword ? false : undefined);
 
     return (
       <div className="w-full space-y-1.5 text-start">
@@ -48,7 +50,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           </label>
         )}
 
-        <div className="relative w-full">
+        <div dir={resolvedDir} className="relative w-full">
           {icon && (
             <span
               className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none flex items-center justify-center size-4 shrink-0 z-10"

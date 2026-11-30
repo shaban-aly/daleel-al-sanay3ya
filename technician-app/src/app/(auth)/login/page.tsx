@@ -104,6 +104,8 @@ export default async function TechnicianLoginPage({
 
   const initialError =
     params.error || (hasSession && !emailVerified ? "unconfirmed" : undefined);
+  const initialPendingEmail =
+    hasSession && !emailVerified && email ? email : undefined;
 
   return (
     <div className="mx-auto w-full max-w-md lg:max-w-5xl px-4 py-8 my-auto">
@@ -113,6 +115,7 @@ export default async function TechnicianLoginPage({
             <TechAuthForm
               nextPath={nextPath}
               initialError={initialError}
+              initialPendingEmail={initialPendingEmail}
               initialVerified={initialVerified}
               initialMode={initialMode}
             />

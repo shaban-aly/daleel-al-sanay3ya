@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, AlertCircle, LogOut } from "lucide-react";
 import { Button, Input } from "@/components/ui";
-import { updatePasswordAction } from "../actions";
+import { updatePasswordAction } from "../recovery-actions";
 import type {
   ResetPasswordSessionStatus,
   TechAuthActionState,

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, Briefcase, Camera, MapPin, Send, User } from "lucide-react";
 import {
+  AvatarPicker,
   Button,
   Card,
   Input,
@@ -39,6 +40,8 @@ export function OnboardingForm({ categories, areas, defaultName = "" }: Onboardi
   const [sameAsPhone, setSameAsPhone] = useState(true);
   const [whatsapp, setWhatsapp] = useState("");
   const [bio, setBio] = useState("");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [isCompressingAvatar, setIsCompressingAvatar] = useState(false);
   const [idCardFile, setIdCardFile] = useState<File | null>(null);
   const [isCompressingId, setIsCompressingId] = useState(false);
   const [clientErrors, setClientErrors] = useState<{ phone?: string; whatsapp?: string }>({});
@@ -50,11 +53,12 @@ export function OnboardingForm({ categories, areas, defaultName = "" }: Onboardi
   const phoneRef = useRef<HTMLInputElement>(null);
   const whatsappRef = useRef<HTMLInputElement>(null);
   const bioRef = useRef<HTMLTextAreaElement>(null);
+  const avatarTriggerRef = useRef<HTMLButtonElement>(null);
   const idCardRef = useRef<HTMLButtonElement>(null);
 
   const hasUnsavedChanges =
     fullName.trim() !== defaultName.trim() ||
-    Boolean(categoryId || areaId || phone.trim() || whatsapp.trim() || bio.trim() || idCardFile);
+    Boolean(categoryId || areaId || phone.trim() || whatsapp.trim() || bio.trim() || avatarFile || idCardFile);
 
   useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -77,6 +81,7 @@ export function OnboardingForm({ categories, areas, defaultName = "" }: Onboardi
     else if (errors.phone) phoneRef.current?.focus();
     else if (errors.whatsapp) whatsappRef.current?.focus();
     else if (errors.bio) bioRef.current?.focus();
+    else if (errors.avatar) avatarTriggerRef.current?.focus();
     else if (errors.idCard) idCardRef.current?.focus();
   }, [state]);
 
@@ -118,6 +123,8 @@ export function OnboardingForm({ categories, areas, defaultName = "" }: Onboardi
       formData.set("whatsapp", whatsapp);
     }
     formData.set("bio", bio);
+    if (avatarFile) formData.set("avatar", avatarFile);
+    else formData.delete("avatar");
     if (idCardFile) formData.set("idCard", idCardFile);
     else formData.delete("idCard");
     return formAction(formData);
@@ -141,7 +148,7 @@ export function OnboardingForm({ categories, areas, defaultName = "" }: Onboardi
               label="الاسم الكامل (كما في البطاقة)"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="مثال: محمد أحمد محمود"
+              placeholder="مثال: محمد أحمد محمود…"
               required
               minLength={3}
               maxLength={100}
@@ -156,7 +163,7 @@ export function OnboardingForm({ categories, areas, defaultName = "" }: Onboardi
                   <SelectTrigger ref={categoryRef} label="المهنة / التخصص" error={state.fieldErrors?.categoryId}>
                     <span className="flex items-center gap-2 truncate">
                       <Briefcase className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
-                      <SelectValue placeholder="اختر المهنة" />
+                      <SelectValue placeholder="اختر المهنة…" />
                     </span>
                   </SelectTrigger>
                   <SelectContent>
@@ -177,7 +184,7 @@ export function OnboardingForm({ categories, areas, defaultName = "" }: Onboardi
                   >
                     <span className="flex items-center gap-2 truncate">
                       <MapPin className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
-                      <SelectValue placeholder="اختر المنطقة" />
+                      <SelectValue placeholder="اختر المنطقة…" />
                     </span>
                   </SelectTrigger>
                   <SelectContent>
@@ -234,6 +241,17 @@ export function OnboardingForm({ categories, areas, defaultName = "" }: Onboardi
               </div>
             </div>
 
+            <AvatarPicker
+              fullName={fullName}
+              label="الصورة الشخصية (اختياري)"
+              buttonLabel="اختيار صورة شخصية"
+              disabled={isPending}
+              error={state.fieldErrors?.avatar}
+              triggerRef={avatarTriggerRef}
+              onFileReady={setAvatarFile}
+              onCompressingChange={setIsCompressingAvatar}
+            />
+
             <div className="space-y-3 pt-1">
               <div className="lg:hidden space-y-2.5">
                 <IdCardPrivacyNotice />
@@ -255,7 +273,7 @@ export function OnboardingForm({ categories, areas, defaultName = "" }: Onboardi
               type="submit"
               variant="primary"
               isLoading={isPending}
-              disabled={isCompressingId}
+              disabled={isCompressingId || isCompressingAvatar}
               loadingText="جاري إرسال الطلب…"
               icon={<Send className="size-4" strokeWidth={2} />}
               className="w-full"

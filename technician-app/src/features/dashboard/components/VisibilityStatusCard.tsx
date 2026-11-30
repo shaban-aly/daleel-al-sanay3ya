@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, Clock } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Clock, ShieldCheck } from "lucide-react";
 import { Badge, Card, WhatsAppIcon } from "@/components/ui";
 import { ADMIN_WHATSAPP_NUMBER } from "@/lib/constants";
 import { formatArabicFullDate, formatEgyptianWhatsAppUrl } from "@/lib/utils";
 import type { TechnicianProfile, VisibilitySummary } from "../types";
+import { getTechnicianStatusBadge } from "../visibility";
 import { VisibilityConditionsList } from "./VisibilityConditionsList";
 
 export interface VisibilityStatusCardProps {
@@ -15,34 +16,27 @@ export function VisibilityStatusCard({
   profile,
   visibility,
 }: VisibilityStatusCardProps) {
-  const statusBadgeVariant =
-    profile.verification_status === "approved"
-      ? visibility.isPubliclyVisible
-        ? "approved"
-        : visibility.daysRemaining === 0
-        ? "expired"
-        : "pending"
-      : profile.verification_status;
-
-  const statusBadgeLabel =
-    profile.verification_status === "approved"
-      ? visibility.daysRemaining === 0
-        ? "منتهي الاشتراك"
-        : "حساب معتمد"
-      : profile.verification_status === "rejected"
-      ? "مرفوض"
-      : "قيد المراجعة";
-
+  const statusBadge = getTechnicianStatusBadge(profile, visibility);
   const endDateFormatted = formatArabicFullDate(profile.subscription_ends_at);
   const allPassed = visibility.conditions.every((cond) => cond.passed);
   const isCollapsible = allPassed && visibility.isPubliclyVisible;
   const isPendingReview = profile.verification_status === "pending";
-  const pendingSupportUrl = isPendingReview
+  const isSuspended = !profile.is_active;
+
+  const suspendedSupportUrl = isSuspended
     ? formatEgyptianWhatsAppUrl(
         ADMIN_WHATSAPP_NUMBER,
-        `السلام عليكم، أنا الصنايعي ${profile.full_name} وحسابي قيد المراجعة وأحتاج متابعة.`
+        `السلام عليكم، أنا الصنايعي ${profile.full_name} وحسابي موقوف مؤقتاً وأحتاج متابعة.`
       )
     : "";
+
+  const pendingSupportUrl =
+    isPendingReview && !isSuspended
+      ? formatEgyptianWhatsAppUrl(
+          ADMIN_WHATSAPP_NUMBER,
+          `السلام عليكم، أنا الصنايعي ${profile.full_name} وحسابي قيد المراجعة وأحتاج متابعة.`
+        )
+      : "";
 
   return (
     <Card className="p-4 md:p-5 space-y-4">
@@ -56,7 +50,7 @@ export function VisibilityStatusCard({
           </p>
         </div>
 
-        <Badge variant={statusBadgeVariant}>{statusBadgeLabel}</Badge>
+        <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
       </div>
 
       <div
@@ -94,7 +88,56 @@ export function VisibilityStatusCard({
         )}
       </div>
 
-      {isPendingReview && (
+      {profile.verification_status === "approved" && (
+        <div
+          className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold text-start ${
+            profile.is_verified
+              ? "border-accent/30 bg-accent/10 text-foreground"
+              : "border-border bg-elevated text-muted-foreground"
+          }`}
+        >
+          <ShieldCheck
+            className={`size-4 shrink-0 ${
+              profile.is_verified ? "text-accent-text" : "text-muted-foreground"
+            }`}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+          <span>
+            {profile.is_verified
+              ? "شارة «موثق» مفعّلة على صفحتك"
+              : "شارة «موثق» غير مفعّلة بعد — تُمنح يدوياً من الإدارة"}
+          </span>
+        </div>
+      )}
+
+      {isSuspended && (
+        <div className="rounded-xl border border-danger/30 bg-danger/10 p-3.5 space-y-3 text-start">
+          <div className="flex items-start gap-2 text-xs font-semibold text-foreground leading-relaxed">
+            <AlertTriangle
+              className="size-4 shrink-0 mt-0.5 text-danger-text"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span>
+              حسابك موقوف مؤقتاً من الإدارة ولا يظهر للعملاء حالياً. تواصل مع إدارة المنصة لمعرفة السبب وإعادة التفعيل.
+            </span>
+          </div>
+          {suspendedSupportUrl && (
+            <a
+              href={suspendedSupportUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-popover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            >
+              <WhatsAppIcon className="size-4 text-action-text" />
+              <span>التواصل مع دعم الإدارة عبر واتساب</span>
+            </a>
+          )}
+        </div>
+      )}
+
+      {isPendingReview && !isSuspended && (
         <div className="rounded-xl border border-accent/25 bg-accent/10 p-3.5 space-y-3 text-start">
           <div className="flex items-start gap-2 text-xs font-semibold text-foreground leading-relaxed">
             <Clock

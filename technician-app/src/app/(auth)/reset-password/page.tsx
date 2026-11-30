@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import {
   ResetPasswordForm,
   RoleConflictCard,
-  getBlockedRoleErrorMessage,
   getCurrentTechnicianAuthState,
   type ResetPasswordSessionStatus,
 } from "@/features/auth";
@@ -30,12 +29,8 @@ export default async function ResetPasswordPage() {
   }
 
   let sessionStatus: ResetPasswordSessionStatus = "expired";
-  let blockedReason: string | null = null;
 
-  if (blockedRole) {
-    sessionStatus = "wrong_role";
-    blockedReason = getBlockedRoleErrorMessage(blockedRole);
-  } else if (verificationFailed || lookupError) {
+  if (verificationFailed || lookupError) {
     sessionStatus = "verification_failed";
   } else if (hasSession && !emailVerified) {
     sessionStatus = "unconfirmed";
@@ -45,10 +40,7 @@ export default async function ResetPasswordPage() {
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12 my-auto">
-      <ResetPasswordForm
-        sessionStatus={sessionStatus}
-        blockedReason={blockedReason}
-      />
+      <ResetPasswordForm sessionStatus={sessionStatus} />
     </div>
   );
 }

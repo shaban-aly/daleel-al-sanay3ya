@@ -5,7 +5,7 @@ export default function NotFound() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
       <div className="flex size-20 items-center justify-center rounded-3xl bg-elevated border border-border text-accent mb-6 shadow-sm">
-        <Wrench className="size-10" strokeWidth={1.8} aria-hidden="true" />
+        <Wrench className="size-10" strokeWidth={2} aria-hidden="true" />
       </div>
 
       <h1 className="text-2xl sm:text-3xl font-bold text-foreground">

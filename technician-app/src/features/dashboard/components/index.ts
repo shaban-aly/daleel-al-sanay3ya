@@ -10,6 +10,7 @@ export * from "./ProfileAvatarPicker";
 export * from "./ProfileEditForm";
 export * from "./ProfileIdentitySidebar";
 export * from "./ReceiptUploadForm";
+export * from "./ReceiptUploadLockNotice";
 export * from "./RejectedIdReuploadForm";
 export * from "./ReviewsReadOnlyList";
 export * from "./ShareProfileButton";

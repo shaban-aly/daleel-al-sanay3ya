@@ -1,27 +1,46 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Camera, CheckCircle2, Loader2, RefreshCw, AlertCircle, Trash2 } from "lucide-react";
-import { compressImageForUpload } from "@/lib/storage";
+import { compressImageForUpload } from "@/lib/image-compression";
 import { cn } from "@/lib/utils";
 
 export interface IdCardUploaderProps {
   label?: string;
-  helperText?: string;
+  helperText?: ReactNode;
   emptyPrompt?: string;
   error?: string;
   disabled?: boolean;
+  capture?: "environment" | "user" | false;
   triggerRef?: React.RefObject<HTMLButtonElement | null>;
   onFileReady: (file: File | null) => void;
   onCompressingChange?: (compressing: boolean) => void;
 }
 
+const DEFAULT_HELPER_TEXT = (
+  <>
+    <span dir="ltr" translate="no">
+      JPG
+    </span>{" "}
+    أو{" "}
+    <span dir="ltr" translate="no">
+      PNG
+    </span>{" "}
+    أو{" "}
+    <span dir="ltr" translate="no">
+      WebP
+    </span>{" "}
+    — تُضغط تلقائياً لأقل من 400 كيلوبايت
+  </>
+);
+
 export function IdCardUploader({
   label = "صورة وجه البطاقة الشخصية",
-  helperText = "JPG أو PNG أو WebP — تُضغط تلقائياً لأقل من 400 كيلوبايت",
+  helperText = DEFAULT_HELPER_TEXT,
   emptyPrompt = "اضغط لتصوير البطاقة أو اختيار صورة",
   error,
   disabled = false,
+  capture = "environment",
   triggerRef,
   onFileReady,
   onCompressingChange,
@@ -100,8 +119,8 @@ export function IdCardUploader({
         id={inputId}
         type="file"
         tabIndex={-1}
-        accept="image/jpeg,image/png,image/webp"
-        capture="environment"
+        accept={capture === false ? "image/*" : "image/jpeg,image/png,image/webp"}
+        {...(capture !== false ? { capture } : {})}
         disabled={disabled || isCompressing}
         onChange={handleFileSelect}
         className="sr-only"
@@ -115,7 +134,11 @@ export function IdCardUploader({
         )}
       >
         {isCompressing ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-5 text-muted-foreground">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col items-center justify-center gap-2 py-5 text-muted-foreground"
+          >
             <Loader2
               className="size-7 animate-spin motion-reduce:animate-none text-accent"
               strokeWidth={2}
@@ -134,13 +157,25 @@ export function IdCardUploader({
                 alt="معاينة الصورة المختارة"
                 width={640}
                 height={360}
+                onError={() => {
+                  if (previewUrl) URL.revokeObjectURL(previewUrl);
+                  setPreviewUrl(null);
+                  setFileSizeKb(null);
+                  setLocalError("تعذر عرض هذه الصورة، يرجى اختيار صورة أخرى صالحة.");
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                  onFileReady(null);
+                }}
                 className="max-h-52 w-full object-contain"
               />
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-2">
               {fileSizeKb !== null && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-action/15 px-3 py-1 text-xs font-bold text-foreground">
+                <span
+                  role="status"
+                  aria-live="polite"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-action/15 px-3 py-1 text-xs font-bold text-foreground"
+                >
                   <CheckCircle2 className="size-3.5 text-action-text shrink-0" strokeWidth={2} aria-hidden="true" />
                   <span>جاهزة للرفع</span>
                   <span dir="ltr" className="tabular-nums text-muted-foreground">

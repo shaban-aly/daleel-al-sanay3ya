@@ -16,7 +16,12 @@ export function useGoogleSignIn(nextPath?: string) {
 
     try {
       const supabase = createClient();
-      const targetNext = nextPath && nextPath.startsWith("/") ? nextPath : "/dashboard";
+      const isSafeRelativeNext =
+        typeof nextPath === "string" &&
+        nextPath.startsWith("/") &&
+        !nextPath.startsWith("//") &&
+        !nextPath.startsWith("/\\");
+      const targetNext = isSafeRelativeNext ? nextPath : "/dashboard";
       const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
         targetNext
       )}`;

@@ -21,10 +21,6 @@ export default async function TechnicianPortalHomePage() {
     redirect("/login");
   }
 
-  if (!emailVerified) {
-    redirect("/login?error=unconfirmed");
-  }
-
   if (blockedRole) {
     return <RoleConflictCard blockedRole={blockedRole} email={email} />;
   }
@@ -46,7 +42,7 @@ export default async function TechnicianPortalHomePage() {
           <div className="space-y-2.5">
             <Link
               href="/"
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity"
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
               إعادة المحاولة
             </Link>
@@ -64,6 +60,10 @@ export default async function TechnicianPortalHomePage() {
         </Card>
       </div>
     );
+  }
+
+  if (!emailVerified) {
+    redirect("/login?error=unconfirmed");
   }
 
   if (technician) {
