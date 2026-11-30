@@ -22,6 +22,7 @@ export interface ReviewsReadOnlyListProps {
   technicianName: string;
   clientAppUrl: string;
   isPubliclyVisible?: boolean;
+  adminWhatsapp?: string;
 }
 
 export function ReviewsReadOnlyList({
@@ -32,6 +33,7 @@ export function ReviewsReadOnlyList({
   technicianName,
   clientAppUrl,
   isPubliclyVisible = false,
+  adminWhatsapp = ADMIN_WHATSAPP_NUMBER,
 }: ReviewsReadOnlyListProps) {
   const formattedAvg = AVG_RATING_FMT.format(avgRating);
 
@@ -133,7 +135,7 @@ export function ReviewsReadOnlyList({
           <ul className="space-y-3">
             {reviews.map((review) => {
               const reportUrl = buildReviewReportWhatsAppUrl({
-                adminPhone: ADMIN_WHATSAPP_NUMBER,
+                adminPhone: adminWhatsapp,
                 technicianName,
                 technicianId,
                 reviewId: review.id,

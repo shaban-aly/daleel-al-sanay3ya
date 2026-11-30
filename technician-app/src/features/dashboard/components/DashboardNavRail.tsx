@@ -26,6 +26,7 @@ export interface DashboardNavRailProps {
   activeTab: DashboardTab;
   clientAppUrl: string;
   categorySortOrder?: number;
+  adminWhatsapp?: string;
 }
 
 const TABS: Array<{
@@ -46,6 +47,7 @@ export function DashboardNavRail({
   activeTab,
   clientAppUrl,
   categorySortOrder = 0,
+  adminWhatsapp = ADMIN_WHATSAPP_NUMBER,
 }: DashboardNavRailProps) {
   const avatarSrc = buildAvatarUrl(profile.avatar_url);
   const initialChar = profile.full_name.trim().charAt(0) || "ص";
@@ -54,7 +56,7 @@ export function DashboardNavRail({
 
   const statusBadge = getTechnicianStatusBadge(profile, visibility);
   const supportWhatsappUrl = formatEgyptianWhatsAppUrl(
-    ADMIN_WHATSAPP_NUMBER,
+    adminWhatsapp,
     !profile.is_active
       ? `السلام عليكم، أنا الصنايعي ${profile.full_name} وحسابي موقوف مؤقتاً وأحتاج متابعة.`
       : `السلام عليكم، أنا الصنايعي ${profile.full_name} وأحتاج مساعدة بخصوص حالة الظهور في الدليل.`

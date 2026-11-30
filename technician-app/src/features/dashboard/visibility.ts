@@ -14,7 +14,8 @@ const MS_PER_DAY = 86_400_000;
  */
 export function computeVisibilityStatus(
   profile: TechnicianProfile,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  expiringSoonDays: number = 5
 ): VisibilitySummary {
   const endMs = profile.subscription_ends_at
     ? new Date(profile.subscription_ends_at).getTime()
@@ -23,7 +24,8 @@ export function computeVisibilityStatus(
   const daysRemaining = hasValidSubscription
     ? Math.max(1, Math.ceil((endMs - nowMs) / MS_PER_DAY))
     : null;
-  const isExpiringSoon = daysRemaining !== null && daysRemaining <= 5;
+  const isExpiringSoon =
+    daysRemaining !== null && daysRemaining <= expiringSoonDays;
 
   const isVerificationApproved = profile.verification_status === "approved";
   const isAccountActive = profile.is_active === true;

@@ -25,6 +25,10 @@ export interface SubscriptionPlansSectionProps {
   currentPlan: ActivePlanSummary;
   subscriptionEndsAt: string | null;
   daysRemaining: number | null;
+  vodafoneCashNumber?: string;
+  instapayHandle?: string;
+  adminWhatsapp?: string;
+  adminPhone?: string;
 }
 
 export function SubscriptionPlansSection({
@@ -37,6 +41,10 @@ export function SubscriptionPlansSection({
   currentPlan,
   subscriptionEndsAt,
   daysRemaining,
+  vodafoneCashNumber,
+  instapayHandle,
+  adminWhatsapp,
+  adminPhone,
 }: SubscriptionPlansSectionProps) {
   const [selectedPlanCode, setSelectedPlanCode] = useState<PlanCode>(
     plans[0]?.code ?? "1m"
@@ -200,7 +208,14 @@ export function SubscriptionPlansSection({
 
       <div className="lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start space-y-5 lg:space-y-0">
         <Card className="lg:col-span-7 p-4 md:p-5 space-y-5">
-          <SubscriptionTransferCard selectedPlan={selectedPlan} technicianName={technicianName} />
+          <SubscriptionTransferCard
+            selectedPlan={selectedPlan}
+            technicianName={technicianName}
+            vodafoneCashNumber={vodafoneCashNumber}
+            instapayHandle={instapayHandle}
+            adminWhatsapp={adminWhatsapp}
+            adminPhone={adminPhone}
+          />
           <ReceiptUploadForm
             selectedPlan={selectedPlan}
             plansCount={plans.length}
@@ -208,6 +223,7 @@ export function SubscriptionPlansSection({
             verificationStatus={verificationStatus}
             isActive={isActive}
             technicianName={technicianName}
+            adminWhatsapp={adminWhatsapp}
           />
         </Card>
 

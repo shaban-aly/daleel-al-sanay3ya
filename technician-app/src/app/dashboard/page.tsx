@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 import { Card } from "@/components/ui";
 import { getClientAppUrl } from "@/lib/constants";
+import { getPublicAppSettings } from "@/lib/settings";
 import {
   RoleConflictCard,
   requireOnboardedTechnician,
@@ -71,7 +72,12 @@ export default async function DashboardPage({
     );
   }
 
-  const data = await getDashboardData(guard.supabase, guard.user.id);
+  const publicSettings = await getPublicAppSettings();
+  const data = await getDashboardData(
+    guard.supabase,
+    guard.user.id,
+    publicSettings.expiringSoonDays
+  );
   if (!data) {
     redirect("/onboarding");
   }
@@ -84,6 +90,7 @@ export default async function DashboardPage({
       data={data}
       activeTab={activeTab}
       clientAppUrl={clientAppUrl}
+      publicSettings={publicSettings}
     />
   );
 }

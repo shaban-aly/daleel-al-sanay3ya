@@ -11,6 +11,7 @@ import type { ReuploadIdCardActionState } from "../types";
 
 export interface RejectedIdReuploadFormProps {
   rejectionReason: string | null;
+  adminWhatsapp?: string;
 }
 
 const initialState: ReuploadIdCardActionState = {};
@@ -19,6 +20,7 @@ const UPLOAD_CONNECTION_ERROR =
 
 export function RejectedIdReuploadForm({
   rejectionReason,
+  adminWhatsapp = ADMIN_WHATSAPP_NUMBER,
 }: RejectedIdReuploadFormProps) {
   const [idCardFile, setIdCardFile] = useState<File | null>(null);
   const [uploaderKey, setUploaderKey] = useState(0);
@@ -52,7 +54,7 @@ export function RejectedIdReuploadForm({
   }, [state.fieldErrors]);
 
   const supportWhatsappUrl = formatEgyptianWhatsAppUrl(
-    ADMIN_WHATSAPP_NUMBER,
+    adminWhatsapp,
     "السلام عليكم، أحتاج مساعدة بخصوص إعادة رفع صورة البطاقة في بوابة الصنايعية."
   );
 

@@ -12,6 +12,7 @@ export interface ProfileIdentitySidebarProps {
   avatarError?: string;
   avatarResetKey?: number;
   avatarTriggerRef?: React.RefObject<HTMLButtonElement | null>;
+  adminWhatsapp?: string;
   onFileReady: (file: File | null) => void;
   onCompressingChange: (compressing: boolean) => void;
 }
@@ -23,6 +24,7 @@ export function ProfileIdentitySidebar({
   avatarError,
   avatarResetKey = 0,
   avatarTriggerRef,
+  adminWhatsapp = ADMIN_WHATSAPP_NUMBER,
   onFileReady,
   onCompressingChange,
 }: ProfileIdentitySidebarProps) {
@@ -32,7 +34,7 @@ export function ProfileIdentitySidebar({
 
   const lockedSupportUrl = isApproved
     ? formatEgyptianWhatsAppUrl(
-        ADMIN_WHATSAPP_NUMBER,
+        adminWhatsapp,
         `السلام عليكم، أنا الصنايعي ${fullName} (المهنة: ${categoryName} - رقم الهاتف: ${displayPhone})، وأرغب في طلب تعديل بياناتي المقفولة (الاسم أو المهنة) إلى:`
       )
     : "";

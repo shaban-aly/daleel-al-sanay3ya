@@ -10,9 +10,14 @@ import { VisibilityStatusCard } from "./VisibilityStatusCard";
 export interface OverviewTabProps {
   data: DashboardData;
   clientAppUrl: string;
+  adminWhatsapp?: string;
 }
 
-export function OverviewTab({ data, clientAppUrl }: OverviewTabProps) {
+export function OverviewTab({
+  data,
+  clientAppUrl,
+  adminWhatsapp,
+}: OverviewTabProps) {
   const { profile, visibility, engagement } = data;
 
   if (profile.verification_status !== "approved") {
@@ -23,6 +28,7 @@ export function OverviewTab({ data, clientAppUrl }: OverviewTabProps) {
           <div id="rejected-id-reupload" className="order-1 xl:col-span-6 scroll-mt-24">
             <RejectedIdReuploadForm
               rejectionReason={profile.rejection_reason}
+              adminWhatsapp={adminWhatsapp}
             />
           </div>
         )}
@@ -31,7 +37,11 @@ export function OverviewTab({ data, clientAppUrl }: OverviewTabProps) {
             isRejected ? "order-2 xl:col-span-6" : "order-1 xl:col-span-12"
           }
         >
-          <VisibilityStatusCard profile={profile} visibility={visibility} />
+          <VisibilityStatusCard
+            profile={profile}
+            visibility={visibility}
+            adminWhatsapp={adminWhatsapp}
+          />
         </div>
       </div>
     );
@@ -86,7 +96,11 @@ export function OverviewTab({ data, clientAppUrl }: OverviewTabProps) {
 
       <div className="contents xl:flex xl:flex-col xl:gap-5 xl:col-span-5 xl:order-3">
         <div className="order-3 xl:order-none">
-          <VisibilityStatusCard profile={profile} visibility={visibility} />
+          <VisibilityStatusCard
+            profile={profile}
+            visibility={visibility}
+            adminWhatsapp={adminWhatsapp}
+          />
         </div>
       </div>
     </div>

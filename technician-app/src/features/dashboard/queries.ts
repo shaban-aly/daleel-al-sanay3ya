@@ -41,7 +41,8 @@ function normalizeRelation<T>(raw: unknown): T | null {
  */
 export async function getDashboardData(
   supabase: SupabaseClient,
-  userId: string
+  userId: string,
+  expiringSoonDays: number = 5
 ): Promise<DashboardData | null> {
   const { data: rawProfile, error: profileError } = await supabase
     .from("technicians")
@@ -179,7 +180,11 @@ export async function getDashboardData(
     (latestApprovedRes.data as SubscriptionRequestItem | null) ?? null;
   const requests = allRequests.slice(0, 10);
   const hasPendingRequest = allRequests.some((r) => r.status === "pending");
-  const visibility = computeVisibilityStatus(profile);
+  const visibility = computeVisibilityStatus(
+    profile,
+    Date.now(),
+    expiringSoonDays
+  );
   const currentPlan = resolveCurrentPlan(
     profile,
     visibility,

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy, CreditCard, Wallet } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui";
 import {
+  ADMIN_PHONE_NUMBER,
   ADMIN_WHATSAPP_NUMBER,
   INSTAPAY_HANDLE,
   VODAFONE_CASH_NUMBER,
@@ -15,12 +16,21 @@ import type { SubscriptionPlan } from "../types";
 export interface SubscriptionTransferCardProps {
   selectedPlan: SubscriptionPlan | null;
   technicianName: string;
+  vodafoneCashNumber?: string;
+  instapayHandle?: string;
+  adminWhatsapp?: string;
+  adminPhone?: string;
 }
 
 export function SubscriptionTransferCard({
   selectedPlan,
   technicianName,
+  vodafoneCashNumber = VODAFONE_CASH_NUMBER,
+  instapayHandle = INSTAPAY_HANDLE,
+  adminWhatsapp = ADMIN_WHATSAPP_NUMBER,
+  adminPhone: _adminPhone = ADMIN_PHONE_NUMBER,
 }: SubscriptionTransferCardProps) {
+  void _adminPhone;
   const [copiedField, setCopiedField] = useState<"vf" | "ip" | null>(null);
   const [copyError, setCopyError] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -32,7 +42,7 @@ export function SubscriptionTransferCard({
   }, []);
 
   const whatsappRenewalUrl = formatEgyptianWhatsAppUrl(
-    ADMIN_WHATSAPP_NUMBER,
+    adminWhatsapp,
     selectedPlan
       ? `السلام عليكم، أنا الصنايعي ${technicianName} وأرغب في تجديد اشتراكي على باقة (${selectedPlan.name_ar} — ${selectedPlan.price_egp} ج.م).`
       : `السلام عليكم، أنا الصنايعي ${technicianName} وأرغب في تجديد اشتراكي.`
@@ -78,17 +88,17 @@ export function SubscriptionTransferCard({
         </div>
       )}
 
-      <div className={`grid grid-cols-1 ${INSTAPAY_HANDLE ? "sm:grid-cols-2" : ""} gap-3`}>
+      <div className={`grid grid-cols-1 ${instapayHandle ? "sm:grid-cols-2" : ""} gap-3`}>
         <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2.5">
           <div className="space-y-0.5 text-start min-w-0">
             <p className="text-xs font-semibold text-muted-foreground">فودافون كاش</p>
             <p dir="ltr" className="text-sm font-bold text-foreground tabular-nums truncate">
-              {VODAFONE_CASH_NUMBER}
+              {vodafoneCashNumber}
             </p>
           </div>
           <button
             type="button"
-            onClick={() => handleCopy(VODAFONE_CASH_NUMBER, "vf")}
+            onClick={() => handleCopy(vodafoneCashNumber, "vf")}
             className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border-strong bg-elevated px-3 text-xs font-semibold text-foreground hover:bg-popover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
           >
             {copiedField === "vf" ? (
@@ -100,7 +110,7 @@ export function SubscriptionTransferCard({
           </button>
         </div>
 
-        {INSTAPAY_HANDLE && (
+        {instapayHandle && (
           <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2.5">
             <div className="space-y-0.5 text-start min-w-0">
               <p className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
@@ -108,12 +118,12 @@ export function SubscriptionTransferCard({
                 <span>إنستاباي</span>
               </p>
               <p dir="ltr" className="text-sm font-bold text-foreground truncate tabular-nums">
-                {INSTAPAY_HANDLE}
+                {instapayHandle}
               </p>
             </div>
             <button
               type="button"
-              onClick={() => handleCopy(INSTAPAY_HANDLE, "ip")}
+              onClick={() => handleCopy(instapayHandle, "ip")}
               className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border-strong bg-elevated px-3 text-xs font-semibold text-foreground hover:bg-popover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
             >
               {copiedField === "ip" ? (

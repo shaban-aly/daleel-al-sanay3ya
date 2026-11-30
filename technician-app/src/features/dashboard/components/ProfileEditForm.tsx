@@ -12,6 +12,7 @@ export interface ProfileEditFormProps {
   profile: TechnicianProfile;
   categories: DashboardCategoryOption[];
   areas: DashboardAreaOption[];
+  adminWhatsapp?: string;
 }
 
 const initialState: ProfileUpdateActionState = {};
@@ -20,7 +21,7 @@ const WA_ERR = "يرجى إدخال رقم واتساب مصري صحيح (11 ر
 const UPLOAD_CONNECTION_ERROR =
   "حدث خطأ في الاتصال أثناء رفع الصورة، يرجى التأكد من الإنترنت والمحاولة مرة أخرى";
 
-export function ProfileEditForm({ profile, categories, areas }: ProfileEditFormProps) {
+export function ProfileEditForm({ profile, categories, areas, adminWhatsapp }: ProfileEditFormProps) {
   const isApproved = profile.verification_status === "approved";
   const localWhatsapp = sanitizePhoneNumber(profile.whatsapp);
   const localPhone = sanitizePhoneNumber(profile.phone);
@@ -162,6 +163,7 @@ export function ProfileEditForm({ profile, categories, areas }: ProfileEditFormP
         avatarError={state.fieldErrors?.avatar}
         avatarResetKey={avatarResetKey}
         avatarTriggerRef={avatarTriggerRef}
+        adminWhatsapp={adminWhatsapp}
         onFileReady={setAvatarFile}
         onCompressingChange={setIsCompressingAvatar}
       />

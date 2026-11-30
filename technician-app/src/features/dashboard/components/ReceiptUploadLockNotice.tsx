@@ -10,6 +10,7 @@ export interface ReceiptUploadLockNoticeProps {
   isActive: boolean;
   hasPendingRequest: boolean;
   technicianName?: string;
+  adminWhatsapp?: string;
 }
 
 export function ReceiptUploadLockNotice({
@@ -17,6 +18,7 @@ export function ReceiptUploadLockNotice({
   isActive,
   hasPendingRequest,
   technicianName,
+  adminWhatsapp = ADMIN_WHATSAPP_NUMBER,
 }: ReceiptUploadLockNoticeProps) {
   if (verificationStatus === "rejected") {
     return (
@@ -72,7 +74,7 @@ export function ReceiptUploadLockNotice({
 
   if (!isActive) {
     const supportWhatsappUrl = formatEgyptianWhatsAppUrl(
-      ADMIN_WHATSAPP_NUMBER,
+      adminWhatsapp,
       technicianName
         ? `السلام عليكم، أنا الصنايعي ${technicianName} وحسابي موقوف مؤقتاً وأحتاج توضيحاً لإعادة التفعيل.`
         : "السلام عليكم، حسابي موقوف مؤقتاً في بوابة الصنايعية وأحتاج توضيحاً لإعادة التفعيل."

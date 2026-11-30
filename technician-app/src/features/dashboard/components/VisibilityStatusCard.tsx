@@ -10,11 +10,13 @@ import { VisibilityConditionsList } from "./VisibilityConditionsList";
 export interface VisibilityStatusCardProps {
   profile: TechnicianProfile;
   visibility: VisibilitySummary;
+  adminWhatsapp?: string;
 }
 
 export function VisibilityStatusCard({
   profile,
   visibility,
+  adminWhatsapp = ADMIN_WHATSAPP_NUMBER,
 }: VisibilityStatusCardProps) {
   const statusBadge = getTechnicianStatusBadge(profile, visibility);
   const endDateFormatted = formatArabicFullDate(profile.subscription_ends_at);
@@ -25,7 +27,7 @@ export function VisibilityStatusCard({
 
   const suspendedSupportUrl = isSuspended
     ? formatEgyptianWhatsAppUrl(
-        ADMIN_WHATSAPP_NUMBER,
+        adminWhatsapp,
         `السلام عليكم، أنا الصنايعي ${profile.full_name} وحسابي موقوف مؤقتاً وأحتاج متابعة.`
       )
     : "";
@@ -33,7 +35,7 @@ export function VisibilityStatusCard({
   const pendingSupportUrl =
     isPendingReview && !isSuspended
       ? formatEgyptianWhatsAppUrl(
-          ADMIN_WHATSAPP_NUMBER,
+          adminWhatsapp,
           `السلام عليكم، أنا الصنايعي ${profile.full_name} وحسابي قيد المراجعة وأحتاج متابعة.`
         )
       : "";

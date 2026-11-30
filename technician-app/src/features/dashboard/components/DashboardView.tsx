@@ -1,3 +1,4 @@
+import type { PublicAppSettings } from "@/lib/settings";
 import type { DashboardData, DashboardTab } from "../types";
 import { DashboardNavRail } from "./DashboardNavRail";
 import { OverviewTab } from "./OverviewTab";
@@ -9,6 +10,7 @@ export interface DashboardViewProps {
   data: DashboardData;
   activeTab: DashboardTab;
   clientAppUrl: string;
+  publicSettings?: PublicAppSettings;
 }
 
 const SECTION_HEADING: Record<
@@ -37,6 +39,7 @@ export function DashboardView({
   data,
   activeTab,
   clientAppUrl,
+  publicSettings,
 }: DashboardViewProps) {
   const { profile, visibility } = data;
   const heading = SECTION_HEADING[activeTab];
@@ -53,6 +56,7 @@ export function DashboardView({
           activeTab={activeTab}
           clientAppUrl={clientAppUrl}
           categorySortOrder={categorySortOrder}
+          adminWhatsapp={publicSettings?.adminWhatsapp}
         />
 
         <section className="min-w-0 space-y-5">
@@ -66,7 +70,11 @@ export function DashboardView({
           </header>
 
           {activeTab === "overview" && (
-            <OverviewTab data={data} clientAppUrl={clientAppUrl} />
+            <OverviewTab
+              data={data}
+              clientAppUrl={clientAppUrl}
+              adminWhatsapp={publicSettings?.adminWhatsapp}
+            />
           )}
 
           {activeTab === "profile" && (
@@ -74,6 +82,7 @@ export function DashboardView({
               profile={profile}
               categories={data.categories}
               areas={data.areas}
+              adminWhatsapp={publicSettings?.adminWhatsapp}
             />
           )}
 
@@ -88,6 +97,10 @@ export function DashboardView({
               currentPlan={data.currentPlan}
               subscriptionEndsAt={profile.subscription_ends_at}
               daysRemaining={visibility.daysRemaining}
+              vodafoneCashNumber={publicSettings?.vodafoneCashNumber}
+              instapayHandle={publicSettings?.instapayHandle}
+              adminWhatsapp={publicSettings?.adminWhatsapp}
+              adminPhone={publicSettings?.adminPhone}
             />
           )}
 
@@ -100,6 +113,7 @@ export function DashboardView({
               technicianName={profile.full_name}
               clientAppUrl={clientAppUrl}
               isPubliclyVisible={visibility.isPubliclyVisible}
+              adminWhatsapp={publicSettings?.adminWhatsapp}
             />
           )}
         </section>

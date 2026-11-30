@@ -20,6 +20,7 @@ export interface ReceiptUploadFormProps {
   verificationStatus: VerificationStatus;
   isActive: boolean;
   technicianName?: string;
+  adminWhatsapp?: string;
 }
 
 const initialState: RenewalRequestActionState = {};
@@ -33,6 +34,7 @@ export function ReceiptUploadForm({
   verificationStatus,
   isActive,
   technicianName,
+  adminWhatsapp,
 }: ReceiptUploadFormProps) {
   const [note, setNote] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
@@ -77,6 +79,7 @@ export function ReceiptUploadForm({
         isActive={isActive}
         hasPendingRequest={hasPendingRequest}
         technicianName={technicianName}
+        adminWhatsapp={adminWhatsapp}
       />
     );
   }
