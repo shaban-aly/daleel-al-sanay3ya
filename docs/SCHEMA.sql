@@ -347,6 +347,22 @@ VALUES
   ('1y', 'سنة كاملة', 365, 4200, true, 4)
 ON CONFLICT (code) DO NOTHING;
 
+-- [Migration 017] View قراءة عام وآمن للباقات المفعّلة فقط (للصفحة التعريفية العامة `/` في technician-app)
+-- يبقي جدول public.subscription_plans مقفولاً على authenticated فقط، ويُتيح لـ anon و authenticated
+-- قراءة بيانات العرض العامة للباقات النشطة حصراً (is_active = true).
+CREATE OR REPLACE VIEW public.public_subscription_plans AS
+SELECT
+  sp.code,
+  sp.name_ar,
+  sp.duration_days,
+  sp.price_egp,
+  sp.sort_order
+FROM public.subscription_plans sp
+WHERE sp.is_active = true;
+
+REVOKE ALL ON public.public_subscription_plans FROM PUBLIC;
+GRANT SELECT ON public.public_subscription_plans TO anon, authenticated;
+
 CREATE TABLE public.subscription_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   technician_id uuid NOT NULL REFERENCES public.technicians(id) ON DELETE CASCADE,
@@ -589,10 +605,10 @@ $$;
 REVOKE ALL ON FUNCTION public.reject_subscription_request(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.reject_subscription_request(uuid, text) TO authenticated;
 
--- د) قبول بطاقة صنايعي مع منحه فترة تجريبية مجانية لأول مرة فقط (ذرياً)
+-- د) قبول بطاقة صنايعي (اعتماد الهوية مجاناً مع إبقاء subscription_ends_at = NULL حتى تفعيل باقة اشتراك مدفوعة)
 CREATE OR REPLACE FUNCTION public.approve_technician(
   p_technician_id uuid,
-  p_trial_days int DEFAULT 30
+  p_trial_days int DEFAULT 0
 )
 RETURNS timestamptz
 LANGUAGE plpgsql
