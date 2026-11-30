@@ -13,8 +13,13 @@ export interface MyTechnicianReviewState {
   isDeleted: boolean;
   isSelfTechnician: boolean;
   ownReview: OwnReview | null;
+  error: string | null;
   refresh: () => Promise<void>;
+  retry: () => Promise<void>;
 }
+
+const REVIEW_FETCH_ERROR_MESSAGE =
+  "تعذر تحميل حالة التقييم حالياً. يرجى المحاولة مرة أخرى.";
 
 /**
  * Hook لجلب تقييم العميل الشخصي الحالي على صنايعي محدد
@@ -36,10 +41,12 @@ export function useMyTechnicianReview(
     loadedForKey: string | null;
     isSelfTechnician: boolean;
     ownReview: OwnReview | null;
+    error: string | null;
   }>({
     loadedForKey: null,
     isSelfTechnician: false,
     ownReview: null,
+    error: null,
   });
 
   const userId = user?.id ?? null;
@@ -54,20 +61,7 @@ export function useMyTechnicianReview(
     try {
       const supabase = createClient();
 
-      const checkOwnTechnician = async (): Promise<boolean> => {
-        try {
-          const { data, error: rpcError } = await supabase.rpc(
-            "is_own_technician",
-            { p_technician_id: technicianId }
-          );
-          if (rpcError) return false;
-          return data === true;
-        } catch {
-          return false;
-        }
-      };
-
-      const [reviewRes, selfTech] = await Promise.all([
+      const [reviewRes, selfTechRes] = await Promise.all([
         supabase
           .from("technician_reviews")
           .select(
@@ -76,21 +70,43 @@ export function useMyTechnicianReview(
           .eq("technician_id", technicianId)
           .eq("user_id", userId)
           .maybeSingle(),
-        checkOwnTechnician(),
+        supabase.rpc("is_own_technician", { p_technician_id: technicianId }),
       ]);
+
+      if (reviewRes.error || selfTechRes.error) {
+        setReviewState({
+          loadedForKey: requestKey,
+          isSelfTechnician: false,
+          ownReview: null,
+          error: REVIEW_FETCH_ERROR_MESSAGE,
+        });
+        return;
+      }
 
       setReviewState({
         loadedForKey: requestKey,
-        isSelfTechnician: selfTech,
+        isSelfTechnician: selfTechRes.data === true,
         ownReview: (reviewRes.data as OwnReview | null) ?? null,
+        error: null,
       });
     } catch {
-      setReviewState((prev) => ({
-        ...prev,
+      setReviewState({
         loadedForKey: requestKey,
-      }));
+        isSelfTechnician: false,
+        ownReview: null,
+        error: REVIEW_FETCH_ERROR_MESSAGE,
+      });
     }
   }, [technicianId, userId]);
+
+  const retry = useCallback(async () => {
+    setReviewState((prev) => ({
+      ...prev,
+      loadedForKey: null,
+      error: null,
+    }));
+    await loadReviewState();
+  }, [loadReviewState]);
 
   useEffect(() => {
     if (isSessionLoading || !activeKey) return;
@@ -113,8 +129,11 @@ export function useMyTechnicianReview(
     profileCompleted,
     isBanned,
     isDeleted,
-    isSelfTechnician: activeKey && !isReviewLoading ? reviewState.isSelfTechnician : false,
+    isSelfTechnician:
+      activeKey && !isReviewLoading ? reviewState.isSelfTechnician : false,
     ownReview: activeKey && !isReviewLoading ? reviewState.ownReview : null,
+    error: activeKey && !isReviewLoading ? reviewState.error : null,
     refresh: loadReviewState,
+    retry,
   };
 }

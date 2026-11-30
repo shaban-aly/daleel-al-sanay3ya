@@ -189,6 +189,7 @@ export function ReviewForm({ technicianId, categorySlug }: ReviewFormProps) {
 
   const isEligible =
     !status.isLoading &&
+    !status.error &&
     status.isAuthenticated &&
     status.profileCompleted &&
     !status.isBanned &&
@@ -201,6 +202,8 @@ export function ReviewForm({ technicianId, categorySlug }: ReviewFormProps) {
       <ReviewStatusGate
         technicianId={technicianId}
         isLoading={status.isLoading}
+        error={status.error}
+        onRetry={status.retry}
         isAuthenticated={status.isAuthenticated}
         profileCompleted={status.profileCompleted}
         isBanned={status.isBanned}

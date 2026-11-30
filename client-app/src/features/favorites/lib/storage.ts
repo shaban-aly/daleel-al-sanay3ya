@@ -1,3 +1,5 @@
+import { isValidUuid } from "@/lib/utils";
+
 /**
  * مفتاح التخزين المعتمد للمفضلة في localStorage
  */
@@ -13,8 +15,21 @@ export const FAVORITES_CHANGED_EVENT = "daleel_favorites_changed";
  */
 export const MAX_FAVORITES_LIMIT = 100;
 
+function normalizeFavoriteIds(ids: unknown[]): string[] {
+  const uniqueValidIds = new Set<string>();
+  for (const item of ids) {
+    if (typeof item !== "string") continue;
+    const trimmed = item.trim();
+    if (isValidUuid(trimmed)) {
+      uniqueValidIds.add(trimmed);
+      if (uniqueValidIds.size >= MAX_FAVORITES_LIMIT) break;
+    }
+  }
+  return Array.from(uniqueValidIds);
+}
+
 /**
- * قراءة آمنة لقائمة المعرفات من localStorage مع حماية تامة ضد أخطاء SSR
+ * قراءة آمنة لقائمة المعرفات من localStorage مع التحقق من صحة المعرفات وحماية SSR
  */
 export function readFavoritesFromStorage(): string[] {
   if (typeof window === "undefined") {
@@ -28,9 +43,7 @@ export function readFavoritesFromStorage(): string[] {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
 
-    return parsed
-      .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
-      .slice(0, MAX_FAVORITES_LIMIT);
+    return normalizeFavoriteIds(parsed);
   } catch {
     return [];
   }
@@ -45,10 +58,7 @@ export function writeFavoritesToStorage(ids: string[]): boolean {
   }
 
   try {
-    // تصفية المعرفات الفريدة وغير الفارغة
-    const uniqueIds = Array.from(
-      new Set(ids.filter((id) => typeof id === "string" && id.trim().length > 0))
-    ).slice(0, MAX_FAVORITES_LIMIT);
+    const uniqueIds = normalizeFavoriteIds(ids);
 
     window.localStorage.setItem(
       FAVORITES_STORAGE_KEY,

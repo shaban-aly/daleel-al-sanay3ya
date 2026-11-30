@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { fetchFavoriteTechnicians } from "../hooks/useFavoriteTechnicians";
 import { TechnicianCard } from "@/features/technicians/components/TechnicianCard";
 import type { PublicTechnician } from "../types";
@@ -9,14 +10,27 @@ import type { FavoritesGridProps } from "../types";
 interface LoadedFavoritesState {
   items: PublicTechnician[];
   fetchedIds: string[];
+  error: string | null;
 }
+
+const FAVORITES_LOAD_ERROR_MESSAGE =
+  "تعذر تحميل بيانات الصنايعية المحفوظين حالياً. يرجى التحقق من الاتصال والمحاولة مرة أخرى.";
 
 export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
   const [loadedState, setLoadedState] = useState<LoadedFavoritesState>({
     items: [],
     fetchedIds: [],
+    error: null,
   });
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  const handleRetry = useCallback(() => {
+    setLoadedState((prev) => ({
+      items: prev.items,
+      fetchedIds: [],
+      error: null,
+    }));
+  }, []);
 
   const hasAllFetched = useMemo(() => {
     if (favorites.length === 0) return true;
@@ -46,6 +60,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
           setLoadedState({
             items: res.data,
             fetchedIds: [...favorites],
+            error: null,
           });
           // إذا كانت هناك معرفات غير نشطة في المفضلة (حتى لو أصبحت data فارغة)، نقوم بالتقليم فورياً
           if (onPrune && res.data.length < favorites.length) {
@@ -57,6 +72,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
           setLoadedState((prev) => ({
             items: prev.items,
             fetchedIds: [...favorites],
+            error: FAVORITES_LOAD_ERROR_MESSAGE,
           }));
         }
       })
@@ -66,6 +82,7 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
           setLoadedState((prev) => ({
             items: prev.items,
             fetchedIds: [...favorites],
+            error: FAVORITES_LOAD_ERROR_MESSAGE,
           }));
         }
       });
@@ -124,6 +141,35 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
     );
   }
 
+  if (loadedState.error && technicians.length === 0) {
+    return (
+      <div
+        role="alert"
+        className="rounded-[var(--radius-card)] border border-danger/30 bg-danger/10 p-6 text-center space-y-4"
+      >
+        <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-danger/15 text-danger">
+          <AlertCircle className="size-6" aria-hidden="true" />
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-base font-bold text-foreground">
+            تعذر تحميل المفضلة
+          </h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            {loadedState.error}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleRetry}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-strong bg-elevated px-5 py-2.5 text-sm font-bold text-foreground hover:bg-popover transition-colors cursor-pointer"
+        >
+          <RefreshCw className="size-4" aria-hidden="true" />
+          <span>إعادة المحاولة</span>
+        </button>
+      </div>
+    );
+  }
+
   if (technicians.length === 0) {
     return null;
   }
@@ -131,6 +177,25 @@ export function FavoritesGrid({ favorites, onPrune }: FavoritesGridProps) {
   return (
     <div className="flex flex-col gap-6">
       <h2 className="sr-only">قائمة الصنايعية المحفوظين</h2>
+      {loadedState.error && (
+        <div
+          role="alert"
+          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-danger/30 bg-danger/10 p-4"
+        >
+          <div className="flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-danger">
+            <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{loadedState.error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-elevated px-4 py-1.5 text-xs font-bold text-foreground hover:bg-popover transition-colors cursor-pointer"
+          >
+            <RefreshCw className="size-3.5" aria-hidden="true" />
+            <span>إعادة المحاولة</span>
+          </button>
+        </div>
+      )}
       {/* فلاتر سريعة بالمهنة عند تعدد المهن المحفوظة */}
       {categoryStats.length > 1 && (
         <div

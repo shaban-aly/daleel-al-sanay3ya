@@ -19,7 +19,7 @@ export function Footer() {
 
   return (
     <footer className="border-t border-border bg-card/60 backdrop-blur-xs transition-colors">
-      <div className="mx-auto w-full max-w-5xl px-4 pt-6 pb-28 sm:pt-10 sm:pb-16 lg:py-12">
+      <div className="mx-auto w-full max-w-5xl px-4 pt-6 pb-28 sm:pt-10 lg:py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
           {/* العمود الأول: الهوية والرسالة */}
           <div className="flex flex-col gap-3">

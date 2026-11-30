@@ -211,9 +211,42 @@ export async function searchPublicTechnicians(
   const limit = Math.min(Math.max(1, options.limit ?? 20), 1000);
 
   if (sanitizedQuery === "") {
+    let resolvedCategory = "";
+    let resolvedArea = "";
+
+    if (category || area) {
+      const filtersData = await getSearchFiltersData();
+
+      if (category) {
+        const token = sanitizePostgrestOrToken(category);
+        const matchedCat = filtersData.categories.find(
+          (c) =>
+            c.id === category ||
+            c.slug === category ||
+            c.name === category ||
+            (Boolean(token) && (c.slug === token || c.name === token))
+        );
+        if (!matchedCat) return [];
+        resolvedCategory = matchedCat.id;
+      }
+
+      if (area) {
+        const token = sanitizePostgrestOrToken(area);
+        const matchedArea = filtersData.areas.find(
+          (a) =>
+            a.id === area ||
+            a.slug === area ||
+            a.name === area ||
+            (Boolean(token) && (a.slug === token || a.name === token))
+        );
+        if (!matchedArea) return [];
+        resolvedArea = matchedArea.id;
+      }
+    }
+
     return fetchSearchTechniciansCached(
-      category,
-      area,
+      resolvedCategory,
+      resolvedArea,
       sort,
       verifiedOnly,
       limit

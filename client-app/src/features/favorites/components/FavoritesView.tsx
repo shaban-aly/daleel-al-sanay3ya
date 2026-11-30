@@ -1,16 +1,28 @@
 "use client";
 
+import { AlertCircle } from "lucide-react";
 import { useFavorites } from "../hooks/useFavorites";
 import { FavoritesHeader } from "./FavoritesHeader";
 import { FavoritesGrid } from "./FavoritesGrid";
 import { FavoritesEmptyState } from "./FavoritesEmptyState";
 
 export function FavoritesView() {
-  const { favorites, count, isReady, clearFavorites, pruneFavorites } = useFavorites();
+  const { favorites, count, isReady, storageError, clearFavorites, pruneFavorites } =
+    useFavorites();
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8 space-y-6">
       <FavoritesHeader count={isReady ? count : 0} onClear={clearFavorites} />
+
+      {storageError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/10 p-4 text-xs sm:text-sm font-semibold text-danger"
+        >
+          <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>{storageError}</span>
+        </div>
+      )}
 
       {!isReady ? (
         <div

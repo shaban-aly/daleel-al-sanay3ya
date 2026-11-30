@@ -54,6 +54,7 @@ export interface ClientAuthActionState {
   fieldValues?: {
     full_name?: string;
     email?: string;
+    phone?: string;
   };
   fieldErrors?: {
     full_name?: string;

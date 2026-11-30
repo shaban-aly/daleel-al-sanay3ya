@@ -193,40 +193,36 @@ export interface SitemapEntries {
  * جلب روابط خريطة الموقع مباشرة بدون cachedQuery لتفادي حد 2MB الخاص بـ unstable_cache
  */
 export async function getSitemapEntries(): Promise<SitemapEntries> {
-  try {
-    const supabase = createPublicClient();
+  const supabase = createPublicClient();
 
-    const [categoriesRes, techniciansRes] = await Promise.all([
-      supabase
-        .from("categories")
-        .select("slug, created_at")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true })
-        .limit(5000),
-      supabase
-        .from("public_technicians")
-        .select("id, created_at")
-        .order("created_at", { ascending: false })
-        .limit(5000),
-    ]);
+  const [categoriesRes, techniciansRes] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("slug, created_at")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .limit(5000),
+    supabase
+      .from("public_technicians")
+      .select("id, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5000),
+  ]);
 
-    if (categoriesRes.error) {
-      console.error("Error fetching sitemap categories:", categoriesRes.error);
-    }
-
-    if (techniciansRes.error) {
-      console.error("Error fetching sitemap technicians:", techniciansRes.error);
-    }
-
-    return {
-      categories: (categoriesRes.data || []) as SitemapCategoryEntry[],
-      technicians: (techniciansRes.data || []) as SitemapTechnicianEntry[],
-    };
-  } catch (error) {
-    console.error("Unexpected error in getSitemapEntries:", error);
-    return {
-      categories: [],
-      technicians: [],
-    };
+  if (categoriesRes.error) {
+    throw new Error(
+      `Failed to fetch sitemap categories: ${categoriesRes.error.message}`
+    );
   }
+
+  if (techniciansRes.error) {
+    throw new Error(
+      `Failed to fetch sitemap technicians: ${techniciansRes.error.message}`
+    );
+  }
+
+  return {
+    categories: (categoriesRes.data || []) as SitemapCategoryEntry[],
+    technicians: (techniciansRes.data || []) as SitemapTechnicianEntry[],
+  };
 }

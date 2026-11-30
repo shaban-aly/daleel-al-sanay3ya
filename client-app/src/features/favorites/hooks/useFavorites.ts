@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import {
   FAVORITES_STORAGE_KEY,
   readFavoritesFromStorage,
   writeFavoritesToStorage,
   subscribeToFavorites,
 } from "../lib/storage";
+
+const STORAGE_WRITE_ERROR_MESSAGE =
+  "تعذر حفظ التغييرات في ذاكرة المتصفح. تأكد من إتاحة التخزين المحلي.";
 
 const EMPTY_FAVORITES: string[] = [];
 let cachedRaw: string | null = null;
@@ -41,6 +44,8 @@ function getServerSnapshot(): string[] {
  * خطاف تفاعلي لإدارة قائمة الفنيين المفضلين مع مزامنة فورية عبر useSyncExternalStore
  */
 export function useFavorites() {
+  const [storageError, setStorageError] = useState<string | null>(null);
+
   const favorites = useSyncExternalStore(
     subscribeToFavorites,
     getFavoritesSnapshot,
@@ -72,38 +77,53 @@ export function useFavorites() {
         ? current.filter((item) => item !== id)
         : [id, ...current.filter((item) => item !== id)];
 
-      writeFavoritesToStorage(next);
+      const saved = writeFavoritesToStorage(next);
+      if (!saved) {
+        setStorageError(STORAGE_WRITE_ERROR_MESSAGE);
+        return false;
+      }
+
+      setStorageError(null);
       return !exists;
     },
     []
   );
 
-  const removeFavorite = useCallback((id: string): void => {
-    if (!id) return;
+  const removeFavorite = useCallback((id: string): boolean => {
+    if (!id) return false;
     const current = readFavoritesFromStorage();
     const next = current.filter((item) => item !== id);
-    writeFavoritesToStorage(next);
+    const saved = writeFavoritesToStorage(next);
+    setStorageError(saved ? null : STORAGE_WRITE_ERROR_MESSAGE);
+    return saved;
   }, []);
 
-  const clearFavorites = useCallback((): void => {
-    writeFavoritesToStorage([]);
+  const clearFavorites = useCallback((): boolean => {
+    const saved = writeFavoritesToStorage([]);
+    setStorageError(saved ? null : STORAGE_WRITE_ERROR_MESSAGE);
+    return saved;
   }, []);
 
-  const pruneFavorites = useCallback((activeIds: string[]): void => {
-    if (!Array.isArray(activeIds)) return;
+  const pruneFavorites = useCallback((activeIds: string[]): boolean => {
+    if (!Array.isArray(activeIds)) return false;
     const activeSet = new Set(activeIds);
     const current = readFavoritesFromStorage();
     const pruned = current.filter((id) => activeSet.has(id));
 
     if (pruned.length !== current.length) {
-      writeFavoritesToStorage(pruned);
+      const saved = writeFavoritesToStorage(pruned);
+      setStorageError(saved ? null : STORAGE_WRITE_ERROR_MESSAGE);
+      return saved;
     }
+
+    return true;
   }, []);
 
   return {
     favorites,
     isReady,
     count: favorites.length,
+    storageError,
     isFavorite,
     toggleFavorite,
     removeFavorite,

@@ -54,6 +54,7 @@ export async function requestPasswordResetAction(
 
   if (!email || email.length > 254 || !EMAIL_FORMAT_REGEX.test(email)) {
     return {
+      fieldValues: { email },
       fieldErrors: { email: "يرجى إدخال بريد إلكتروني صحيح." },
     };
   }
@@ -66,7 +67,10 @@ export async function requestPasswordResetAction(
   });
 
   if (error) {
-    return { error: mapAuthErrorMessage(error.message) };
+    return {
+      fieldValues: { email },
+      error: mapAuthErrorMessage(error.message),
+    };
   }
 
   return {

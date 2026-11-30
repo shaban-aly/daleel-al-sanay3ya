@@ -21,8 +21,11 @@ export async function completeClientProfileAction(
   const rawPhone = String(formData.get("phone") || "").trim();
   const safeNext = getSafeNextPath(String(formData.get("next") || "/"));
 
+  const fieldValues = { full_name: fullName, phone: rawPhone };
+
   if (fullName.length < 2 || fullName.length > 80) {
     return {
+      fieldValues,
       fieldErrors: {
         full_name: "يرجى إدخال اسم صحيح بين حرفين و80 حرفاً.",
       },
@@ -34,6 +37,7 @@ export async function completeClientProfileAction(
     sanitizedPhone = sanitizeEgyptianPhone(rawPhone);
     if (!sanitizedPhone) {
       return {
+        fieldValues,
         fieldErrors: {
           phone:
             "رقم الهاتف غير صالح. يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678).",
@@ -55,14 +59,24 @@ export async function completeClientProfileAction(
         redirect(`/login?error=wrong_role_${guard.blockedRole}`);
       case "verification_failed":
         return {
+          fieldValues,
           error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
         };
       case "profile_sync_error":
-        return { error: "تعذر تحميل بيانات الحساب. يرجى المحاولة مرة أخرى." };
+        return {
+          fieldValues,
+          error: "تعذر تحميل بيانات الحساب. يرجى المحاولة مرة أخرى.",
+        };
       case "banned_or_deleted":
-        return { error: "حسابك مقيد ولا يمكن تعديل بياناته." };
+        return {
+          fieldValues,
+          error: "حسابك مقيد ولا يمكن تعديل بياناته.",
+        };
       case "incomplete_profile":
-        return { error: "تعذر تحميل بيانات الحساب. يرجى المحاولة مرة أخرى." };
+        return {
+          fieldValues,
+          error: "تعذر تحميل بيانات الحساب. يرجى المحاولة مرة أخرى.",
+        };
     }
   }
 
@@ -79,7 +93,10 @@ export async function completeClientProfileAction(
 
   if (error) {
     console.error("Error completing client profile:", error);
-    return { error: "حدث خطأ أثناء حفظ البيانات. يرجى المحاولة مرة أخرى." };
+    return {
+      fieldValues,
+      error: "حدث خطأ أثناء حفظ البيانات. يرجى المحاولة مرة أخرى.",
+    };
   }
 
   revalidatePath("/login");
@@ -109,8 +126,11 @@ export async function updateClientProfileAction(
   const fullName = String(formData.get("full_name") || "").trim();
   const rawPhone = String(formData.get("phone") || "").trim();
 
+  const fieldValues = { full_name: fullName, phone: rawPhone };
+
   if (fullName.length < 2 || fullName.length > 80) {
     return {
+      fieldValues,
       fieldErrors: {
         full_name: "يرجى إدخال اسم صحيح بين حرفين و80 حرفاً.",
       },
@@ -122,6 +142,7 @@ export async function updateClientProfileAction(
     sanitizedPhone = sanitizeEgyptianPhone(rawPhone);
     if (!sanitizedPhone) {
       return {
+        fieldValues,
         fieldErrors: {
           phone:
             "رقم الهاتف غير صالح. يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678).",
@@ -134,26 +155,40 @@ export async function updateClientProfileAction(
   if (!guard.ok) {
     switch (guard.status) {
       case "unauthenticated":
-        return { error: "يجب تسجيل الدخول أولاً." };
+        return { fieldValues, error: "يجب تسجيل الدخول أولاً." };
       case "unconfirmed":
         await guard.supabase.auth.signOut({ scope: "local" });
-        return { error: "يرجى تأكيد بريدك الإلكتروني أولاً قبل تعديل البيانات." };
+        return {
+          fieldValues,
+          error: "يرجى تأكيد بريدك الإلكتروني أولاً قبل تعديل البيانات.",
+        };
       case "blocked_role":
         await guard.supabase.auth.signOut({ scope: "local" });
-        return { error: getBlockedRoleErrorMessage(guard.blockedRole) };
+        return {
+          fieldValues,
+          error: getBlockedRoleErrorMessage(guard.blockedRole),
+        };
       case "verification_failed":
         return {
+          fieldValues,
           error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
         };
       case "profile_sync_error":
         return {
+          fieldValues,
           error:
             "تعذر العثور على ملف حسابك. يرجى إعادة تسجيل الدخول والمحاولة مرة أخرى.",
         };
       case "banned_or_deleted":
-        return { error: "حسابك مقيد ولا يمكن تعديل البيانات." };
+        return {
+          fieldValues,
+          error: "حسابك مقيد ولا يمكن تعديل البيانات.",
+        };
       case "incomplete_profile":
-        return { error: "تعذر التحقق من بيانات الحساب حالياً." };
+        return {
+          fieldValues,
+          error: "تعذر التحقق من بيانات الحساب حالياً.",
+        };
     }
   }
 
@@ -174,7 +209,10 @@ export async function updateClientProfileAction(
     if (error) {
       console.error("Error updating client profile:", error);
     }
-    return { error: "تعذر حفظ التعديلات. يرجى المحاولة مرة أخرى." };
+    return {
+      fieldValues,
+      error: "تعذر حفظ التعديلات. يرجى المحاولة مرة أخرى.",
+    };
   }
 
   // تحديث أسماء المقيّمين في كافة صفحات الصنايعية التي قيّمها العميل

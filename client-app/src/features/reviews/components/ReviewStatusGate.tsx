@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { LogIn, ShieldAlert, UserCheck } from "lucide-react";
+import { AlertCircle, LogIn, RefreshCw, ShieldAlert, UserCheck } from "lucide-react";
 import type { OwnReview } from "../types";
 
 export interface ReviewStatusGateProps {
   technicianId: string;
   isLoading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   isAuthenticated: boolean;
   profileCompleted: boolean;
   isBanned: boolean;
@@ -20,6 +22,8 @@ export interface ReviewStatusGateProps {
 export function ReviewStatusGate({
   technicianId,
   isLoading,
+  error,
+  onRetry,
   isAuthenticated,
   profileCompleted,
   isBanned,
@@ -35,6 +39,35 @@ export function ReviewStatusGate({
         aria-hidden="true"
         className="h-28 rounded-2xl border border-border bg-elevated animate-pulse"
       />
+    );
+  }
+
+  if (error) {
+    return (
+      <div
+        role="alert"
+        className="rounded-2xl border border-danger/30 bg-danger/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+      >
+        <div className="flex items-start gap-2.5 text-start">
+          <AlertCircle className="size-5 shrink-0 mt-0.5 text-danger" aria-hidden="true" />
+          <div className="space-y-0.5">
+            <h3 className="text-sm font-bold text-danger">
+              تعذر التحقق من حالة التقييم
+            </h3>
+            <p className="text-xs text-foreground/80">{error}</p>
+          </div>
+        </div>
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-border-strong bg-elevated px-4 py-2 text-xs sm:text-sm font-bold text-foreground hover:bg-popover transition-colors cursor-pointer"
+          >
+            <RefreshCw className="size-4" aria-hidden="true" />
+            <span>إعادة المحاولة</span>
+          </button>
+        )}
+      </div>
     );
   }
 

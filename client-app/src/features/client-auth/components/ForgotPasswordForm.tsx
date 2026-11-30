@@ -14,6 +14,7 @@ export function ForgotPasswordForm() {
     requestPasswordResetAction,
     initialState
   );
+  const emailValue = state.fieldValues?.email ?? "";
 
   return (
     <div className="rounded-[var(--radius-card)] border border-border bg-card p-5 sm:p-7 shadow-[var(--card-shadow)] space-y-5">
@@ -48,10 +49,12 @@ export function ForgotPasswordForm() {
 
       <form action={formAction} className="space-y-4" noValidate>
         <Input
+          key={`email-${emailValue}`}
           name="email"
           type="email"
           dir="ltr"
           label="البريد الإلكتروني"
+          defaultValue={emailValue}
           placeholder="name@example.com"
           required
           autoComplete="email"

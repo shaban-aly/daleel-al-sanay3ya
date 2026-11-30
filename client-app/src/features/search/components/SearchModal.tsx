@@ -38,12 +38,9 @@ export function SearchModal() {
   });
 
   const [prevOpen, setPrevOpen] = useState({ isOpen, initialQuery });
-  if (
-    isOpen &&
-    (prevOpen.isOpen !== isOpen || prevOpen.initialQuery !== initialQuery)
-  ) {
+  if (prevOpen.isOpen !== isOpen || prevOpen.initialQuery !== initialQuery) {
     setPrevOpen({ isOpen, initialQuery });
-    setQuery(initialQuery || "");
+    setQuery(isOpen ? initialQuery || "" : "");
     setActiveIndex(-1);
   }
 

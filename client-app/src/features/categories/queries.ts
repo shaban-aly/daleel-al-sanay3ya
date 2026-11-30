@@ -148,7 +148,13 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
     // الاحتفاظ بالاسم الأصلي إذا فشل فك التشفير
   }
 
-  return fetchCategoryBySlug(decodedSlug);
+  const activeCategories = await fetchCategories();
+  const matched = activeCategories.find((cat) => cat.slug === decodedSlug);
+  if (!matched) {
+    return null;
+  }
+
+  return fetchCategoryBySlug(matched.slug);
 }
 
 async function runCategoryTechniciansQuery(
@@ -230,6 +236,26 @@ export async function getCategoryTechnicians(options: {
     options.sort === "rating" ? "rating" : "recent";
   const boundedLimit = Math.min(Math.max(1, limit), 500);
 
+  const activeCategories = await fetchCategories();
+  const matchedCategory = activeCategories.find((cat) => cat.id === categoryId);
+  if (!matchedCategory) return [];
+
+  let slug = options.categorySlug || matchedCategory.slug;
+  if (slug) {
+    try {
+      slug = decodeURIComponent(slug);
+    } catch {
+      // الاحتفاظ بالنص الأصلي
+    }
+  }
+
+  if (normalizedAreaId !== "all") {
+    const availableAreas = await getCategoryAvailableAreas(categoryId, slug);
+    if (!availableAreas.some((area) => area.id === normalizedAreaId)) {
+      return [];
+    }
+  }
+
   if (sanitizedQuery !== "") {
     return runCategoryTechniciansQuery(
       categoryId,
@@ -239,30 +265,6 @@ export async function getCategoryTechnicians(options: {
       verifiedOnly,
       boundedLimit
     );
-  }
-
-  let slug = options.categorySlug;
-  if (!slug) {
-    const supabase = createPublicClient();
-    const { data: cat, error: slugError } = await supabase
-      .from("categories")
-      .select("slug")
-      .eq("id", categoryId)
-      .maybeSingle();
-    if (slugError) {
-      throw new Error(`Failed to resolve category slug: ${slugError.message}`);
-    }
-    if (cat?.slug) {
-      slug = cat.slug;
-    }
-  }
-
-  if (slug) {
-    try {
-      slug = decodeURIComponent(slug);
-    } catch {
-      // الاحتفاظ بالنص الأصلي
-    }
   }
 
   const tags: string[] = slug
@@ -304,7 +306,11 @@ export async function getCategoryAvailableAreas(
 ): Promise<{ id: string; name: string }[]> {
   if (!isValidUuid(categoryId)) return [];
 
-  let decodedSlug = categorySlug;
+  const activeCategories = await fetchCategories();
+  const matchedCategory = activeCategories.find((cat) => cat.id === categoryId);
+  if (!matchedCategory) return [];
+
+  let decodedSlug = categorySlug || matchedCategory.slug;
   if (decodedSlug) {
     try {
       decodedSlug = decodeURIComponent(decodedSlug);

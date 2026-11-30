@@ -30,6 +30,8 @@ export function CompleteProfileForm({
     initialState
   );
   const isRedirecting = Boolean(state.redirectTo);
+  const fullNameValue = state.fieldValues?.full_name ?? initialName;
+  const phoneValue = state.fieldValues?.phone ?? (initialPhone || "");
 
   useEffect(() => {
     const target = state.redirectTo;
@@ -83,10 +85,11 @@ export function CompleteProfileForm({
         </div>
 
         <Input
+          key={`full_name-${fullNameValue}`}
           name="full_name"
           type="text"
           label="الاسم الظاهر مع التقييمات"
-          defaultValue={initialName}
+          defaultValue={fullNameValue}
           placeholder="مثال: أحمد محمود"
           required
           minLength={2}
@@ -97,11 +100,12 @@ export function CompleteProfileForm({
         />
 
         <Input
+          key={`phone-${phoneValue}`}
           name="phone"
           type="tel"
           dir="ltr"
           label="رقم الموبايل (اختياري)"
-          defaultValue={initialPhone || ""}
+          defaultValue={phoneValue}
           placeholder="01012345678"
           autoComplete="tel"
           helperText="لا يظهر رقم هاتفك للعامة في الدليل."

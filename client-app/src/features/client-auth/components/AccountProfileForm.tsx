@@ -28,6 +28,8 @@ export function AccountProfileForm({ profile }: AccountProfileFormProps) {
     updateClientProfileAction,
     initialState
   );
+  const fullNameValue = state.fieldValues?.full_name ?? profile.full_name;
+  const phoneValue = state.fieldValues?.phone ?? (profile.phone || "");
 
   useEffect(() => {
     if (!state.success) return;
@@ -126,10 +128,11 @@ export function AccountProfileForm({ profile }: AccountProfileFormProps) {
         </div>
 
         <Input
+          key={`full_name-${fullNameValue}`}
           name="full_name"
           type="text"
           label="الاسم الكامل"
-          defaultValue={profile.full_name}
+          defaultValue={fullNameValue}
           required
           minLength={2}
           maxLength={80}
@@ -139,11 +142,12 @@ export function AccountProfileForm({ profile }: AccountProfileFormProps) {
         />
 
         <Input
+          key={`phone-${phoneValue}`}
           name="phone"
           type="tel"
           dir="ltr"
           label="رقم الموبايل (اختياري)"
-          defaultValue={profile.phone || ""}
+          defaultValue={phoneValue}
           placeholder="01012345678"
           disabled={profile.is_banned}
           helperText="يظل رقم هاتفك خاصاً بك ولا يُعرض للجمهور."
