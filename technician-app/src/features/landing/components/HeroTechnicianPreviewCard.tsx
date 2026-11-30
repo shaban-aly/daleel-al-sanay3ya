@@ -1,4 +1,4 @@
-import { Heart, MapPin, Phone, ShieldCheck, Star, Wrench } from "lucide-react";
+import { Bookmark, MapPin, Phone, ShieldCheck, Star, Wrench } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 
 /**
@@ -36,7 +36,7 @@ export function HeroTechnicianPreviewCard() {
 
           <div className="absolute end-2.5 top-2.5 z-10" aria-hidden="true">
             <span className="flex size-9 items-center justify-center rounded-full border border-border/70 bg-background/85 text-muted-foreground backdrop-blur-xs">
-              <Heart className="size-4 shrink-0" strokeWidth={2} />
+              <Bookmark className="size-4 shrink-0" strokeWidth={2} />
             </span>
           </div>
 
