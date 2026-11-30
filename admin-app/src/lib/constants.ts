@@ -33,3 +33,7 @@ export async function getAdminContact(): Promise<AdminContactInfo> {
 export async function getAdminContactConfig(): Promise<AdminContactInfo> {
   return getAdminContact();
 }
+
+export function getTurnstileSiteKey(): string {
+  return process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
+}

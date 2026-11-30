@@ -1,10 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getTurnstileSiteKey } from "@/lib/constants";
 import { createServerClient } from "@/lib/supabase/server";
 
 export interface AuthActionState {
   error?: string;
+  fieldErrors?: { captcha?: string };
 }
 
 /**
@@ -16,9 +18,14 @@ export async function signIn(
 ): Promise<AuthActionState> {
   const email = formData.get("email")?.toString().trim();
   const password = formData.get("password")?.toString();
+  const captchaToken = String(formData.get("captchaToken") || "").trim();
 
   if (!email || !password) {
     return { error: "يرجى إدخال البريد الإلكتروني وكلمة المرور" };
+  }
+
+  if (getTurnstileSiteKey() && !captchaToken) {
+    return { fieldErrors: { captcha: "يرجى إتمام التحقق الأمني أولاً." } };
   }
 
   const supabase = await createServerClient();
@@ -26,9 +33,14 @@ export async function signIn(
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
+    ...(captchaToken ? { options: { captchaToken } } : {}),
   });
 
   if (error || !data.user) {
+    const message = error?.message?.toLowerCase() ?? "";
+    if (message.includes("captcha") || message.includes("turnstile")) {
+      return { error: "تعذر التحقق الأمني، يرجى إعادة المحاولة." };
+    }
     return { error: "البريد الإلكتروني أو كلمة المرور غير صحيحة" };
   }
 

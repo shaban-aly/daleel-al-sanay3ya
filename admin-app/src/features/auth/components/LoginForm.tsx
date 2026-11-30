@@ -4,16 +4,27 @@ import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { ShieldCheck, AlertCircle } from "lucide-react";
 import { Button, Input } from "@/components/ui";
+import { getTurnstileSiteKey } from "@/lib/constants";
 import { signIn, type AuthActionState } from "../actions";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 export const LoginForm: React.FC = () => {
   const searchParams = useSearchParams();
   const unauthorizedError = searchParams.get("error") === "unauthorized";
+  const turnstileSiteKey = getTurnstileSiteKey();
+  const [captchaToken, setCaptchaToken] = React.useState("");
+  const [captchaResetKey, setCaptchaResetKey] = React.useState(0);
 
   const [state, formAction, isPending] = React.useActionState<
     AuthActionState | null,
     FormData
-  >(signIn, null);
+  >(async (prevState, formData) => {
+    if (captchaToken) formData.set("captchaToken", captchaToken);
+    const res = await signIn(prevState, formData);
+    setCaptchaToken("");
+    setCaptchaResetKey((k) => k + 1);
+    return res;
+  }, null);
 
   const displayError =
     state?.error ||
@@ -69,6 +80,13 @@ export const LoginForm: React.FC = () => {
           required
           dir="ltr"
           disabled={isPending}
+        />
+
+        <TurnstileWidget
+          siteKey={turnstileSiteKey}
+          onTokenChange={setCaptchaToken}
+          resetKey={captchaResetKey}
+          error={state?.fieldErrors?.captcha}
         />
 
         <Button
