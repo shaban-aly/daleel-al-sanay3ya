@@ -7,3 +7,4 @@ export { AccountProfileForm } from "./AccountProfileForm";
 export { AccountReviewsList } from "./AccountReviewsList";
 export { ClientSignOutButton } from "./ClientSignOutButton";
 export { HeaderAccountButton } from "./HeaderAccountButton";
+export { TurnstileWidget } from "./TurnstileWidget";

@@ -63,5 +63,8 @@ export function mapAuthErrorMessage(message: string): string {
   if (lower.includes("rate limit") || lower.includes("too many requests")) {
     return "تم إرسال عدة محاولات في وقت قصير. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.";
   }
+  if (lower.includes("captcha") || lower.includes("turnstile")) {
+    return "تعذر التحقق الأمني، يرجى إعادة المحاولة أو المتابعة بحساب Google.";
+  }
   return "حدث خطأ غير متوقع أثناء المصادقة. يرجى المحاولة مرة أخرى.";
 }

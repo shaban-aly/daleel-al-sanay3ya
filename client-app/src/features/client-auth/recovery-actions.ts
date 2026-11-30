@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTurnstileSiteKey } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
 import { mapAuthErrorMessage, resolveSafeOrigin } from "./action-helpers";
 import { EMAIL_FORMAT_REGEX } from "./email-validation";
@@ -13,15 +14,21 @@ import {
 
 export async function resendConfirmationEmailAction(
   email: string,
-  nextPath?: string
+  nextPath?: string,
+  captchaToken?: string
 ): Promise<{ error?: string; success?: string }> {
   const cleanEmail = email.trim();
+  const cleanToken = (captchaToken || "").trim();
   if (
     !cleanEmail ||
     cleanEmail.length > 254 ||
     !EMAIL_FORMAT_REGEX.test(cleanEmail)
   ) {
     return { error: "يرجى إدخال بريد إلكتروني صحيح." };
+  }
+
+  if (getTurnstileSiteKey() && !cleanToken) {
+    return { error: "يرجى إتمام التحقق الأمني أولاً." };
   }
 
   const safeNext = getSafeNextPath(nextPath);
@@ -33,6 +40,7 @@ export async function resendConfirmationEmailAction(
     email: cleanEmail,
     options: {
       emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(safeNext)}`,
+      ...(cleanToken ? { captchaToken: cleanToken } : {}),
     },
   });
 
@@ -51,6 +59,7 @@ export async function requestPasswordResetAction(
   formData: FormData
 ): Promise<ClientAuthActionState> {
   const email = String(formData.get("email") || "").trim();
+  const captchaToken = String(formData.get("captchaToken") || "").trim();
 
   if (!email || email.length > 254 || !EMAIL_FORMAT_REGEX.test(email)) {
     return {
@@ -59,11 +68,19 @@ export async function requestPasswordResetAction(
     };
   }
 
+  if (getTurnstileSiteKey() && !captchaToken) {
+    return {
+      fieldValues: { email },
+      fieldErrors: { captcha: "يرجى إتمام التحقق الأمني أولاً." },
+    };
+  }
+
   const origin = await resolveSafeOrigin();
   const supabase = await createClient();
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${origin}/auth/confirm?next=/reset-password`,
+    ...(captchaToken ? { captchaToken } : {}),
   });
 
   if (error) {

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTurnstileSiteKey } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
 import { mapAuthErrorMessage, resolveSafeOrigin } from "./action-helpers";
 import {
@@ -39,6 +40,7 @@ export async function signInWithPasswordAction(
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
   const safeNext = getSafeNextPath(String(formData.get("next") || "/"));
+  const captchaToken = String(formData.get("captchaToken") || "").trim();
 
   if (!email || email.length > 254 || !EMAIL_FORMAT_REGEX.test(email)) {
     return {
@@ -52,11 +54,18 @@ export async function signInWithPasswordAction(
       fieldErrors: { password: "يرجى إدخال كلمة المرور." },
     };
   }
+  if (getTurnstileSiteKey() && !captchaToken) {
+    return {
+      fieldValues: { email },
+      fieldErrors: { captcha: "يرجى إتمام التحقق الأمني أولاً." },
+    };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
+    ...(captchaToken ? { options: { captchaToken } } : {}),
   });
 
   if (error || !data.user) {
@@ -143,6 +152,7 @@ export async function signUpWithPasswordAction(
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
   const safeNext = getSafeNextPath(String(formData.get("next") || "/"));
+  const captchaToken = String(formData.get("captchaToken") || "").trim();
 
   if (fullName.length < 2 || fullName.length > 80) {
     return {
@@ -175,6 +185,13 @@ export async function signUpWithPasswordAction(
     };
   }
 
+  if (getTurnstileSiteKey() && !captchaToken) {
+    return {
+      fieldValues: { full_name: fullName, email },
+      fieldErrors: { captcha: "يرجى إتمام التحقق الأمني أولاً." },
+    };
+  }
+
   const origin = await resolveSafeOrigin();
   const supabase = await createClient();
 
@@ -184,6 +201,7 @@ export async function signUpWithPasswordAction(
     options: {
       data: { full_name: fullName, account_type: "client" },
       emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(safeNext)}`,
+      ...(captchaToken ? { captchaToken } : {}),
     },
   });
 

@@ -4,11 +4,14 @@ import { useState, useTransition } from "react";
 import { MailCheck, AlertCircle, CheckCircle2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui";
 import { resendConfirmationEmailAction } from "../recovery-actions";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 export interface ResendConfirmationBoxProps {
   email: string;
   nextPath?: string;
 }
+
+const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
 
 const GMAIL_SEARCH_QUERY =
   'in:anywhere ("Confirm Your Signup" OR "Confirm Your Email" OR "تأكيد" OR "دليل الصنايعية")';
@@ -38,13 +41,23 @@ export function ResendConfirmationBox({
   nextPath = "/",
 }: ResendConfirmationBoxProps) {
   const [isPending, startTransition] = useTransition();
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const [captchaError, setCaptchaError] = useState<string | undefined>(undefined);
   const [feedback, setFeedback] = useState<{ error?: string; success?: string }>({});
   const webmailProvider = resolveWebmailProvider(email);
 
   const handleResend = () => {
     setFeedback({});
+    setCaptchaError(undefined);
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setCaptchaError("يرجى إتمام التحقق الأمني أولاً.");
+      return;
+    }
     startTransition(async () => {
-      const result = await resendConfirmationEmailAction(email, nextPath);
+      const result = await resendConfirmationEmailAction(email, nextPath, captchaToken);
+      setCaptchaToken("");
+      setCaptchaResetKey((k) => k + 1);
       setFeedback(result);
     });
   };
@@ -86,6 +99,18 @@ export function ResendConfirmationBox({
           )}
         </div>
       </div>
+
+      {TURNSTILE_SITE_KEY && (
+        <TurnstileWidget
+          siteKey={TURNSTILE_SITE_KEY}
+          onTokenChange={(nextToken) => {
+            setCaptchaToken(nextToken);
+            if (nextToken) setCaptchaError(undefined);
+          }}
+          resetKey={captchaResetKey}
+          error={captchaError}
+        />
+      )}
 
       {feedback.error && (
         <div

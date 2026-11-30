@@ -55,3 +55,10 @@ export function getTechnicianPortalUrl(): string {
 export function getSiteUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") || "http://localhost:3000";
 }
+
+/**
+ * مفتاح موقع Cloudflare Turnstile لحماية نماذج المصادقة (اختياري)
+ */
+export function getTurnstileSiteKey(): string {
+  return process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
+}

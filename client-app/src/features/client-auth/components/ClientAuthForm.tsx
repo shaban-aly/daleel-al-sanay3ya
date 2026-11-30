@@ -16,6 +16,7 @@ import {
   type ClientAuthActionState,
 } from "../types";
 import { ResendConfirmationBox } from "./ResendConfirmationBox";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 export interface ClientAuthFormProps {
   nextPath?: string;
@@ -24,6 +25,7 @@ export interface ClientAuthFormProps {
 }
 
 const initialState: ClientAuthActionState = {};
+const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
 
 const URL_ERROR_MAP: Record<string, string> = {
   restricted: "تم تقييد أو حذف هذا الحساب من قِبل الإدارة ولا يمكن تسجيل الدخول.",
@@ -42,12 +44,26 @@ export function ClientAuthForm({
   const router = useRouter();
   const { refresh } = useClientSession();
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [loginState, loginAction, isLoginPending] = useActionState(
-    signInWithPasswordAction,
+    async (prev: ClientAuthActionState, formData: FormData) => {
+      if (captchaToken) formData.set("captchaToken", captchaToken);
+      const res = await signInWithPasswordAction(prev, formData);
+      setCaptchaToken("");
+      setCaptchaResetKey((k) => k + 1);
+      return res;
+    },
     initialState
   );
   const [signupState, signupAction, isSignupPending] = useActionState(
-    signUpWithPasswordAction,
+    async (prev: ClientAuthActionState, formData: FormData) => {
+      if (captchaToken) formData.set("captchaToken", captchaToken);
+      const res = await signUpWithPasswordAction(prev, formData);
+      setCaptchaToken("");
+      setCaptchaResetKey((k) => k + 1);
+      return res;
+    },
     initialState
   );
 
@@ -256,6 +272,13 @@ export function ClientAuthForm({
             </Link>
           </div>
         )}
+
+        <TurnstileWidget
+          siteKey={TURNSTILE_SITE_KEY}
+          onTokenChange={setCaptchaToken}
+          resetKey={captchaResetKey}
+          error={activeState.fieldErrors?.captcha}
+        />
 
         <Button
           type="submit"

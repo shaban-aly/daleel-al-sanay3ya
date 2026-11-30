@@ -62,5 +62,6 @@ export interface ClientAuthActionState {
     password?: string;
     confirmPassword?: string;
     phone?: string;
+    captcha?: string;
   };
 }

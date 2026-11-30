@@ -1,17 +1,27 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Mail, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 import { requestPasswordResetAction } from "../recovery-actions";
 import type { ClientAuthActionState } from "../types";
+import { TurnstileWidget } from "./TurnstileWidget";
 
 const initialState: ClientAuthActionState = {};
+const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
 
 export function ForgotPasswordForm() {
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [state, formAction, isPending] = useActionState(
-    requestPasswordResetAction,
+    async (prev: ClientAuthActionState, formData: FormData) => {
+      if (captchaToken) formData.set("captchaToken", captchaToken);
+      const res = await requestPasswordResetAction(prev, formData);
+      setCaptchaToken("");
+      setCaptchaResetKey((k) => k + 1);
+      return res;
+    },
     initialState
   );
   const emailValue = state.fieldValues?.email ?? "";
@@ -60,6 +70,13 @@ export function ForgotPasswordForm() {
           autoComplete="email"
           icon={<Mail className="size-4" />}
           error={state.fieldErrors?.email}
+        />
+
+        <TurnstileWidget
+          siteKey={TURNSTILE_SITE_KEY}
+          onTokenChange={setCaptchaToken}
+          resetKey={captchaResetKey}
+          error={state.fieldErrors?.captcha}
         />
 
         <Button
