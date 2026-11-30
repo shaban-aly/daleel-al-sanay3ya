@@ -116,7 +116,9 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
   };
 
   const handleModalFeedback = (fb: TaxonomyFeedback) => {
-    closeModal();
+    if (fb.type === "success") {
+      closeModal();
+    }
     setFeedback(fb);
   };
 

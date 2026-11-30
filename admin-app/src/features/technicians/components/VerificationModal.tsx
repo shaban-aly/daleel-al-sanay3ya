@@ -3,13 +3,7 @@
 import * as React from "react";
 import { Modal, Button, Badge } from "@/components/ui";
 import {
-  ShieldCheck,
-  BadgeCheck,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  Phone,
-  MessageSquare,
+  ShieldCheck, BadgeCheck, CheckCircle2, XCircle, AlertCircle, Phone, MessageSquare, X,
 } from "lucide-react";
 import { IdCardPreviewPanel } from "./IdCardPreviewPanel";
 import { RejectionForm } from "./RejectionForm";
@@ -21,10 +15,12 @@ export interface VerificationModalProps {
   isOpen: boolean;
   onClose: () => void;
   technician: TechnicianListItem | null;
-  onApprove: (tech: TechnicianListItem) => Promise<void>;
-  onReject: (tech: TechnicianListItem, reason: string) => Promise<void>;
+  onApprove: (tech: TechnicianListItem) => Promise<unknown>;
+  onReject: (tech: TechnicianListItem, reason: string) => Promise<unknown>;
   onToggleVerified: (tech: TechnicianListItem) => Promise<void>;
   isProcessing: boolean;
+  modalError?: string | null;
+  onClearError?: () => void;
 }
 
 export const VerificationModal: React.FC<VerificationModalProps> = ({
@@ -35,6 +31,8 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
   onReject,
   onToggleVerified,
   isProcessing,
+  modalError,
+  onClearError,
 }) => {
   const [fetchResult, setFetchResult] = React.useState<{
     key: string;
@@ -52,6 +50,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
   if (resetKey !== prevResetKey) {
     setPrevResetKey(resetKey);
     setIsRejectFormOpen(false);
+    setFetchResult(null);
   }
 
   const isCurrentImage = Boolean(idCardKey && fetchResult?.key === idCardKey);
@@ -92,14 +91,6 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
   }, [idCardKey, technician?.id_card_path]);
 
   if (!technician) return null;
-
-  const handleApprove = async () => {
-    await onApprove(technician);
-  };
-
-  const handleConfirmReject = async (reason: string) => {
-    await onReject(technician, reason);
-  };
 
   const isApproved = technician.verification_status === "approved";
   const isAdminManaged = technician.user_id === null;
@@ -146,7 +137,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
               <Button
                 type="button"
                 variant="action"
-                onClick={handleApprove}
+                onClick={() => onApprove(technician)}
                 isLoading={isProcessing}
                 loadingText="جاري الاعتماد…"
                 className="w-full sm:w-auto"
@@ -160,6 +151,27 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
       }
     >
       <div className="space-y-4 py-1 text-sm text-foreground">
+        {modalError && (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-2.5 rounded-xl bg-danger/15 border border-danger p-3 text-xs font-semibold text-foreground"
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              <AlertCircle className="size-4 text-danger shrink-0 mt-0.5" aria-hidden="true" />
+              <span className="leading-relaxed">{modalError}</span>
+            </div>
+            {onClearError && (
+              <button
+                type="button"
+                onClick={onClearError}
+                aria-label="إغلاق رسالة الخطأ"
+                className="text-muted-foreground hover:text-foreground shrink-0 rounded p-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
         {/* بيانات الصنايعي الأساسية */}
         <div className="bg-card border border-border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div>
@@ -176,9 +188,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
             <span className="text-muted-foreground block mb-0.5">الحالة ونوع الحساب:</span>
             <div className="flex items-center gap-2 flex-wrap">
               <Badge variant={technician.verification_status}>
-                {technician.verification_status === "approved"
-                  ? "حساب معتمد"
-                  : undefined}
+                {technician.verification_status === "approved" ? "حساب معتمد" : undefined}
               </Badge>
               {technician.is_verified && (
                 <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold bg-accent text-on-accent">
@@ -208,30 +218,19 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
               }`}
             >
               <BadgeCheck className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                {technician.is_verified
-                  ? "إزالة شارة موثق"
-                  : "منح شارة موثق يدوياً"}
-              </span>
+              <span>{technician.is_verified ? "إزالة شارة موثق" : "منح شارة موثق يدوياً"}</span>
             </button>
           </div>
 
           <div>
             <span className="text-muted-foreground block mb-0.5">رقم الهاتف:</span>
             {telUrl ? (
-              <a
-                href={telUrl}
-                className="font-mono tabular-nums text-foreground font-medium flex items-center gap-1 hover:text-accent"
-                dir="ltr"
-              >
+              <a href={telUrl} className="font-mono tabular-nums text-foreground font-medium flex items-center gap-1 hover:text-accent" dir="ltr">
                 <Phone className="size-3.5 text-accent shrink-0" aria-hidden="true" />
                 <span>{technician.phone}</span>
               </a>
             ) : (
-              <span
-                className="font-mono tabular-nums text-muted-foreground font-medium flex items-center gap-1"
-                dir="ltr"
-              >
+              <span className="font-mono tabular-nums text-muted-foreground font-medium flex items-center gap-1" dir="ltr">
                 <Phone className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{technician.phone || "غير متوفر"}</span>
               </span>
@@ -241,21 +240,12 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           <div>
             <span className="text-muted-foreground block mb-0.5">رقم الواتساب:</span>
             {whatsappUrl ? (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono tabular-nums text-action font-medium flex items-center gap-1 hover:underline"
-                dir="ltr"
-              >
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="font-mono tabular-nums text-action font-medium flex items-center gap-1 hover:underline" dir="ltr">
                 <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{technician.whatsapp}</span>
               </a>
             ) : (
-              <span
-                className="font-mono tabular-nums text-muted-foreground font-medium flex items-center gap-1"
-                dir="ltr"
-              >
+              <span className="font-mono tabular-nums text-muted-foreground font-medium flex items-center gap-1" dir="ltr">
                 <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{technician.whatsapp || "غير متوفر"}</span>
               </span>
@@ -289,7 +279,9 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
         {isRejectFormOpen && (
           <RejectionForm
             onCancel={() => setIsRejectFormOpen(false)}
-            onConfirm={handleConfirmReject}
+            onConfirm={async (reason) => {
+              await onReject(technician, reason);
+            }}
             isProcessing={isProcessing}
           />
         )}

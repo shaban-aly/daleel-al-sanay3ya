@@ -2,20 +2,30 @@
 
 import * as React from "react";
 import { Modal, Button } from "@/components/ui";
-import { AlertTriangle, Trash2 } from "lucide-react";
+import { AlertCircle, AlertTriangle, Trash2, X } from "lucide-react";
 import type { TechnicianListItem } from "../types";
 
 export interface ConfirmDeleteUnclaimedModalProps {
   isOpen: boolean;
   onClose: () => void;
   technician: TechnicianListItem | null;
-  onConfirmDelete: (tech: TechnicianListItem) => Promise<void>;
+  onConfirmDelete: (tech: TechnicianListItem) => Promise<unknown>;
   isProcessing: boolean;
+  modalError?: string | null;
+  onClearError?: () => void;
 }
 
 export const ConfirmDeleteUnclaimedModal: React.FC<
   ConfirmDeleteUnclaimedModalProps
-> = ({ isOpen, onClose, technician, onConfirmDelete, isProcessing }) => {
+> = ({
+  isOpen,
+  onClose,
+  technician,
+  onConfirmDelete,
+  isProcessing,
+  modalError,
+  onClearError,
+}) => {
   if (!technician || technician.user_id !== null) return null;
 
   const remainingDays =
@@ -63,6 +73,31 @@ export const ConfirmDeleteUnclaimedModal: React.FC<
       }
     >
       <div className="space-y-4 py-1 text-sm text-foreground">
+        {modalError && (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-2.5 rounded-xl bg-danger/15 border border-danger p-3 text-xs font-semibold text-foreground"
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              <AlertCircle
+                className="size-4 text-danger shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <span className="leading-relaxed">{modalError}</span>
+            </div>
+            {onClearError && (
+              <button
+                type="button"
+                onClick={onClearError}
+                aria-label="إغلاق رسالة الخطأ"
+                className="text-muted-foreground hover:text-foreground shrink-0 rounded p-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="bg-danger/10 border border-danger/30 rounded-xl p-3.5 text-xs space-y-1.5">
           <p className="font-bold text-danger">
             تحذير: هذا الإجراء نهائي ولا يمكن التراجع عنه!

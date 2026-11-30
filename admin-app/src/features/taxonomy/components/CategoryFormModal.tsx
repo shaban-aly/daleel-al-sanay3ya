@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AlertCircle } from "lucide-react";
 import { Input, Button, Modal } from "@/components/ui";
 import {
   Category,
@@ -34,6 +35,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
   const [shortName, setShortName] = React.useState("");
   const [sortOrder, setSortOrder] = React.useState(0);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
 
   const [prevTrigger, setPrevTrigger] = React.useState<{
@@ -68,6 +70,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
         setSortOrder(defaultSortOrder);
       }
       setErrors({});
+      setSubmitError(null);
     }
   }
 
@@ -77,11 +80,11 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
       setErrors({ name: "اسم المهنة مطلوب" });
       return;
     }
+    setSubmitError(null);
 
     startTransition(async () => {
-      let res;
-      if (category) {
-        res = await updateCategory(category.id, {
+      try {
+        const payload = {
           name,
           slug,
           icon,
@@ -89,32 +92,23 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
           plural_title: pluralTitle,
           short_name: shortName,
           sort_order: sortOrder,
-        });
-      } else {
-        res = await createCategory({
-          name,
-          slug,
-          icon,
-          technician_title: technicianTitle,
-          plural_title: pluralTitle,
-          short_name: shortName,
-          sort_order: sortOrder,
-        });
-      }
+        };
+        const res = category
+          ? await updateCategory(category.id, payload)
+          : await createCategory(payload);
 
-      if (res.success) {
-        onFeedback({
-          type: "success",
-          message: category
-            ? "تم تحديث المهنة بنجاح."
-            : "تمت إضافة المهنة الجديدة بنجاح.",
-        });
-        onClose();
-      } else {
-        onFeedback({
-          type: "error",
-          message: res.error || "حدث خطأ أثناء حفظ المهنة.",
-        });
+        if (res.success) {
+          onFeedback({
+            type: "success",
+            message: category
+              ? "تم تحديث المهنة بنجاح."
+              : "تمت إضافة المهنة الجديدة بنجاح.",
+          });
+        } else {
+          setSubmitError(res.error || "حدث خطأ أثناء حفظ المهنة.");
+        }
+      } catch {
+        setSubmitError("حدث خطأ غير متوقع أثناء حفظ المهنة.");
       }
     });
   };
@@ -154,6 +148,16 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
       }
     >
       <form id={formId} onSubmit={handleSubmit} autoComplete="off" className="space-y-4 pt-2">
+        {submitError && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-danger/15 border border-danger text-xs font-semibold text-foreground flex items-center gap-2"
+          >
+            <AlertCircle className="size-4 text-danger shrink-0" aria-hidden="true" />
+            <span>{submitError}</span>
+          </div>
+        )}
+
         <Input
           label="اسم المهنة"
           placeholder="مثال: سباكة وصحي، كهربائي منازل…"

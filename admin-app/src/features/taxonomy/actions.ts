@@ -236,7 +236,6 @@ export async function toggleCategoryActive(
     revalidatePath("/taxonomy");
     revalidatePath("/technicians");
     revalidatePath("/subscriptions");
-    revalidatePath("/subscriptions");
 
     const tags = await resolveTaxonomyTechniciansTags(
       access.supabase,

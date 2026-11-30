@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useModalError } from "@/lib/hooks";
 import { Pagination } from "@/components/ui";
 import { TechniciansTable } from "./TechniciansTable";
 import { TechniciansModals } from "./TechniciansModals";
@@ -42,6 +43,21 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   } = useTechnicianActions(initialTechnicians, categories, areas);
 
   const filters = useTechnicianFilters(technicians, categories, areas);
+  const { modalError, setModalError } = useModalError(
+    filters.activeModal,
+    filters.activeId
+  );
+
+  const handleCloseModal = React.useCallback(() => {
+    setModalError(null);
+    filters.closeModal();
+  }, [setModalError, filters]);
+
+  const handleModalActionSuccess = React.useCallback(() => {
+    setModalError(null);
+    filters.closeModal();
+    router.refresh();
+  }, [setModalError, filters, router]);
 
   const activeTech = React.useMemo<TechnicianListItem | null>(() => {
     if (!filters.activeId) return null;
@@ -136,18 +152,41 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
         categories={categories}
         areas={areas}
         isProcessing={isProcessing}
-        onClose={filters.closeModal}
-        onApprove={handleApprove}
-        onReject={handleReject}
-        onToggleVerified={handleToggleVerified}
-        onExtendSubscription={handleExtendSubscription}
-        onDeleteUnclaimed={handleDeleteUnclaimed}
+        modalError={modalError}
+        onClearError={() => setModalError(null)}
+        onClose={handleCloseModal}
+        onApprove={(tech) => {
+          setModalError(null);
+          return handleApprove(tech, handleModalActionSuccess, setModalError);
+        }}
+        onReject={(tech, reason) => {
+          setModalError(null);
+          return handleReject(tech, reason, handleModalActionSuccess, setModalError);
+        }}
+        onToggleVerified={async (tech) => {
+          setModalError(null);
+          await handleToggleVerified(tech, setModalError);
+        }}
+        onExtendSubscription={(tech, days) => {
+          setModalError(null);
+          return handleExtendSubscription(
+            tech,
+            days,
+            handleModalActionSuccess,
+            setModalError
+          );
+        }}
+        onDeleteUnclaimed={(tech) => {
+          setModalError(null);
+          return handleDeleteUnclaimed(
+            tech,
+            handleModalActionSuccess,
+            setModalError
+          );
+        }}
         onTechnicianAdded={handleTechnicianAdded}
         onUpdateTechnician={(tech, payload) =>
-          handleUpdateTechnician(tech, payload, () => {
-            filters.closeModal();
-            router.refresh();
-          })
+          handleUpdateTechnician(tech, payload, handleModalActionSuccess)
         }
       />
     </div>

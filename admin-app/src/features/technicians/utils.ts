@@ -1,17 +1,65 @@
 import {
   formatEgyptianWhatsAppUrl,
   sanitizePhoneNumber,
+  sanitizeWhatsappNumber,
 } from "@/lib/utils";
 import type { TechnicianListItem } from "./types";
 
 export const EXPIRING_SOON_DAYS = 5;
 const EXPIRING_SOON_MS = EXPIRING_SOON_DAYS * 24 * 60 * 60 * 1000;
+const MAX_FULL_NAME_LENGTH = 100;
+const MAX_BIO_LENGTH = 1000;
 
 /**
- * تحديد ما إذا كان الصنايعي معتمداً ونشطاً وينتهي اشتراكه خلال 5 أيام أو أقل
+ * التحقق المسبق في الواجهة من صحة الحقول الأساسية للصنايعي قبل رفع الصورة
+ */
+export function validateTechnicianFormFields(input: {
+  fullName: string;
+  categoryId: string;
+  areaId: string;
+  phone: string;
+  whatsapp: string;
+  bio: string;
+}): string | null {
+  const trimmedName = input.fullName.trim();
+  if (!trimmedName || trimmedName.length < 2) {
+    return "يرجى إدخال اسم الصنايعي الكامل (حرفان على الأقل)";
+  }
+  if (trimmedName.length > MAX_FULL_NAME_LENGTH) {
+    return `الاسم الكامل يجب ألا يتجاوز ${MAX_FULL_NAME_LENGTH} حرف`;
+  }
+  if (!input.categoryId) {
+    return "يرجى اختيار مهنة الصنايعي";
+  }
+  if (!input.areaId) {
+    return "يرجى اختيار المنطقة التابع لها";
+  }
+  if (!input.phone.trim()) {
+    return "يرجى إدخال رقم هاتف الصنايعي";
+  }
+  const cleanPhone = sanitizePhoneNumber(input.phone);
+  if (!/^01[0125][0-9]{8}$/.test(cleanPhone)) {
+    return "رقم الهاتف غير صالح، يجب أن يكون رقم محمول مصري (01xxxxxxxxx)";
+  }
+  if (!input.whatsapp.trim()) {
+    return "يرجى إدخال رقم الواتساب";
+  }
+  const cleanWhatsapp = sanitizeWhatsappNumber(input.whatsapp);
+  if (!/^201[0125][0-9]{8}$/.test(cleanWhatsapp)) {
+    return "رقم الواتساب غير صالح، يجب أن يبدأ بـ 01 أو 201 ويتكون من أرقام صحيحة";
+  }
+  if (input.bio.trim().length > MAX_BIO_LENGTH) {
+    return `النبذة المختصرة يجب ألا تتجاوز ${MAX_BIO_LENGTH} حرف`;
+  }
+  return null;
+}
+
+/**
+ * تحديد ما إذا كان الصنايعي معتمداً ونشطاً ولا يوجد لديه إيصال معلق وينتهي اشتراكه خلال 5 أيام أو أقل
  */
 export function isTechnicianExpiringSoon(tech: TechnicianListItem): boolean {
   if (
+    tech.has_pending_receipt ||
     tech.verification_status !== "approved" ||
     !tech.is_active ||
     !tech.subscription_ends_at

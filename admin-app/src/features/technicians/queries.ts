@@ -211,8 +211,12 @@ export async function fetchTechnicians(
   }
 
   const rawRows = techRes.data as unknown as RawTechnicianRow[];
+  const filteredRows =
+    status === "expiring"
+      ? rawRows.filter((item) => !pendingTechIds.has(item.id))
+      : rawRows;
 
-  return rawRows.map((item) => {
+  return filteredRows.map((item) => {
     const rawCat = Array.isArray(item.categories)
       ? item.categories[0]
       : item.categories;

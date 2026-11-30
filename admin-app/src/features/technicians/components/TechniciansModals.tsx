@@ -19,23 +19,22 @@ export interface TechniciansModalsProps {
   categories: Category[];
   areas: Area[];
   isProcessing: boolean;
+  modalError?: string | null;
+  onClearError?: () => void;
   onClose: () => void;
-  onApprove: (tech: TechnicianListItem, onSuccess?: () => void) => Promise<void>;
+  onApprove: (tech: TechnicianListItem) => Promise<{ ok: boolean; error?: string }>;
   onReject: (
     tech: TechnicianListItem,
-    reason: string,
-    onSuccess?: () => void
-  ) => Promise<void>;
+    reason: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   onToggleVerified: (tech: TechnicianListItem) => Promise<void>;
   onExtendSubscription: (
     tech: TechnicianListItem,
-    days: number,
-    onSuccess?: () => void
-  ) => Promise<void>;
+    days: number
+  ) => Promise<{ ok: boolean; error?: string }>;
   onDeleteUnclaimed: (
-    tech: TechnicianListItem,
-    onSuccess?: () => void
-  ) => Promise<void>;
+    tech: TechnicianListItem
+  ) => Promise<{ ok: boolean; error?: string }>;
   onTechnicianAdded: (newTech: { id: string; fullName: string }) => void;
   onUpdateTechnician: (
     tech: TechnicianListItem,
@@ -49,6 +48,8 @@ export const TechniciansModals: React.FC<TechniciansModalsProps> = ({
   categories,
   areas,
   isProcessing,
+  modalError,
+  onClearError,
   onClose,
   onApprove,
   onReject,
@@ -97,20 +98,22 @@ export const TechniciansModals: React.FC<TechniciansModalsProps> = ({
         isOpen={activeModal === "verify" && Boolean(verificationModalTech)}
         onClose={onClose}
         technician={verificationModalTech}
-        onApprove={(tech) => onApprove(tech, onClose)}
-        onReject={(tech, reason) => onReject(tech, reason, onClose)}
+        onApprove={onApprove}
+        onReject={onReject}
         onToggleVerified={onToggleVerified}
         isProcessing={isProcessing}
+        modalError={modalError}
+        onClearError={onClearError}
       />
 
       <ExtendSubscriptionModal
         isOpen={activeModal === "extend" && Boolean(extendModalTech)}
         onClose={onClose}
         technician={extendModalTech}
-        onConfirmExtend={(tech, days) =>
-          onExtendSubscription(tech, days, onClose)
-        }
+        onConfirmExtend={onExtendSubscription}
         isProcessing={isProcessing}
+        modalError={modalError}
+        onClearError={onClearError}
       />
 
       <TechnicianEngagementModal
@@ -123,8 +126,10 @@ export const TechniciansModals: React.FC<TechniciansModalsProps> = ({
         isOpen={activeModal === "delete" && Boolean(deleteModalTech)}
         onClose={onClose}
         technician={deleteModalTech}
-        onConfirmDelete={(tech) => onDeleteUnclaimed(tech, onClose)}
+        onConfirmDelete={onDeleteUnclaimed}
         isProcessing={isProcessing}
+        modalError={modalError}
+        onClearError={onClearError}
       />
 
       <AddTechnicianModal

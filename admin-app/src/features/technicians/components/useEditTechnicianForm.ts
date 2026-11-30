@@ -4,6 +4,8 @@ import * as React from "react";
 import { validateImageFile } from "@/lib/storage";
 import { sanitizePhoneNumber } from "@/lib/utils";
 import { uploadAdminAvatar } from "../avatar-upload";
+import { cleanupOrphanedAdminAvatarAction } from "../management-actions";
+import { validateTechnicianFormFields } from "../utils";
 import type { TechnicianListItem } from "../types";
 import type { EditTechnicianPayload } from "./EditTechnicianModal";
 
@@ -24,14 +26,35 @@ export function useEditTechnicianForm(
   );
   const [avatarRemoved, setAvatarRemoved] = React.useState(false);
   const avatarPreviewRef = React.useRef<string | null>(null);
+  const uploadedAvatarRef = React.useRef<{
+    file: File;
+    uploadedPath: string;
+  } | null>(null);
+  const awaitingSaveResultRef = React.useRef(false);
   const [isUploading, setIsUploading] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const [error, setErrorState] = React.useState<string | null>(null);
 
   const revokePreview = React.useCallback(() => {
     if (avatarPreviewRef.current) {
       URL.revokeObjectURL(avatarPreviewRef.current);
       avatarPreviewRef.current = null;
     }
+  }, []);
+
+  const cleanupPendingUpload = React.useCallback(() => {
+    const pending = uploadedAvatarRef.current;
+    if (pending) {
+      uploadedAvatarRef.current = null;
+      void cleanupOrphanedAdminAvatarAction(pending.uploadedPath);
+    }
+  }, []);
+
+  const setError = React.useCallback((message: string | null) => {
+    if (awaitingSaveResultRef.current && message) {
+      awaitingSaveResultRef.current = false;
+      uploadedAvatarRef.current = null;
+    }
+    setErrorState(message);
   }, []);
 
   const prevOpenKeyRef = React.useRef<string | null>(null);
@@ -59,12 +82,23 @@ export function useEditTechnicianForm(
       setAvatarFile(null);
       setObjectPreviewUrl(null);
       setAvatarRemoved(false);
-      setError(null);
+      uploadedAvatarRef.current = null;
+      awaitingSaveResultRef.current = false;
+      setErrorState(null);
     } else if (!currentKey) {
       revokePreview();
+      if (
+        uploadedAvatarRef.current &&
+        uploadedAvatarRef.current.uploadedPath === technician?.avatar_url
+      ) {
+        uploadedAvatarRef.current = null;
+      } else {
+        cleanupPendingUpload();
+      }
+      awaitingSaveResultRef.current = false;
     }
     prevOpenKeyRef.current = currentKey;
-  }, [isOpen, technician, revokePreview]);
+  }, [isOpen, technician, revokePreview, cleanupPendingUpload]);
 
   React.useEffect(() => () => revokePreview(), [revokePreview]);
 
@@ -91,8 +125,11 @@ export function useEditTechnicianForm(
 
   const handleAvatarSelect = (file: File) => {
     const validation = validateImageFile(file);
-    if (!validation.ok) return setError(validation.error);
-    setError(null);
+    if (!validation.ok) return setErrorState(validation.error);
+    setErrorState(null);
+    if (uploadedAvatarRef.current && uploadedAvatarRef.current.file !== file) {
+      cleanupPendingUpload();
+    }
     revokePreview();
     const nextUrl = URL.createObjectURL(file);
     avatarPreviewRef.current = nextUrl;
@@ -102,6 +139,7 @@ export function useEditTechnicianForm(
   };
 
   const handleAvatarRemove = () => {
+    cleanupPendingUpload();
     revokePreview();
     setAvatarFile(null);
     setObjectPreviewUrl(null);
@@ -110,26 +148,18 @@ export function useEditTechnicianForm(
 
   const buildValidatedPayload = async (): Promise<EditTechnicianPayload | null> => {
     if (!technician) return null;
-    setError(null);
+    setErrorState(null);
 
-    if (!fullName.trim() || fullName.trim().length < 2) {
-      setError("يرجى إدخال اسم الصنايعي الكامل (حرفان على الأقل)");
-      return null;
-    }
-    if (!categoryId) {
-      setError("يرجى اختيار مهنة الصنايعي");
-      return null;
-    }
-    if (!areaId) {
-      setError("يرجى اختيار المنطقة التابع لها");
-      return null;
-    }
-    if (!phone.trim()) {
-      setError("يرجى إدخال رقم هاتف الصنايعي");
-      return null;
-    }
-    if (!whatsapp.trim()) {
-      setError("يرجى إدخال رقم الواتساب");
+    const fieldError = validateTechnicianFormFields({
+      fullName,
+      categoryId,
+      areaId,
+      phone,
+      whatsapp,
+      bio,
+    });
+    if (fieldError) {
+      setErrorState(fieldError);
       return null;
     }
 
@@ -139,12 +169,23 @@ export function useEditTechnicianForm(
         ? null
         : technician.avatar_url;
       if (avatarFile) {
-        const uploadRes = await uploadAdminAvatar(avatarFile);
-        if (!uploadRes.ok) {
-          setError(uploadRes.error);
-          return null;
+        if (uploadedAvatarRef.current?.file === avatarFile) {
+          finalAvatarUrl = uploadedAvatarRef.current.uploadedPath;
+        } else {
+          const uploadRes = await uploadAdminAvatar(avatarFile);
+          if (!uploadRes.ok) {
+            setErrorState(uploadRes.error);
+            return null;
+          }
+          uploadedAvatarRef.current = {
+            file: avatarFile,
+            uploadedPath: uploadRes.filePath,
+          };
+          finalAvatarUrl = uploadRes.filePath;
         }
-        finalAvatarUrl = uploadRes.filePath;
+        awaitingSaveResultRef.current = true;
+      } else {
+        awaitingSaveResultRef.current = false;
       }
 
       return {

@@ -152,6 +152,40 @@ async function removeAvatarFromStorage(
   }
 }
 
+async function cleanupUnreferencedAdminAvatar(
+  supabase: AdminSupabaseClient,
+  candidate: unknown,
+  existingAvatarPath?: string | null
+): Promise<void> {
+  const raw = typeof candidate === "string" ? candidate.trim() : "";
+  const sanitized = sanitizeStoragePath(raw);
+  if (
+    !sanitized ||
+    !sanitized.startsWith("admin-managed/") ||
+    !AVATAR_PATH_REGEX.test(sanitized)
+  ) {
+    return;
+  }
+
+  if (existingAvatarPath !== undefined) {
+    if (sanitized === existingAvatarPath) return;
+  } else {
+    const { data, error } = await supabase
+      .from("technicians")
+      .select("id")
+      .eq("avatar_url", sanitized)
+      .limit(1)
+      .maybeSingle();
+    if (error || data) return;
+  }
+
+  await removeAvatarFromStorage(
+    supabase,
+    sanitized,
+    "Failed to clean up orphaned admin avatar:"
+  );
+}
+
 function matchesImageMagicBytes(buffer: Buffer, mimeType: string): boolean {
   switch (mimeType) {
     case "image/jpeg":
@@ -269,8 +303,14 @@ export async function createTechnicianByAdminAction(
   formData: CreateAdminTechnicianInput
 ): Promise<TechnicianActionResult<{ id: string }>> {
   try {
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
     const validated = validateTechnicianFields(formData);
     if (!validated.ok) {
+      await cleanupUnreferencedAdminAvatar(access.supabase, formData.avatarUrl);
       return { success: false, error: validated.error };
     }
     const {
@@ -289,15 +329,11 @@ export async function createTechnicianByAdminAction(
         : 30;
 
     if (!isValidPositiveInt(subscriptionDays, 0, 365)) {
+      await cleanupUnreferencedAdminAvatar(access.supabase, safeAvatarUrl);
       return {
         success: false,
         error: "فترة الاشتراك يجب أن تكون عدداً صحيحاً بين 0 و 365 يوماً",
       };
-    }
-
-    const access = await verifyAdminAccess();
-    if (!access.ok) {
-      return { success: false, error: access.error };
     }
 
     const { data: newId, error } = await access.supabase.rpc(
@@ -316,13 +352,7 @@ export async function createTechnicianByAdminAction(
 
     if (error) {
       console.error("Error creating admin-managed technician:", error.message);
-      if (safeAvatarUrl && safeAvatarUrl.startsWith("admin-managed/")) {
-        await removeAvatarFromStorage(
-          access.supabase,
-          safeAvatarUrl,
-          "Failed to clean up orphaned admin avatar:"
-        );
-      }
+      await cleanupUnreferencedAdminAvatar(access.supabase, safeAvatarUrl);
       return {
         success: false,
         error: mapMutationError(error, "فشل إنشاء حساب الصنايعي"),
@@ -378,28 +408,15 @@ export async function updateTechnicianByAdminAction(
   }>
 > {
   try {
-    const validId = parseValidUuid(input.id);
-    if (!validId) {
-      return { success: false, error: "معرف الصنايعي غير صالح" };
-    }
-
-    const validated = validateTechnicianFields(input);
-    if (!validated.ok) {
-      return { success: false, error: validated.error };
-    }
-    const {
-      fullName,
-      categoryId,
-      areaId,
-      cleanPhone,
-      cleanWhatsapp,
-      trimmedBio,
-      safeAvatarUrl,
-    } = validated.data;
-
     const access = await verifyAdminAccess();
     if (!access.ok) {
       return { success: false, error: access.error };
+    }
+
+    const validId = parseValidUuid(input.id);
+    if (!validId) {
+      await cleanupUnreferencedAdminAvatar(access.supabase, input.avatarUrl);
+      return { success: false, error: "معرف الصنايعي غير صالح" };
     }
 
     const { data: existing, error: fetchError } = await access.supabase
@@ -412,6 +429,7 @@ export async function updateTechnicianByAdminAction(
 
     if (fetchError) {
       console.error("Error fetching technician before update:", fetchError.message);
+      await cleanupUnreferencedAdminAvatar(access.supabase, input.avatarUrl);
       return {
         success: false,
         error: mapMutationError(fetchError, "فشل التحقق من بيانات الصنايعي"),
@@ -419,10 +437,30 @@ export async function updateTechnicianByAdminAction(
     }
 
     if (!existing) {
+      await cleanupUnreferencedAdminAvatar(access.supabase, input.avatarUrl);
       return { success: false, error: "الصنايعي غير موجود" };
     }
 
     const existingAvatarPath = sanitizeStoragePath(existing.avatar_url);
+
+    const validated = validateTechnicianFields(input);
+    if (!validated.ok) {
+      await cleanupUnreferencedAdminAvatar(
+        access.supabase,
+        input.avatarUrl,
+        existingAvatarPath
+      );
+      return { success: false, error: validated.error };
+    }
+    const {
+      fullName,
+      categoryId,
+      areaId,
+      cleanPhone,
+      cleanWhatsapp,
+      trimmedBio,
+      safeAvatarUrl,
+    } = validated.data;
 
     const { data: updated, error: updateError } = await access.supabase
       .from("technicians")
@@ -443,17 +481,11 @@ export async function updateTechnicianByAdminAction(
       if (updateError) {
         console.error("Error updating technician by admin:", updateError.message);
       }
-      if (
-        safeAvatarUrl &&
-        safeAvatarUrl.startsWith("admin-managed/") &&
-        safeAvatarUrl !== existingAvatarPath
-      ) {
-        await removeAvatarFromStorage(
-          access.supabase,
-          safeAvatarUrl,
-          "Failed to clean up orphaned admin avatar after update failure:"
-        );
-      }
+      await cleanupUnreferencedAdminAvatar(
+        access.supabase,
+        safeAvatarUrl,
+        existingAvatarPath
+      );
       return {
         success: false,
         error: updateError
@@ -581,6 +613,26 @@ export async function uploadAdminAvatarAction(
       success: false,
       error: "حدث خطأ غير متوقع أثناء رفع الصورة",
     };
+  }
+}
+
+/**
+ * تنظيف صورة مرفوعة مؤقتاً من مسار admin-managed عند إلغاء النموذج أو استبدال الصورة
+ */
+export async function cleanupOrphanedAdminAvatarAction(
+  filePath: string
+): Promise<TechnicianActionResult<void>> {
+  try {
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    await cleanupUnreferencedAdminAvatar(access.supabase, filePath);
+    return { success: true };
+  } catch (err: unknown) {
+    console.error("Exception in cleanupOrphanedAdminAvatarAction:", err);
+    return { success: false, error: "تعذر تنظيف الصورة المؤقتة" };
   }
 }
 

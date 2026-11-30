@@ -65,10 +65,23 @@ export function useTechnicianActions(
     return () => clearTimeout(timer);
   }, [feedback]);
 
+  const reportError = (
+    message: string,
+    onErrorCallback?: (error: string) => void
+  ): { ok: false; error: string } => {
+    if (onErrorCallback) {
+      onErrorCallback(message);
+    } else {
+      setFeedback({ type: "error", message });
+    }
+    return { ok: false, error: message };
+  };
+
   const handleApprove = async (
     tech: TechnicianListItem,
-    onSuccessCallback?: () => void
-  ) => {
+    onSuccessCallback?: () => void,
+    onErrorCallback?: (error: string) => void
+  ): Promise<{ ok: boolean; error?: string }> => {
     setIsProcessing(true);
     setFeedback(null);
     try {
@@ -98,17 +111,11 @@ export function useTechnicianActions(
             : `تم اعتماد الصنايعي (${tech.full_name}) بنجاح.`,
         });
         onSuccessCallback?.();
-      } else {
-        setFeedback({
-          type: "error",
-          message: res.error || "فشل اعتماد الصنايعي",
-        });
+        return { ok: true };
       }
+      return reportError(res.error || "فشل اعتماد الصنايعي", onErrorCallback);
     } catch {
-      setFeedback({
-        type: "error",
-        message: "حدث خطأ غير متوقع أثناء اعتماد الصنايعي",
-      });
+      return reportError("حدث خطأ غير متوقع أثناء اعتماد الصنايعي", onErrorCallback);
     } finally {
       setIsProcessing(false);
     }
@@ -117,8 +124,9 @@ export function useTechnicianActions(
   const handleReject = async (
     tech: TechnicianListItem,
     reason: string,
-    onSuccessCallback?: () => void
-  ) => {
+    onSuccessCallback?: () => void,
+    onErrorCallback?: (error: string) => void
+  ): Promise<{ ok: boolean; error?: string }> => {
     setIsProcessing(true);
     setFeedback(null);
     const trimmedReason = reason.trim();
@@ -141,17 +149,11 @@ export function useTechnicianActions(
           message: `تم رفض اعتماد الصنايعي (${tech.full_name}) وتوضيح السبب.`,
         });
         onSuccessCallback?.();
-      } else {
-        setFeedback({
-          type: "error",
-          message: res.error || "فشل رفض طلب الاعتماد",
-        });
+        return { ok: true };
       }
+      return reportError(res.error || "فشل رفض طلب الاعتماد", onErrorCallback);
     } catch {
-      setFeedback({
-        type: "error",
-        message: "حدث خطأ غير متوقع أثناء رفض طلب الاعتماد",
-      });
+      return reportError("حدث خطأ غير متوقع أثناء رفض طلب الاعتماد", onErrorCallback);
     } finally {
       setIsProcessing(false);
     }
@@ -160,8 +162,9 @@ export function useTechnicianActions(
   const handleExtendSubscription = async (
     tech: TechnicianListItem,
     days: number,
-    onSuccessCallback?: () => void
-  ) => {
+    onSuccessCallback?: () => void,
+    onErrorCallback?: (error: string) => void
+  ): Promise<{ ok: boolean; error?: string }> => {
     setIsProcessing(true);
     setFeedback(null);
     try {
@@ -186,17 +189,14 @@ export function useTechnicianActions(
           message: `تم تمديد اشتراك الصنايعي (${tech.full_name}) لمدة ${days} يوماً بنجاح.`,
         });
         onSuccessCallback?.();
-      } else {
-        setFeedback({
-          type: "error",
-          message: (!res.success ? res.error : null) || "فشل تمديد الاشتراك",
-        });
+        return { ok: true };
       }
+      return reportError(
+        (!res.success ? res.error : null) || "فشل تمديد الاشتراك",
+        onErrorCallback
+      );
     } catch {
-      setFeedback({
-        type: "error",
-        message: "حدث خطأ غير متوقع أثناء تمديد الاشتراك",
-      });
+      return reportError("حدث خطأ غير متوقع أثناء تمديد الاشتراك", onErrorCallback);
     } finally {
       setIsProcessing(false);
     }
@@ -237,7 +237,10 @@ export function useTechnicianActions(
     }
   };
 
-  const handleToggleVerified = async (tech: TechnicianListItem) => {
+  const handleToggleVerified = async (
+    tech: TechnicianListItem,
+    onErrorCallback?: (error: string) => void
+  ): Promise<{ ok: boolean; error?: string }> => {
     setIsProcessing(true);
     setFeedback(null);
     const nextVerified = !tech.is_verified;
@@ -256,17 +259,17 @@ export function useTechnicianActions(
             ? `تم منح شارة «موثق» للصنايعي (${tech.full_name}) بنجاح.`
             : `تمت إزالة شارة «موثق» عن الصنايعي (${tech.full_name}).`,
         });
-      } else {
-        setFeedback({
-          type: "error",
-          message: (!res.success ? res.error : null) || "فشل تحديث شارة التوثيق",
-        });
+        return { ok: true };
       }
+      return reportError(
+        (!res.success ? res.error : null) || "فشل تحديث شارة التوثيق",
+        onErrorCallback
+      );
     } catch {
-      setFeedback({
-        type: "error",
-        message: "حدث خطأ غير متوقع أثناء تحديث شارة التوثيق",
-      });
+      return reportError(
+        "حدث خطأ غير متوقع أثناء تحديث شارة التوثيق",
+        onErrorCallback
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -300,8 +303,9 @@ export function useTechnicianActions(
 
   const handleDeleteUnclaimed = async (
     tech: TechnicianListItem,
-    onSuccessCallback?: () => void
-  ) => {
+    onSuccessCallback?: () => void,
+    onErrorCallback?: (error: string) => void
+  ): Promise<{ ok: boolean; error?: string }> => {
     setIsProcessing(true);
     setFeedback(null);
     try {
@@ -313,17 +317,14 @@ export function useTechnicianActions(
           message: `تم حذف السجل الإداري للصنايعي (${tech.full_name}) نهائياً.`,
         });
         onSuccessCallback?.();
-      } else {
-        setFeedback({
-          type: "error",
-          message: res.error || "فشل حذف حساب الصنايعي",
-        });
+        return { ok: true };
       }
+      return reportError(res.error || "فشل حذف حساب الصنايعي", onErrorCallback);
     } catch {
-      setFeedback({
-        type: "error",
-        message: "حدث خطأ غير متوقع أثناء حذف حساب الصنايعي",
-      });
+      return reportError(
+        "حدث خطأ غير متوقع أثناء حذف حساب الصنايعي",
+        onErrorCallback
+      );
     } finally {
       setIsProcessing(false);
     }

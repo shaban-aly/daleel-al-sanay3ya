@@ -5,7 +5,8 @@ import { UserPlus, AlertCircle, Sparkles } from "lucide-react";
 import { Modal, Button, Input, Textarea } from "@/components/ui";
 import { validateImageFile } from "@/lib/storage";
 import { uploadAdminAvatar } from "../avatar-upload";
-import { createTechnicianByAdminAction } from "../management-actions";
+import { cleanupOrphanedAdminAvatarAction, createTechnicianByAdminAction } from "../management-actions";
+import { validateTechnicianFormFields } from "../utils";
 import { AvatarUploadField } from "./AvatarUploadField";
 import { SubscriptionDaysPicker } from "./SubscriptionDaysPicker";
 import { TechnicianContactFields } from "./TechnicianContactFields";
@@ -40,6 +41,7 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
   const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
   const avatarPreviewRef = React.useRef<string | null>(null);
+  const uploadedAvatarRef = React.useRef<{ file: File; uploadedPath: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -50,11 +52,25 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
     }
   }, []);
 
-  const resetAvatar = React.useCallback(() => {
+  const cleanupPendingUpload = React.useCallback(() => {
+    const pending = uploadedAvatarRef.current;
+    if (pending) {
+      uploadedAvatarRef.current = null;
+      void cleanupOrphanedAdminAvatarAction(pending.uploadedPath);
+    }
+  }, []);
+
+  const clearLocalAvatar = React.useCallback(() => {
     revokePreview();
     setAvatarFile(null);
     setAvatarPreview(null);
+    uploadedAvatarRef.current = null;
   }, [revokePreview]);
+
+  const resetAvatar = React.useCallback(() => {
+    cleanupPendingUpload();
+    clearLocalAvatar();
+  }, [cleanupPendingUpload, clearLocalAvatar]);
 
   // ضمان إعادة تهيئة النموذج فقط عند فتح النافذة المنبثقة وليس عند اختيار صورة
   const prevOpenRef = React.useRef(isOpen);
@@ -69,19 +85,13 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
       setBio("");
       setSubscriptionDays(30);
       setCustomDays("");
-      revokePreview();
-      setAvatarFile(null);
-      setAvatarPreview(null);
+      clearLocalAvatar();
       setError(null);
     }
     prevOpenRef.current = isOpen;
-  }, [isOpen, categories, areas, revokePreview]);
+  }, [isOpen, categories, areas, clearLocalAvatar]);
 
-  React.useEffect(() => {
-    return () => {
-      revokePreview();
-    };
-  }, [revokePreview]);
+  React.useEffect(() => () => revokePreview(), [revokePreview]);
 
   const handlePhoneChange = (val: string) => {
     setPhone(val);
@@ -97,6 +107,9 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
     const validation = validateImageFile(file);
     if (!validation.ok) return setError(validation.error);
     setError(null);
+    if (uploadedAvatarRef.current && uploadedAvatarRef.current.file !== file) {
+      cleanupPendingUpload();
+    }
     revokePreview();
     const nextUrl = URL.createObjectURL(file);
     avatarPreviewRef.current = nextUrl;
@@ -114,13 +127,8 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
     e.preventDefault();
     setError(null);
 
-    if (!fullName.trim() || fullName.trim().length < 2) {
-      return setError("يرجى إدخال اسم الصنايعي الكامل (حرفان على الأقل)");
-    }
-    if (!categoryId) return setError("يرجى اختيار مهنة الصنايعي");
-    if (!areaId) return setError("يرجى اختيار المنطقة التابع لها");
-    if (!phone.trim()) return setError("يرجى إدخال رقم هاتف الصنايعي");
-    if (!whatsapp.trim()) return setError("يرجى إدخال رقم الواتساب");
+    const fieldError = validateTechnicianFormFields({ fullName, categoryId, areaId, phone, whatsapp, bio });
+    if (fieldError) return setError(fieldError);
 
     const trimmedCustomDays = customDays.trim();
     const finalDays = trimmedCustomDays ? Number(trimmedCustomDays) : subscriptionDays;
@@ -133,12 +141,17 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
     try {
       let uploadedAvatarPath: string | undefined = undefined;
       if (avatarFile) {
-        const uploadRes = await uploadAdminAvatar(avatarFile);
-        if (!uploadRes.ok) {
-          setError(uploadRes.error);
-          return;
+        if (uploadedAvatarRef.current?.file === avatarFile) {
+          uploadedAvatarPath = uploadedAvatarRef.current.uploadedPath;
+        } else {
+          const uploadRes = await uploadAdminAvatar(avatarFile);
+          if (!uploadRes.ok) {
+            setError(uploadRes.error);
+            return;
+          }
+          uploadedAvatarRef.current = { file: avatarFile, uploadedPath: uploadRes.filePath };
+          uploadedAvatarPath = uploadRes.filePath;
         }
-        uploadedAvatarPath = uploadRes.filePath;
       }
 
       const res = await createTechnicianByAdminAction({
@@ -153,13 +166,13 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
       });
 
       if (!res.success) {
+        uploadedAvatarRef.current = null;
         setError(res.error || "فشل إضافة الصنايعي، يرجى المحاولة ثانية");
         return;
       }
 
-      resetAvatar();
+      clearLocalAvatar();
       onSuccess({ id: res.data?.id || "", fullName: fullName.trim() });
-      onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "حدث خطأ غير متوقع أثناء إضافة الصنايعي";
       setError(msg);
@@ -182,13 +195,7 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
       description="إنشاء ملف صنايعي مفعل وموثق مباشرة بدون الحاجة لتسجيل حساب مسبق"
       footer={
         <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 w-full">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleClose}
-            disabled={isSubmitting}
-            className="w-full sm:w-auto"
-          >
+          <Button type="button" variant="secondary" onClick={handleClose} disabled={isSubmitting} className="w-full sm:w-auto">
             إلغاء
           </Button>
           <Button
@@ -207,10 +214,7 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
     >
       <form id={formId} onSubmit={handleSubmit} autoComplete="off" className="space-y-4 py-1 text-sm text-foreground">
         {error && (
-          <div
-            role="alert"
-            className="p-3 rounded-xl border bg-danger/10 border-danger/30 text-danger text-xs font-semibold flex items-center gap-2"
-          >
+          <div role="alert" className="p-3 rounded-xl border bg-danger/10 border-danger/30 text-danger text-xs font-semibold flex items-center gap-2">
             <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
@@ -276,16 +280,11 @@ export const AddTechnicianModal: React.FC<AddTechnicianModalProps> = ({
         <SubscriptionDaysPicker
           subscriptionDays={subscriptionDays}
           customDays={customDays}
-          onSelectDays={(d) => {
-            setSubscriptionDays(d);
-            setCustomDays("");
-          }}
+          onSelectDays={(d) => { setSubscriptionDays(d); setCustomDays(""); }}
           onCustomDaysChange={(val) => {
             setCustomDays(val);
-            const trimmed = val.trim();
-            if (!trimmed) return;
-            const n = Number(trimmed);
-            if (Number.isInteger(n)) setSubscriptionDays(n);
+            const n = Number(val.trim());
+            if (val.trim() && Number.isInteger(n)) setSubscriptionDays(n);
           }}
           disabled={isSubmitting}
         />

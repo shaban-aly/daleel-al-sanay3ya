@@ -197,7 +197,6 @@ export async function toggleAreaActive(
     revalidatePath("/taxonomy");
     revalidatePath("/technicians");
     revalidatePath("/subscriptions");
-    revalidatePath("/subscriptions");
     const tags = await resolveTaxonomyTechniciansTags(
       access.supabase,
       "area_id",

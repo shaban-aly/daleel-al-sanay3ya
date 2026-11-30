@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { AlertCircle, Check } from "lucide-react";
 import { Pagination } from "@/components/ui";
-import { useUrlState } from "@/lib/hooks";
+import { useModalError, useUrlState } from "@/lib/hooks";
 import { MessagesToolbar } from "./MessagesToolbar";
 import { MessagesTable } from "./MessagesTable";
 import { MessageDetailsModal } from "./MessageDetailsModal";
@@ -25,8 +26,10 @@ export interface MessagesManagerProps {
 }
 
 export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessages }) => {
+  const router = useRouter();
   const { getParam, setParam, setParams, openModal, closeModal, activeModal, activeId } =
     useUrlState();
+  const { modalError, setModalError } = useModalError(activeModal, activeId);
 
   const [messages, setMessages] = React.useState<ContactMessageItem[]>(initialMessages);
 
@@ -108,25 +111,32 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
     [filteredMessages, currentPage]
   );
 
+  const handleCloseModal = React.useCallback(() => {
+    setModalError(null);
+    closeModal();
+  }, [closeModal, setModalError]);
+
   const handleSaveMessage = async (id: string, status: ContactMessageStatus, adminNote: string) => {
     setIsProcessing(true);
     setFeedback(null);
+    setModalError(null);
     try {
       const res = await updateContactMessageAction({ id, status, adminNote });
       if (!res.success) {
-        setFeedback({ type: "error", message: res.error || "تعذر حفظ التعديلات" });
+        setModalError(res.error || "تعذر حفظ التعديلات");
       } else if (res.data) {
         const updated = res.data;
         setMessages((prev) =>
           prev.map((item) => (item.id === id ? { ...item, ...updated } : item))
         );
         setFeedback({ type: "success", message: "تم تحديث حالة الرسالة والملاحظة بنجاح." });
-        closeModal();
+        handleCloseModal();
+        router.refresh();
       } else {
-        setFeedback({ type: "error", message: "تعذر حفظ التعديلات" });
+        setModalError("تعذر حفظ التعديلات");
       }
     } catch {
-      setFeedback({ type: "error", message: "حدث خطأ غير متوقع أثناء حفظ التعديلات" });
+      setModalError("حدث خطأ غير متوقع أثناء حفظ التعديلات");
     } finally {
       setIsProcessing(false);
     }
@@ -135,20 +145,19 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
   const handleDeleteMessage = async (id: string) => {
     setIsProcessing(true);
     setFeedback(null);
+    setModalError(null);
     try {
       const res = await deleteContactMessageAction(id);
       if (res.success) {
         setMessages((prev) => prev.filter((item) => item.id !== id));
         setFeedback({ type: "success", message: "تم حذف الرسالة نهائياً." });
-        closeModal();
+        handleCloseModal();
+        router.refresh();
       } else {
-        setFeedback({ type: "error", message: res.error || "تعذر حذف الرسالة" });
+        setModalError(res.error || "تعذر حذف الرسالة");
       }
     } catch {
-      setFeedback({
-        type: "error",
-        message: "حدث خطأ غير متوقع أثناء حذف الرسالة",
-      });
+      setModalError("حدث خطأ غير متوقع أثناء حذف الرسالة");
     } finally {
       setIsProcessing(false);
     }
@@ -196,7 +205,10 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
 
       <MessagesTable
         messages={paginatedMessages}
-        onViewMessage={(msg) => openModal("view", msg.id)}
+        onViewMessage={(msg) => {
+          setModalError(null);
+          openModal("view", msg.id);
+        }}
       />
 
       <Pagination
@@ -210,11 +222,13 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
 
       <MessageDetailsModal
         isOpen={activeModal === "view" && Boolean(selectedMessage)}
-        onClose={closeModal}
+        onClose={handleCloseModal}
         message={selectedMessage}
         onSave={handleSaveMessage}
         onDelete={handleDeleteMessage}
         isProcessing={isProcessing}
+        modalError={modalError}
+        onClearError={() => setModalError(null)}
       />
     </div>
   );

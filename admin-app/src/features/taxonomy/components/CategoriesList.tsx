@@ -76,7 +76,7 @@ export const CategoriesList: React.FC<CategoriesListProps> = ({
           <tbody className="divide-y divide-border">
             {categories.map((cat) => {
               const IconComp = getCategoryIconComponent(cat.icon);
-              const catColorIndex = (cat.sort_order % 12) + 1;
+              const catColorIndex = (((cat.sort_order % 12) + 12) % 12) + 1;
 
               return (
                 <tr

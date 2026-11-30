@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { MessageSquare, Phone, MessageCircle, Save, Trash2 } from "lucide-react";
+import { AlertCircle, MessageSquare, Phone, MessageCircle, Save, Trash2 } from "lucide-react";
 import {
   Modal,
   Button,
@@ -23,6 +23,8 @@ export interface MessageDetailsModalProps {
   onSave: (id: string, status: ContactMessageStatus, adminNote: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   isProcessing: boolean;
+  modalError?: string | null;
+  onClearError?: () => void;
 }
 
 export const MessageDetailsModal: React.FC<MessageDetailsModalProps> = ({
@@ -32,6 +34,8 @@ export const MessageDetailsModal: React.FC<MessageDetailsModalProps> = ({
   onSave,
   onDelete,
   isProcessing,
+  modalError,
+  onClearError,
 }) => {
   const [status, setStatus] = React.useState<ContactMessageStatus>("new");
   const [adminNote, setAdminNote] = React.useState("");
@@ -66,6 +70,7 @@ export const MessageDetailsModal: React.FC<MessageDetailsModalProps> = ({
       return;
     }
     setNoteError(null);
+    onClearError?.();
     await onSave(message.id, status, adminNote);
   };
 
@@ -153,6 +158,16 @@ export const MessageDetailsModal: React.FC<MessageDetailsModalProps> = ({
       }
     >
       <div className="space-y-4 min-w-0">
+        {modalError && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-danger/15 border border-danger text-xs font-semibold text-foreground flex items-center gap-2"
+          >
+            <AlertCircle className="size-4 text-danger shrink-0" aria-hidden="true" />
+            <span>{modalError}</span>
+          </div>
+        )}
+
         <div className="bg-elevated border border-border-strong rounded-xl p-4 space-y-3">
           <div className="flex items-start justify-between gap-2 flex-wrap">
             <div className="min-w-0">

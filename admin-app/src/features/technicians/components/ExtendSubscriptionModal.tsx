@@ -3,15 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import { Modal, Button } from "@/components/ui";
-import { Calendar, AlertCircle, Clock } from "lucide-react";
+import { Calendar, AlertCircle, Clock, X } from "lucide-react";
 import type { TechnicianListItem } from "../types";
 
 export interface ExtendSubscriptionModalProps {
   isOpen: boolean;
   onClose: () => void;
   technician: TechnicianListItem | null;
-  onConfirmExtend: (tech: TechnicianListItem, days: number) => Promise<void>;
+  onConfirmExtend: (tech: TechnicianListItem, days: number) => Promise<unknown>;
   isProcessing: boolean;
+  modalError?: string | null;
+  onClearError?: () => void;
 }
 
 const DURATION_OPTIONS: ReadonlyArray<{ days: number; label: string }> = [
@@ -47,7 +49,15 @@ function calculateProjectedEndDate(
 
 export const ExtendSubscriptionModal: React.FC<
   ExtendSubscriptionModalProps
-> = ({ isOpen, onClose, technician, onConfirmExtend, isProcessing }) => {
+> = ({
+  isOpen,
+  onClose,
+  technician,
+  onConfirmExtend,
+  isProcessing,
+  modalError,
+  onClearError,
+}) => {
   const [selectedDays, setSelectedDays] = React.useState<number>(30);
 
   const [prevResetKey, setPrevResetKey] = React.useState<string | null>(null);
@@ -128,6 +138,31 @@ export const ExtendSubscriptionModal: React.FC<
       }
     >
       <div className="space-y-4 py-1 text-sm text-foreground">
+        {modalError && (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-2.5 rounded-xl bg-danger/15 border border-danger p-3 text-xs font-semibold text-foreground"
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              <AlertCircle
+                className="size-4 text-danger shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <span className="leading-relaxed">{modalError}</span>
+            </div>
+            {onClearError && (
+              <button
+                type="button"
+                onClick={onClearError}
+                aria-label="إغلاق رسالة الخطأ"
+                className="text-muted-foreground hover:text-foreground shrink-0 rounded p-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+
         {technician.has_pending_receipt && (
           <div
             role="alert"

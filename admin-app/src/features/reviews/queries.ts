@@ -137,9 +137,66 @@ export async function fetchAdminReviews(
       };
     }
 
-    const rows = (rpcRes.data ?? []) as AdminReviewRpcRow[];
-    const totalFiltered =
+    let rows = (rpcRes.data ?? []) as AdminReviewRpcRow[];
+    let totalFiltered =
       rows.length > 0 ? Number(rows[0]?.total_count ?? 0) : 0;
+
+    if (rows.length === 0 && requestedPage > 1) {
+      const probeRes = await supabase.rpc("admin_list_reviews", {
+        p_status: statusFilter,
+        p_rating: ratingFilter,
+        p_q: queryTerm,
+        p_limit: 1,
+        p_offset: 0,
+      });
+
+      if (probeRes.error) {
+        console.error(
+          "Error probing admin reviews total count:",
+          probeRes.error.message
+        );
+        return {
+          ...EMPTY_RESULT,
+          stats,
+        };
+      }
+
+      const probeRows = (probeRes.data ?? []) as AdminReviewRpcRow[];
+      totalFiltered =
+        probeRows.length > 0 ? Number(probeRows[0]?.total_count ?? 0) : 0;
+
+      if (totalFiltered > 0) {
+        const clampedTotalPages = Math.max(
+          1,
+          Math.ceil(totalFiltered / PAGE_SIZE)
+        );
+        const clampedPage = Math.min(requestedPage, clampedTotalPages);
+        const clampedRes = await supabase.rpc("admin_list_reviews", {
+          p_status: statusFilter,
+          p_rating: ratingFilter,
+          p_q: queryTerm,
+          p_limit: PAGE_SIZE,
+          p_offset: (clampedPage - 1) * PAGE_SIZE,
+        });
+
+        if (clampedRes.error) {
+          console.error(
+            "Error fetching clamped admin reviews page:",
+            clampedRes.error.message
+          );
+          return {
+            ...EMPTY_RESULT,
+            stats,
+          };
+        }
+
+        rows = (clampedRes.data ?? []) as AdminReviewRpcRow[];
+        if (rows.length > 0) {
+          totalFiltered = Number(rows[0]?.total_count ?? totalFiltered);
+        }
+      }
+    }
+
     const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
     const currentPage =
       totalFiltered === 0 ? 1 : Math.min(requestedPage, totalPages);

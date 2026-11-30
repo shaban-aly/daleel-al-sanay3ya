@@ -34,7 +34,7 @@ const EMPTY_FEEDS: OverviewFeeds = {
 };
 
 const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
-const TOP_ENGAGED_CANDIDATE_LIMIT = 8;
+const TOP_ENGAGED_CANDIDATE_LIMIT = 20;
 const TOP_ENGAGED_DISPLAY_LIMIT = 3;
 
 interface OverviewEngagementRow {
@@ -95,6 +95,7 @@ interface RawTopTechnicianRow {
   verification_status: OverviewVerificationStatus;
   is_verified: boolean;
   is_active: boolean;
+  subscription_ends_at: string | null;
   categories: RawNameRelation | RawNameRelation[] | null;
   areas: RawNameRelation | RawNameRelation[] | null;
 }
@@ -266,7 +267,7 @@ async function fetchTopEngagedTechnicians(
     const { data: techData, error: techError } = await supabase
       .from("technicians")
       .select(
-        "id, full_name, avatar_url, verification_status, is_verified, is_active, categories(name), areas(name)"
+        "id, full_name, avatar_url, verification_status, is_verified, is_active, subscription_ends_at, categories(name), areas(name)"
       )
       .in("id", candidateIds);
 
@@ -289,14 +290,20 @@ async function fetchTopEngagedTechnicians(
       }
     }
 
+    const nowMs = Date.now();
     const results: OverviewTopEngagedTechnician[] = [];
 
     for (const candidate of candidates) {
       const tech = techById.get(candidate.technicianId);
+      const subscriptionEndsMs = tech?.subscription_ends_at
+        ? Date.parse(tech.subscription_ends_at)
+        : Number.NaN;
       if (
         !tech ||
         tech.is_active !== true ||
-        tech.verification_status !== "approved"
+        tech.verification_status !== "approved" ||
+        !Number.isFinite(subscriptionEndsMs) ||
+        subscriptionEndsMs <= nowMs
       ) {
         continue;
       }
@@ -350,6 +357,7 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       activeTechRes,
       expiredSubsRes,
       expiringSoonRes,
+      pendingReceiptTechIdsRes,
       newMessagesRes,
       newServiceRequestsRes,
       totalClientsRes,
@@ -386,11 +394,19 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       // 5) الاشتراكات التي أوشكت على الانتهاء (<= 5 أيام)
       supabase
         .from("technicians")
-        .select("id", { count: "exact", head: true })
+        .select("id")
         .eq("verification_status", "approved")
         .eq("is_active", true)
         .gt("subscription_ends_at", nowIso)
-        .lte("subscription_ends_at", fiveDaysFromNowIso),
+        .lte("subscription_ends_at", fiveDaysFromNowIso)
+        .limit(1000),
+
+      // 5ب) معرّفات الصنايعية أصحاب الإيصالات المعلقة لاستبعادهم من قائمة التذكير
+      supabase
+        .from("subscription_requests")
+        .select("technician_id")
+        .eq("status", "pending")
+        .limit(1000),
 
       // 6) رسائل التواصل الجديدة غير المقروءة
       supabase
@@ -449,6 +465,12 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
         expiringSoonRes.error.message
       );
     }
+    if (pendingReceiptTechIdsRes.error) {
+      console.error(
+        "Error fetching pending subscription request technician IDs:",
+        pendingReceiptTechIdsRes.error.message
+      );
+    }
     if (newMessagesRes.error) {
       console.error(
         "Error fetching new contact messages count:",
@@ -480,6 +502,22 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       );
     }
 
+    const pendingTechnicianIds = new Set(
+      (
+        (pendingReceiptTechIdsRes.data ?? []) as Array<{
+          technician_id: string | null;
+        }>
+      )
+        .map((row) => row.technician_id)
+        .filter((id): id is string => Boolean(id))
+    );
+
+    const expiringSoonCount = expiringSoonRes.error
+      ? 0
+      : ((expiringSoonRes.data ?? []) as Array<{ id: string }>).filter(
+          (row) => Boolean(row.id) && !pendingTechnicianIds.has(row.id)
+        ).length;
+
     const rawEngagement = Array.isArray(engagementRes.data)
       ? (engagementRes.data[0] as OverviewEngagementRow | undefined)
       : (engagementRes.data as OverviewEngagementRow | null);
@@ -489,7 +527,7 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       pendingReceipts: pendingReceiptsRes.count ?? 0,
       activeTechnicians: activeTechRes.count ?? 0,
       expiredSubscriptions: expiredSubsRes.count ?? 0,
-      expiringSoonCount: expiringSoonRes.count ?? 0,
+      expiringSoonCount,
       newMessages: newMessagesRes.count ?? 0,
       newServiceRequests: newServiceRequestsRes.count ?? 0,
       totalClients: totalClientsRes.count ?? 0,

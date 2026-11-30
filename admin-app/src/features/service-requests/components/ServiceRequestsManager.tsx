@@ -17,6 +17,7 @@ import type {
 } from "../types";
 
 const PAGE_SIZE = 15;
+const emptySubscribe = () => () => {};
 const VALID_TABS: ReadonlyArray<ServiceRequestTabType> = [
   "all",
   "new",
@@ -46,10 +47,11 @@ export const ServiceRequestsManager: React.FC<ServiceRequestsManagerProps> = ({
   const { getParam, setParam, setParams, openModal, closeModal, activeModal, activeId } =
     useUrlState();
 
-  const [isHydrated, setIsHydrated] = React.useState(false);
-  React.useEffect(() => {
-    setIsHydrated(true);
-  }, []);
+  const isHydrated = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   const [overrides, setOverrides] = React.useState<Record<string, Partial<ServiceRequestItem>>>({});
   const [deletedIds, setDeletedIds] = React.useState<string[]>([]);
