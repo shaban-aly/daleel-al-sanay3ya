@@ -11,6 +11,7 @@ export interface ProfileIdentitySidebarProps {
   isPending: boolean;
   avatarError?: string;
   avatarResetKey?: number;
+  avatarTriggerRef?: React.RefObject<HTMLButtonElement | null>;
   onFileReady: (file: File | null) => void;
   onCompressingChange: (compressing: boolean) => void;
 }
@@ -21,6 +22,7 @@ export function ProfileIdentitySidebar({
   isPending,
   avatarError,
   avatarResetKey = 0,
+  avatarTriggerRef,
   onFileReady,
   onCompressingChange,
 }: ProfileIdentitySidebarProps) {
@@ -48,6 +50,7 @@ export function ProfileIdentitySidebar({
           disabled={isPending}
           error={avatarError}
           vertical
+          triggerRef={avatarTriggerRef}
           onFileReady={onFileReady}
           onCompressingChange={onCompressingChange}
         />

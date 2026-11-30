@@ -7,6 +7,7 @@ import { revalidateClientTags } from "@/lib/revalidate-client";
 import {
   AVATARS_BUCKET_LIMIT_BYTES,
   deleteUnreferencedStorageObject,
+  extractUploadedFile,
   uploadGeneratedImageWithPrefix,
 } from "@/lib/storage";
 import {
@@ -53,7 +54,7 @@ export async function updateProfileAction(
   const bio = String(formData.get("bio") || "").trim();
   const fullName = String(formData.get("fullName") || "").trim();
   const categoryId = String(formData.get("categoryId") || "").trim();
-  const avatarEntry = formData.get("avatar");
+  const avatarFile = extractUploadedFile(formData, "avatar");
 
   const fieldErrors: ProfileUpdateActionState["fieldErrors"] = {};
 
@@ -123,9 +124,6 @@ export async function updateProfileAction(
       return { fieldErrors: { categoryId: "المهنة المختارة غير متاحة حالياً." } };
     }
   }
-
-  const avatarFile =
-    avatarEntry instanceof File && avatarEntry.size > 0 ? avatarEntry : null;
 
   let uploadedAvatarPath: string | null = null;
   if (avatarFile) {

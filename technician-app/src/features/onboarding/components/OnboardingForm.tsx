@@ -3,16 +3,8 @@
 import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { AlertCircle, Briefcase, Camera, MapPin, Send, User } from "lucide-react";
 import {
-  AvatarPicker,
-  Button,
-  Card,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Textarea,
+  AvatarPicker, Button, Card, Input, Select, SelectContent,
+  SelectItem, SelectTrigger, SelectValue, Textarea,
 } from "@/components/ui";
 import { sanitizeEgyptianPhone, sanitizeEgyptianWhatsapp } from "@/lib/utils";
 import { submitOnboardingAction } from "../actions";
@@ -30,9 +22,23 @@ export interface OnboardingFormProps {
 
 const initialState: OnboardingActionState = {};
 const BIO_MAX = 500;
+const UPLOAD_CONNECTION_ERROR =
+  "حدث خطأ في الاتصال أثناء رفع الصورة، يرجى التأكد من الإنترنت والمحاولة مرة أخرى";
 
 export function OnboardingForm({ categories, areas, defaultName = "" }: OnboardingFormProps) {
-  const [state, formAction, isPending] = useActionState(submitOnboardingAction, initialState);
+  const [state, formAction, isPending] = useActionState(
+    async (prevState: OnboardingActionState, formData: FormData) => {
+      try {
+        return await submitOnboardingAction(prevState, formData);
+      } catch (err) {
+        if (err && typeof err === "object" && "digest" in err && String(err.digest).startsWith("NEXT_REDIRECT")) {
+          throw err;
+        }
+        return { error: UPLOAD_CONNECTION_ERROR };
+      }
+    },
+    initialState
+  );
   const [fullName, setFullName] = useState(defaultName);
   const [categoryId, setCategoryId] = useState("");
   const [areaId, setAreaId] = useState("");

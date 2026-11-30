@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import { Camera, Loader2, Trash2 } from "lucide-react";
-import { compressImageForUpload } from "@/lib/image-compression";
 import { buildAvatarUrl } from "@/lib/storage";
 import { Avatar, AvatarFallback, AvatarImage } from "./Avatar";
 import { Button } from "./Button";
+import { useImageUploadState } from "./useImageUploadState";
 
 export interface AvatarPickerProps {
   fullName: string;
@@ -34,60 +34,36 @@ export function AvatarPicker({
 }: AvatarPickerProps) {
   const avatarInputId = useId();
   const avatarInputRef = useRef<HTMLInputElement>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [sizeKb, setSizeKb] = useState<number | null>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
-  const [isCompressing, setIsCompressing] = useState(false);
-
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    };
-  }, [previewUrl]);
+  const {
+    previewUrl,
+    sizeKb,
+    localError,
+    isCompressing,
+    setLocalError,
+    handleFileSelect,
+    handleClearFile,
+  } = useImageUploadState({ onCompressingChange });
 
   const resolvedAvatarUrl = previewUrl || buildAvatarUrl(currentAvatarPath);
   const avatarInitial = fullName.trim().charAt(0) || "ص";
   const displayError = localError || error;
 
   function handleClearSelected() {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
-    setSizeKb(null);
-    setLocalError(null);
     if (avatarInputRef.current) avatarInputRef.current.value = "";
-    onFileReady(null);
+    handleClearFile(onFileReady);
   }
 
   async function handleAvatarSelect(event: React.ChangeEvent<HTMLInputElement>) {
-    const rawFile = event.target.files?.[0];
+    const rawFile = event.target.files?.[0] ?? null;
     event.target.value = "";
-    if (!rawFile) return;
+    await handleFileSelect(rawFile, onFileReady);
+  }
 
-    setLocalError(null);
-    setIsCompressing(true);
-    onCompressingChange(true);
-
-    const result = await compressImageForUpload(rawFile);
-
-    setIsCompressing(false);
-    onCompressingChange(false);
-
-    if (!result.ok) {
-      setLocalError(result.error);
-      onFileReady(null);
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-        setPreviewUrl(null);
-      }
-      setSizeKb(null);
-      return;
-    }
-
-    const nextPreview = URL.createObjectURL(result.file);
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(nextPreview);
-    setSizeKb(Math.max(1, Math.round(result.file.size / 1024)));
-    onFileReady(result.file);
+  function handlePreviewError() {
+    if (!previewUrl) return;
+    if (avatarInputRef.current) avatarInputRef.current.value = "";
+    handleClearFile(onFileReady);
+    setLocalError("تعذر عرض هذه الصورة، يرجى اختيار صورة أخرى صالحة.");
   }
 
   const pickerBody = (
@@ -99,7 +75,13 @@ export function AvatarPicker({
       }
     >
       <Avatar className={`${vertical ? "size-24" : "size-16"} border border-border-strong shrink-0`}>
-        {resolvedAvatarUrl && <AvatarImage src={resolvedAvatarUrl} alt={fullName || "الصورة الشخصية"} />}
+        {resolvedAvatarUrl && (
+          <AvatarImage
+            src={resolvedAvatarUrl}
+            alt={fullName || "الصورة الشخصية"}
+            onError={handlePreviewError}
+          />
+        )}
         <AvatarFallback className={vertical ? "text-xl" : undefined}>{avatarInitial}</AvatarFallback>
       </Avatar>
 
@@ -112,7 +94,7 @@ export function AvatarPicker({
           type="file"
           tabIndex={-1}
           aria-label={label || buttonLabel}
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/*"
           disabled={disabled || isCompressing}
           onChange={handleAvatarSelect}
           className="sr-only"

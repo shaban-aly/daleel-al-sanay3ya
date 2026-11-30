@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireVerifiedTechActionSession } from "@/features/auth";
 import {
   deleteUnreferencedStorageObject,
+  extractUploadedFile,
   RECEIPTS_BUCKET_LIMIT_BYTES,
   uploadGeneratedImageWithPrefix,
 } from "@/lib/storage";
@@ -42,7 +43,7 @@ export async function submitRenewalRequestAction(
 
   const planCode = String(formData.get("planCode") || "").trim();
   const note = String(formData.get("note") || "").trim();
-  const receiptEntry = formData.get("receipt");
+  const receiptFile = extractUploadedFile(formData, "receipt");
 
   const fieldErrors: RenewalRequestActionState["fieldErrors"] = {};
 
@@ -54,8 +55,7 @@ export async function submitRenewalRequestAction(
     fieldErrors.note = "الملاحظة يجب ألا تتجاوز 300 حرف.";
   }
 
-  const receiptFile = receiptEntry instanceof File ? receiptEntry : null;
-  if (!receiptFile || receiptFile.size <= 0) {
+  if (!receiptFile) {
     fieldErrors.receipt = "يرجى إرفاق صورة إيصال التحويل.";
   }
 

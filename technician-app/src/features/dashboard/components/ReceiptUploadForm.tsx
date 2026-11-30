@@ -23,6 +23,8 @@ export interface ReceiptUploadFormProps {
 }
 
 const initialState: RenewalRequestActionState = {};
+const UPLOAD_CONNECTION_ERROR =
+  "حدث خطأ في الاتصال أثناء رفع الصورة، يرجى التأكد من الإنترنت والمحاولة مرة أخرى";
 
 export function ReceiptUploadForm({
   selectedPlan,
@@ -39,13 +41,21 @@ export function ReceiptUploadForm({
 
   const [state, formAction, isPending] = useActionState(
     async (prevState: RenewalRequestActionState, formData: FormData) => {
-      const result = await submitRenewalRequestAction(prevState, formData);
-      if (result.success) {
-        setNote("");
-        setReceiptFile(null);
-        setUploaderKey((prev) => prev + 1);
+      try {
+        const result = await submitRenewalRequestAction(prevState, formData);
+        if (result.success) {
+          setNote("");
+          setReceiptFile(null);
+          setUploaderKey((prev) => prev + 1);
+        }
+        return result;
+      } catch (err) {
+        const digest = (err as { digest?: unknown } | null)?.digest;
+        if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) {
+          throw err;
+        }
+        return { error: UPLOAD_CONNECTION_ERROR };
       }
-      return result;
     },
     initialState
   );
@@ -166,7 +176,8 @@ export function ReceiptUploadForm({
           key={uploaderKey}
           label="صورة إيصال الدفع"
           emptyPrompt="اضغط لاختيار صورة الإيصال"
-          capture={false}
+          enableSourceChoice={false}
+          compressionOptions={{ maxBytes: 680 * 1024, maxWidthOrHeight: 1600 }}
           disabled={isPending}
           triggerRef={receiptTriggerRef}
           error={state.fieldErrors?.receipt}

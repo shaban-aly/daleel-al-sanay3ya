@@ -7,6 +7,12 @@ export const RECEIPTS_BUCKET_LIMIT_BYTES = 768000; // 750KB
 export type SupportedStorageBucket = "avatars" | "id-cards" | "receipts";
 export type SupportedImageMime = "image/jpeg" | "image/png" | "image/webp";
 
+export interface StorageErrorLike {
+  message?: string;
+  statusCode?: string | number;
+  status?: number;
+}
+
 export interface StorageClientLike {
   storage: {
     from: (bucket: string) => {
@@ -20,11 +26,11 @@ export interface StorageClientLike {
         }
       ) => Promise<{
         data: { path: string } | null;
-        error: { message?: string } | null;
+        error: StorageErrorLike | null;
       }>;
       remove: (
         paths: string[]
-      ) => Promise<{ data: unknown; error: { message?: string } | null }>;
+      ) => Promise<{ data: unknown; error: StorageErrorLike | null }>;
     };
   };
 }
@@ -146,6 +152,82 @@ async function readAndValidateStorageImage(
   return { ok: true, buffer, detectedMime };
 }
 
+/**
+ * استخراج ملف مرفوع من FormData مع دعم كائنات Blob المجردة في متصفحات الموبايل
+ */
+export function extractUploadedFile(
+  formData: FormData,
+  key: string
+): File | null {
+  const entry = formData.get(key);
+  if (!(entry instanceof Blob) || entry.size <= 0) {
+    return null;
+  }
+  if (entry instanceof File) {
+    return entry;
+  }
+  const blob: Blob = entry;
+  const ext =
+    blob.type === "image/png"
+      ? "png"
+      : blob.type === "image/webp"
+        ? "webp"
+        : "jpg";
+  return new File([blob], `${key}.${ext}`, {
+    type: blob.type || "image/jpeg",
+    lastModified: Date.now(),
+  });
+}
+
+function formatStorageUploadError(error: StorageErrorLike): string {
+  const status = Number(error.statusCode ?? error.status ?? 0);
+  const msg = (error.message ?? "").toLowerCase();
+
+  if (
+    status === 413 ||
+    msg.includes("payload too large") ||
+    msg.includes("maximum allowed size") ||
+    msg.includes("too large") ||
+    msg.includes("exceeded")
+  ) {
+    return "حجم الصورة يتجاوز الحد المسموح به في الخادم، يرجى اختيار صورة أصغر أو ضغطها.";
+  }
+
+  if (
+    status === 401 ||
+    msg.includes("jwt") ||
+    msg.includes("expired") ||
+    msg.includes("unauthorized") ||
+    msg.includes("not authenticated")
+  ) {
+    return "انتهت صلاحية جلسة الدخول، يرجى تحديث الصفحة أو تسجيل الدخول مرة أخرى.";
+  }
+
+  if (
+    status === 403 ||
+    msg.includes("row-level security") ||
+    msg.includes("permission") ||
+    msg.includes("forbidden") ||
+    msg.includes("policy")
+  ) {
+    return "لا توجد صلاحية لرفع الصورة في هذا المسار، يرجى تحديث الصفحة والمحاولة مجدداً.";
+  }
+
+  if (
+    status === 408 ||
+    status === 504 ||
+    msg.includes("timeout") ||
+    msg.includes("timed out") ||
+    msg.includes("network") ||
+    msg.includes("fetch failed") ||
+    msg.includes("failed to fetch")
+  ) {
+    return "انتهت مهلة الاتصال بالخادم أثناء رفع الصورة، يرجى التحقق من الإنترنت والمحاولة مرة أخرى.";
+  }
+
+  return "تعذر رفع الصورة حالياً، يرجى المحاولة مرة أخرى.";
+}
+
 async function uploadValidatedBuffer(params: {
   client: StorageClientLike;
   bucket: SupportedStorageBucket;
@@ -180,7 +262,7 @@ async function uploadValidatedBuffer(params: {
 
   if (error) {
     console.error(`[storage] Failed uploading to ${bucket}/${safePath}:`, error);
-    return { ok: false, error: "تعذر رفع الصورة حالياً، يرجى المحاولة مرة أخرى" };
+    return { ok: false, error: formatStorageUploadError(error) };
   }
 
   return { ok: true, filePath: safePath };

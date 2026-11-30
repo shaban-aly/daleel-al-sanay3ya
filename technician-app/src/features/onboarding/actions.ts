@@ -9,6 +9,7 @@ import {
 import {
   AVATARS_BUCKET_LIMIT_BYTES,
   deleteUnreferencedStorageObject,
+  extractUploadedFile,
   ID_CARDS_BUCKET_LIMIT_BYTES,
   uploadGeneratedImageWithPrefix,
 } from "@/lib/storage";
@@ -42,10 +43,8 @@ export async function submitOnboardingAction(
   const sameAsPhone = formData.get("sameAsPhone") === "on";
   const rawWhatsapp = String(formData.get("whatsapp") || "").trim();
   const bio = String(formData.get("bio") || "").trim();
-  const avatarEntry = formData.get("avatar");
-  const avatarFile =
-    avatarEntry instanceof File && avatarEntry.size > 0 ? avatarEntry : null;
-  const idCardEntry = formData.get("idCard");
+  const avatarFile = extractUploadedFile(formData, "avatar");
+  const idCardFile = extractUploadedFile(formData, "idCard");
 
   const fieldErrors: OnboardingActionState["fieldErrors"] = {};
 
@@ -79,8 +78,7 @@ export async function submitOnboardingAction(
     fieldErrors.bio = "النبذة المختصرة يجب ألا تتجاوز 500 حرف.";
   }
 
-  const idCardFile = idCardEntry instanceof File ? idCardEntry : null;
-  if (!idCardFile || idCardFile.size <= 0) {
+  if (!idCardFile) {
     fieldErrors.idCard = "صورة وجه البطاقة الشخصية مطلوبة لتوثيق الحساب.";
   }
 

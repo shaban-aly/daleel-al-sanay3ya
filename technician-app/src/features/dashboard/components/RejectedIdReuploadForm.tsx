@@ -14,17 +14,36 @@ export interface RejectedIdReuploadFormProps {
 }
 
 const initialState: ReuploadIdCardActionState = {};
+const UPLOAD_CONNECTION_ERROR =
+  "حدث خطأ في الاتصال أثناء رفع الصورة، يرجى التأكد من الإنترنت والمحاولة مرة أخرى";
 
 export function RejectedIdReuploadForm({
   rejectionReason,
 }: RejectedIdReuploadFormProps) {
-  const [state, formAction, isPending] = useActionState(
-    reuploadRejectedIdCardAction,
-    initialState
-  );
   const [idCardFile, setIdCardFile] = useState<File | null>(null);
+  const [uploaderKey, setUploaderKey] = useState(0);
   const [isCompressing, setIsCompressing] = useState(false);
   const idCardTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const [state, formAction, isPending] = useActionState(
+    async (prevState: ReuploadIdCardActionState, formData: FormData) => {
+      try {
+        const result = await reuploadRejectedIdCardAction(prevState, formData);
+        if (result.success) {
+          setIdCardFile(null);
+          setUploaderKey((prev) => prev + 1);
+        }
+        return result;
+      } catch (err) {
+        const digest = (err as { digest?: unknown } | null)?.digest;
+        if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) {
+          throw err;
+        }
+        return { error: UPLOAD_CONNECTION_ERROR };
+      }
+    },
+    initialState
+  );
 
   useEffect(() => {
     if (state.fieldErrors?.idCard) {
@@ -94,6 +113,7 @@ export function RejectedIdReuploadForm({
 
       <form action={handleAction} className="space-y-3" noValidate>
         <IdCardUploader
+          key={uploaderKey}
           label="إعادة رفع صورة وجه البطاقة"
           disabled={isPending}
           triggerRef={idCardTriggerRef}

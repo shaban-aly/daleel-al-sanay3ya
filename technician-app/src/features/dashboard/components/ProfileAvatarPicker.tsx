@@ -8,6 +8,7 @@ export interface ProfileAvatarPickerProps {
   disabled?: boolean;
   error?: string;
   vertical?: boolean;
+  triggerRef?: React.RefObject<HTMLButtonElement | null>;
   onFileReady: (file: File | null) => void;
   onCompressingChange: (compressing: boolean) => void;
 }

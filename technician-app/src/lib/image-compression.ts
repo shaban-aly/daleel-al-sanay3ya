@@ -1,8 +1,19 @@
 export const MAX_CLIENT_COMPRESSED_BYTES = 400 * 1024; // < 400KB
+const DEFAULT_MAX_WIDTH_OR_HEIGHT = 1280;
+const DEFAULT_INITIAL_QUALITY = 0.78;
+const MAX_INPUT_BYTES = 15 * 1024 * 1024;
+
+export interface CompressionOptions {
+  maxBytes?: number;
+  maxWidthOrHeight?: number;
+  initialQuality?: number;
+}
 
 export type CompressionResult =
   | { ok: true; blob: Blob; file: File; width?: number; height?: number }
   | { ok: false; error: string };
+
+type SupportedClientImageMime = "image/jpeg" | "image/png" | "image/webp";
 
 const HEIC_BRANDS = ["heic", "heix", "hevc", "mif1", "msf1"];
 
@@ -81,11 +92,106 @@ export async function verifyBrowserImageDecodable(file: File): Promise<boolean> 
   return true;
 }
 
+function buildSafeJpegFileName(originalName: string | undefined): string {
+  const base = (originalName || "image").replace(/\.[^.]+$/, "").trim() || "image";
+  return `${base}.jpg`;
+}
+
+function ensureRealFile(
+  blobOrFile: Blob,
+  fileName: string,
+  fallbackType = "image/jpeg"
+): File {
+  const mime =
+    blobOrFile.type && blobOrFile.type.toLowerCase() !== "image/jpg"
+      ? blobOrFile.type
+      : fallbackType;
+
+  if (blobOrFile instanceof File && blobOrFile.name && blobOrFile.type === mime) {
+    return blobOrFile;
+  }
+
+  return new File([blobOrFile], fileName, {
+    type: mime,
+    lastModified: Date.now(),
+  });
+}
+
+async function resolveSupportedImageMime(
+  file: File
+): Promise<SupportedClientImageMime | null> {
+  const rawMime = (file.type || "").toLowerCase().trim();
+  if (rawMime === "image/jpeg" || rawMime === "image/jpg") return "image/jpeg";
+  if (rawMime === "image/png") return "image/png";
+  if (rawMime === "image/webp") return "image/webp";
+
+  try {
+    if (file.size >= 12) {
+      const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+        return "image/jpeg";
+      }
+      if (
+        bytes[0] === 0x89 &&
+        bytes[1] === 0x50 &&
+        bytes[2] === 0x4e &&
+        bytes[3] === 0x47 &&
+        bytes[4] === 0x0d &&
+        bytes[5] === 0x0a &&
+        bytes[6] === 0x1a &&
+        bytes[7] === 0x0a
+      ) {
+        return "image/png";
+      }
+      if (
+        bytes[0] === 0x52 &&
+        bytes[1] === 0x49 &&
+        bytes[2] === 0x46 &&
+        bytes[3] === 0x46 &&
+        bytes[8] === 0x57 &&
+        bytes[9] === 0x45 &&
+        bytes[10] === 0x42 &&
+        bytes[11] === 0x50
+      ) {
+        return "image/webp";
+      }
+    }
+  } catch {
+    // Fallback to extension check below when slice/arrayBuffer fails
+  }
+
+  const fileName = (file.name || "").toLowerCase();
+  if (fileName.endsWith(".jpg") || fileName.endsWith(".jpeg")) return "image/jpeg";
+  if (fileName.endsWith(".png")) return "image/png";
+  if (fileName.endsWith(".webp")) return "image/webp";
+
+  return null;
+}
+
+async function runBrowserImageCompression(
+  imageCompression: (typeof import("browser-image-compression"))["default"],
+  inputFile: File,
+  config: {
+    maxSizeMB: number;
+    maxWidthOrHeight: number;
+    maxIteration: number;
+    initialQuality: number;
+    fileType: string;
+  }
+): Promise<Blob> {
+  try {
+    return await imageCompression(inputFile, { ...config, useWebWorker: true });
+  } catch {
+    return await imageCompression(inputFile, { ...config, useWebWorker: false });
+  }
+}
+
 /**
- * ضغط الصور في المتصفح لأقل من 400KB بدون Web Worker لمنع التجميد
+ * ضغط الصور في المتصفح مع دعم Web Worker والرجوع التلقائي للمسار الرئيسي عند التعذر
  */
 export async function compressImageForUpload(
-  file: File
+  file: File,
+  options?: CompressionOptions
 ): Promise<CompressionResult> {
   try {
     if (!file || file.size <= 0) {
@@ -100,17 +206,26 @@ export async function compressImageForUpload(
       };
     }
 
-    if (file.size > 15 * 1024 * 1024) {
+    if (file.size > MAX_INPUT_BYTES) {
       return {
         ok: false,
         error: "حجم الصورة كبير جداً (أكبر من 15MB)، يرجى اختيار صورة أصغر",
       };
     }
 
-    const mime = (file.type || "").toLowerCase();
-    const isStd =
-      mime === "image/jpeg" || mime === "image/png" || mime === "image/webp";
-    if (file.size <= MAX_CLIENT_COMPRESSED_BYTES && isStd) {
+    const targetMaxBytes =
+      options?.maxBytes && options.maxBytes > 0
+        ? options.maxBytes
+        : MAX_CLIENT_COMPRESSED_BYTES;
+    const targetMaxWidthOrHeight =
+      options?.maxWidthOrHeight && options.maxWidthOrHeight > 0
+        ? options.maxWidthOrHeight
+        : DEFAULT_MAX_WIDTH_OR_HEIGHT;
+    const targetInitialQuality =
+      options?.initialQuality ?? DEFAULT_INITIAL_QUALITY;
+
+    const resolvedMime = await resolveSupportedImageMime(file);
+    if (file.size <= targetMaxBytes && resolvedMime) {
       const decodable = await verifyBrowserImageDecodable(file);
       if (!decodable) {
         return {
@@ -118,24 +233,42 @@ export async function compressImageForUpload(
           error: "ملف الصورة تالف أو غير صالح، يرجى اختيار صورة أخرى",
         };
       }
-      return { ok: true, blob: file, file };
+      const normalizedFile = ensureRealFile(
+        file,
+        file.name || `image.${resolvedMime === "image/png" ? "png" : resolvedMime === "image/webp" ? "webp" : "jpg"}`,
+        resolvedMime
+      );
+      return { ok: true, blob: normalizedFile, file: normalizedFile };
     }
 
     await new Promise((resolve) => setTimeout(resolve, 60));
 
     const imageCompression = (await import("browser-image-compression")).default;
-    const options = {
-      maxSizeMB: 0.35,
-      maxWidthOrHeight: 1024,
-      useWebWorker: false,
-      maxIteration: 4,
-      initialQuality: 0.78,
-      fileType: "image/jpeg",
-    };
+    const safeJpegName = buildSafeJpegFileName(file.name);
+    const inputForCompression = ensureRealFile(
+      file,
+      file.name || safeJpegName,
+      resolvedMime ?? "image/jpeg"
+    );
 
-    let compressedFile: File;
+    const primaryMaxSizeMB = Math.max(
+      0.05,
+      Number(((targetMaxBytes * 0.9) / (1024 * 1024)).toFixed(3))
+    );
+
+    let compressedBlob: Blob;
     try {
-      compressedFile = await imageCompression(file, options);
+      compressedBlob = await runBrowserImageCompression(
+        imageCompression,
+        inputForCompression,
+        {
+          maxSizeMB: primaryMaxSizeMB,
+          maxWidthOrHeight: targetMaxWidthOrHeight,
+          maxIteration: 10,
+          initialQuality: targetInitialQuality,
+          fileType: "image/jpeg",
+        }
+      );
     } catch {
       return {
         ok: false,
@@ -143,13 +276,43 @@ export async function compressImageForUpload(
       };
     }
 
-    if (compressedFile.size > MAX_CLIENT_COMPRESSED_BYTES) {
+    if (compressedBlob.size > targetMaxBytes) {
+      const fallbackMaxSizeMB = Math.max(
+        0.05,
+        Number(((targetMaxBytes * 0.85) / (1024 * 1024)).toFixed(3))
+      );
+      try {
+        compressedBlob = await runBrowserImageCompression(
+          imageCompression,
+          inputForCompression,
+          {
+            maxSizeMB: fallbackMaxSizeMB,
+            maxWidthOrHeight: Math.min(targetMaxWidthOrHeight, 900),
+            maxIteration: 10,
+            initialQuality: 0.6,
+            fileType: "image/jpeg",
+          }
+        );
+      } catch {
+        return {
+          ok: false,
+          error: "تعذر ضغط الصورة في المتصفح، يرجى اختيار صورة أخرى أصغر حجماً",
+        };
+      }
+    }
+
+    if (compressedBlob.size > targetMaxBytes) {
       return {
         ok: false,
         error: "حجم الصورة كبير جداً حتى بعد الضغط، يرجى اختيار صورة أخرى",
       };
     }
 
+    const compressedFile = ensureRealFile(
+      compressedBlob,
+      safeJpegName,
+      "image/jpeg"
+    );
     return { ok: true, blob: compressedFile, file: compressedFile };
   } catch (err: unknown) {
     const errorMsg =

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireVerifiedTechActionSession } from "@/features/auth";
 import {
   deleteUnreferencedStorageObject,
+  extractUploadedFile,
   ID_CARDS_BUCKET_LIMIT_BYTES,
   uploadGeneratedImageWithPrefix,
 } from "@/lib/storage";
@@ -31,9 +32,8 @@ export async function reuploadRejectedIdCardAction(
     return { error: "لا يمكن إعادة رفع البطاقة إلا إذا كانت الحالة مرفوضة." };
   }
 
-  const fileEntry = formData.get("idCard");
-  const idCardFile = fileEntry instanceof File ? fileEntry : null;
-  if (!idCardFile || idCardFile.size <= 0) {
+  const idCardFile = extractUploadedFile(formData, "idCard");
+  if (!idCardFile) {
     return {
       fieldErrors: {
         idCard: "يرجى اختيار أو تصوير صورة البطاقة الجديدة أولاً.",

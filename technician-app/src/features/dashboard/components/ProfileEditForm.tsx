@@ -17,6 +17,8 @@ export interface ProfileEditFormProps {
 const initialState: ProfileUpdateActionState = {};
 const PHONE_ERR = "يرجى إدخال رقم موبايل مصري صحيح (11 رقماً يبدأ بـ 010 أو 011 أو 012 أو 015).";
 const WA_ERR = "يرجى إدخال رقم واتساب مصري صحيح (11 رقماً يبدأ بـ 010 أو 011 أو 012 أو 015).";
+const UPLOAD_CONNECTION_ERROR =
+  "حدث خطأ في الاتصال أثناء رفع الصورة، يرجى التأكد من الإنترنت والمحاولة مرة أخرى";
 
 export function ProfileEditForm({ profile, categories, areas }: ProfileEditFormProps) {
   const isApproved = profile.verification_status === "approved";
@@ -37,24 +39,24 @@ export function ProfileEditForm({ profile, categories, areas }: ProfileEditFormP
 
   const [state, formAction, isPending] = useActionState(
     async (prev: ProfileUpdateActionState, formData: FormData) => {
-      const res = await updateProfileAction(prev, formData);
-      if (res.success) {
-        setAvatarFile(null);
-        setAvatarResetKey((k) => k + 1);
-        const nextPhone = sanitizePhoneNumber(String(formData.get("phone") || phone));
-        const useSame = formData.get("sameAsPhone") === "on";
-        const nextWhatsapp = useSame
-          ? nextPhone
-          : sanitizePhoneNumber(String(formData.get("whatsapp") || whatsapp));
-        setPhone(nextPhone);
-        setSameAsPhone(useSame);
-        setWhatsapp(nextWhatsapp);
-        setBio(String(formData.get("bio") ?? bio).trim());
-        if (!isApproved) {
-          setFullName(String(formData.get("fullName") ?? fullName).trim());
+      try {
+        const res = await updateProfileAction(prev, formData);
+        if (res.success) {
+          setAvatarFile(null);
+          setAvatarResetKey((k) => k + 1);
+          const nextPhone = sanitizePhoneNumber(String(formData.get("phone") || phone));
+          const useSame = formData.get("sameAsPhone") === "on";
+          setPhone(nextPhone);
+          setSameAsPhone(useSame);
+          setWhatsapp(useSame ? nextPhone : sanitizePhoneNumber(String(formData.get("whatsapp") || whatsapp)));
+          setBio(String(formData.get("bio") ?? bio).trim());
+          if (!isApproved) setFullName(String(formData.get("fullName") ?? fullName).trim());
         }
+        return res;
+      } catch (err) {
+        if (err && typeof err === "object" && "digest" in err && String(err.digest).startsWith("NEXT_REDIRECT")) throw err;
+        return { error: UPLOAD_CONNECTION_ERROR };
       }
-      return res;
     },
     initialState
   );
@@ -66,6 +68,7 @@ export function ProfileEditForm({ profile, categories, areas }: ProfileEditFormP
   const phoneRef = useRef<HTMLInputElement>(null);
   const whatsappRef = useRef<HTMLInputElement>(null);
   const bioRef = useRef<HTMLTextAreaElement>(null);
+  const avatarTriggerRef = useRef<HTMLButtonElement>(null);
 
   const isDirty =
     fullName.trim() !== profile.full_name ||
@@ -90,6 +93,7 @@ export function ProfileEditForm({ profile, categories, areas }: ProfileEditFormP
     else if (e.phone) phoneRef.current?.focus();
     else if (e.whatsapp) whatsappRef.current?.focus();
     else if (e.bio) bioRef.current?.focus();
+    else if (e.avatar) { avatarTriggerRef.current?.focus(); avatarTriggerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }
   }, [state.fieldErrors]);
 
   useEffect(() => {
@@ -157,6 +161,7 @@ export function ProfileEditForm({ profile, categories, areas }: ProfileEditFormP
         isPending={isPending}
         avatarError={state.fieldErrors?.avatar}
         avatarResetKey={avatarResetKey}
+        avatarTriggerRef={avatarTriggerRef}
         onFileReady={setAvatarFile}
         onCompressingChange={setIsCompressingAvatar}
       />
