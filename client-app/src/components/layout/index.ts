@@ -1,4 +1,5 @@
 export { Header } from "./Header";
+export { ClientMobileDrawer } from "./ClientMobileDrawer";
 export { Footer } from "./Footer";
 export { MobileBottomNav } from "./MobileBottomNav";
 export { FloatingWhatsAppButton } from "./FloatingWhatsAppButton";

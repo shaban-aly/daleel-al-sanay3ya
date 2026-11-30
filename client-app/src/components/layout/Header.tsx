@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ShieldCheck, UserPlus } from "lucide-react";
 import { getTechnicianPortalUrl, APP_NAME } from "@/lib/constants";
 import { HeaderSearchButton } from "@/features/search";
-import { HeaderAccountButton } from "@/features/client-auth";
+import { ClientMobileDrawer } from "./ClientMobileDrawer";
 import { ThemeToggle } from "./ThemeToggle";
 function NavLinks() {
   return (
@@ -78,10 +78,9 @@ export function Header() {
         {/* زر البحث السريع على الديسكتوب (Ctrl+K) */}
         <HeaderSearchButton />
 
-        {/* الإجراءات: تبديل الثيم + حساب العميل + زر انضم كصنايعي */}
+        {/* الإجراءات: تبديل الثيم + القائمة والحساب + زر انضم كصنايعي */}
         <div className="flex items-center gap-2 shrink-0">
           <ThemeToggle />
-          <HeaderAccountButton />
 
           <a
             href={portalUrl}
@@ -92,6 +91,8 @@ export function Header() {
             <UserPlus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>انضم كصنايعي</span>
           </a>
+
+          <ClientMobileDrawer portalUrl={portalUrl} />
         </div>
       </div>
     </header>
