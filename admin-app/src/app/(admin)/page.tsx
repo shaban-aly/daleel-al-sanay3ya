@@ -1,7 +1,7 @@
 import * as React from "react";
 import { connection } from "next/server";
 import Link from "next/link";
-import { MessageSquare, ArrowUpRight } from "lucide-react";
+import { MessageSquare, ClipboardList, ArrowUpRight } from "lucide-react";
 import {
   fetchOverviewMetrics,
   fetchOverviewFeeds,
@@ -45,37 +45,79 @@ export default async function AdminOverviewPage() {
         </div>
       </div>
 
-      {/* 2) تنبيه وجود رسائل تواصل جديدة */}
-      {metrics.newMessages > 0 && (
-        <Link
-          href="/messages?tab=new"
-          className="bg-warning/15 border border-warning/40 rounded-[var(--radius-card)] p-4 flex items-center justify-between gap-3 hover:bg-warning/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      {/* 2) تنبيه وجود رسائل تواصل أو طلبات فنيين جديدة */}
+      {(metrics.newMessages > 0 || metrics.newServiceRequests > 0) && (
+        <div
+          className={`grid grid-cols-1 gap-3 ${
+            metrics.newMessages > 0 && metrics.newServiceRequests > 0
+              ? "lg:grid-cols-2"
+              : ""
+          }`}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="size-10 rounded-xl bg-warning text-on-warning flex items-center justify-center shrink-0">
-              <MessageSquare className="size-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-foreground">
-                لديك{" "}
-                <span dir="ltr" className="tabular-nums">
-                  {metrics.newMessages}
-                </span>{" "}
-                رسالة تواصل جديدة بانتظار المراجعة
-              </p>
-              <p className="text-xs text-muted-foreground truncate">
-                اضغط هنا للانتقال إلى صندوق رسائل التواصل والرد عليها
-              </p>
-            </div>
-          </div>
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-accent shrink-0">
-            <span>فتح الصندوق</span>
-            <ArrowUpRight
-              className="size-4 rtl:-scale-x-100"
-              aria-hidden="true"
-            />
-          </span>
-        </Link>
+          {metrics.newMessages > 0 && (
+            <Link
+              href="/messages?tab=new"
+              className="bg-warning/15 border border-warning/40 rounded-[var(--radius-card)] p-4 flex items-center justify-between gap-3 hover:bg-warning/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="size-10 rounded-xl bg-warning text-on-warning flex items-center justify-center shrink-0">
+                  <MessageSquare className="size-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-foreground">
+                    لديك{" "}
+                    <span dir="ltr" className="tabular-nums">
+                      {metrics.newMessages}
+                    </span>{" "}
+                    رسالة تواصل جديدة بانتظار المراجعة
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    اضغط للانتقال إلى صندوق رسائل التواصل والرد عليها
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-accent shrink-0">
+                <span>فتح الصندوق</span>
+                <ArrowUpRight
+                  className="size-4 rtl:-scale-x-100"
+                  aria-hidden="true"
+                />
+              </span>
+            </Link>
+          )}
+
+          {metrics.newServiceRequests > 0 && (
+            <Link
+              href="/service-requests?tab=new"
+              className="bg-warning/15 border border-warning/40 rounded-[var(--radius-card)] p-4 flex items-center justify-between gap-3 hover:bg-warning/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="size-10 rounded-xl bg-warning text-on-warning flex items-center justify-center shrink-0">
+                  <ClipboardList className="size-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-foreground">
+                    لديك{" "}
+                    <span dir="ltr" className="tabular-nums">
+                      {metrics.newServiceRequests}
+                    </span>{" "}
+                    طلب فني جديد بانتظار المتابعة
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    اضغط للانتقال إلى طلبات الفنيين والتواصل مع العملاء
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-accent shrink-0">
+                <span>عرض الطلبات</span>
+                <ArrowUpRight
+                  className="size-4 rtl:-scale-x-100"
+                  aria-hidden="true"
+                />
+              </span>
+            </Link>
+          )}
+        </div>
       )}
 
       {/* 3) بطاقات المؤشرات والـ KPIs والتفاعل */}

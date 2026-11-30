@@ -39,6 +39,7 @@ export const ConfirmDeleteUnclaimedModal: React.FC<
     <Modal
       isOpen={isOpen}
       onClose={isProcessing ? () => {} : onClose}
+      closeOnBackdropClick={false}
       maxWidth="md"
       title={
         <div className="flex items-center gap-2 text-foreground">

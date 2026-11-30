@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Eye,
   AlertCircle,
@@ -45,9 +46,12 @@ export const SubscriptionMobileCard: React.FC<SubscriptionMobileCardProps> = ({
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0">
-            <div className="font-bold text-foreground truncate">
+            <Link
+              href={`/technicians?modal=edit&id=${req.technician_id}`}
+              className="font-bold text-foreground hover:text-accent hover:underline truncate block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+            >
               {req.technician_name}
-            </div>
+            </Link>
             <div className="text-xs text-muted-foreground truncate">
               {req.category_name} — {req.area_name}
             </div>

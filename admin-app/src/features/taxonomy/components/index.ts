@@ -8,3 +8,4 @@ export * from "./AreaMobileCards";
 export * from "./TaxonomyFeedbackBanner";
 export * from "./TaxonomyFilters";
 export * from "./TaxonomyManager";
+export * from "./ConfirmTaxonomyToggleModal";

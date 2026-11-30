@@ -31,6 +31,7 @@ export interface Category {
   is_active: boolean;
   sort_order: number;
   created_at: string;
+  technicians_count?: number;
 }
 
 /**
@@ -43,6 +44,7 @@ export interface Area {
   is_active: boolean;
   sort_order: number;
   created_at: string;
+  technicians_count?: number;
 }
 
 /**
@@ -92,6 +94,11 @@ export interface TradeIconItem {
 export interface TaxonomyManagerProps {
   initialCategories: Category[];
   initialAreas: Area[];
+  initialTab?: "categories" | "areas";
+  initialStatus?: "all" | "active" | "inactive";
+  initialQuery?: string;
+  initialModal?: string | null;
+  initialModalId?: string | null;
 }
 
 /**

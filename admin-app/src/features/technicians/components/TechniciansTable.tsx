@@ -11,6 +11,7 @@ import {
   BadgeCheck,
   AlertTriangle,
   RotateCcw,
+  Star,
 } from "lucide-react";
 import {
   Badge,
@@ -168,6 +169,17 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                             </>
                           )}
                         </div>
+                        {tech.reviews_count > 0 && tech.avg_rating > 0 && (
+                          <div className="flex items-center gap-1 text-xs mt-1">
+                            <Star className="size-3.5 text-warning fill-warning shrink-0" aria-hidden="true" />
+                            <span dir="ltr" className="tabular-nums font-bold text-foreground">
+                              {tech.avg_rating.toFixed(1)}
+                            </span>
+                            <span dir="ltr" className="tabular-nums text-muted-foreground">
+                              ({tech.reviews_count})
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </td>

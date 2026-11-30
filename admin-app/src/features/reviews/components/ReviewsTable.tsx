@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { AlertCircle, Calendar, Eye, EyeOff, Star, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AdminReviewItem, ReviewStatus } from "../types";
@@ -107,9 +108,12 @@ export const ReviewsTable: React.FC<ReviewsTableProps> = ({
                   </td>
 
                   <td className="py-3 px-4">
-                    <span className="font-bold text-foreground">
+                    <Link
+                      href={`/technicians?modal=edit&id=${review.technician_id}`}
+                      className="font-bold text-foreground hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+                    >
                       {review.technician_name}
-                    </span>
+                    </Link>
                   </td>
 
                   <td className="py-3 px-4">
@@ -209,9 +213,12 @@ export const ReviewsTable: React.FC<ReviewsTableProps> = ({
               <div className="flex items-start justify-between gap-2">
                 <div className="space-y-1">
                   <StarsRow rating={review.rating} />
-                  <div className="text-sm font-bold text-foreground">
+                  <Link
+                    href={`/technicians?modal=edit&id=${review.technician_id}`}
+                    className="inline-block text-sm font-bold text-foreground hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+                  >
                     {review.technician_name}
-                  </div>
+                  </Link>
                 </div>
                 <span
                   className={cn(

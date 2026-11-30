@@ -121,6 +121,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
+      closeOnBackdropClick={false}
       title={category ? "تعديل المهنة" : "إضافة مهنة جديدة"}
       description="المهن المتاحة ستظهر للصنايعية أثناء التسجيل وللعملاء في شريط الفلاتر"
       footer={

@@ -31,13 +31,4 @@ export function getUserDerivedStatus(user: AdminClientUser): DerivedUserStatus {
   return "active";
 }
 
-export function formatUserDate(dateStr: string): string {
-  try {
-    return new Intl.DateTimeFormat("ar-EG", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(dateStr));
-  } catch {
-    return dateStr;
-  }
-}
+export { formatAdminDate as formatUserDate } from "@/lib/utils";

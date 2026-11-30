@@ -48,7 +48,7 @@ export const OverviewRecentReviewsCard: React.FC<
             {reviews.map((review) => (
               <Link
                 key={review.id}
-                href="/reviews"
+                href={`/reviews?modal=view&id=${review.id}`}
                 className="rounded-xl border border-border bg-elevated/60 hover:bg-elevated hover:border-border-strong px-3 py-2.5 block space-y-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <div className="flex items-center justify-between gap-2">

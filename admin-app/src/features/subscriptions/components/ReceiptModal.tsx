@@ -1,8 +1,16 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Modal, Button, Badge, Textarea } from "@/components/ui";
-import { Receipt, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import {
+  Receipt,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  ExternalLink,
+} from "lucide-react";
+import { formatAdminDate } from "@/lib/utils";
 import type { SubscriptionRequestItem } from "../types";
 import { ReceiptPlanSummary } from "./ReceiptPlanSummary";
 import { ReceiptImagePreview } from "./ReceiptImagePreview";
@@ -35,6 +43,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const [adminNote, setAdminNote] = React.useState("");
   const [overrideDays, setOverrideDays] = React.useState<number | null>(null);
   const [noteError, setNoteError] = React.useState<string | null>(null);
+  const [retryCount, setRetryCount] = React.useState(0);
   const [pendingAction, setPendingAction] = React.useState<
     "approve" | "reject" | null
   >(null);
@@ -46,6 +55,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     setAdminNote("");
     setOverrideDays(null);
     setNoteError(null);
+    setRetryCount(0);
     setPendingAction(null);
   }
 
@@ -90,6 +100,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={isProcessing ? () => {} : onClose}
+      closeOnBackdropClick={false}
       maxWidth="xl"
       title={
         <div className="flex items-center gap-2">
@@ -157,16 +168,22 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           </div>
         )}
 
-        {/* بيانات مختصرة للصنايعي */}
         <div className="bg-elevated border border-border-strong rounded-xl p-3.5 text-xs space-y-2">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <div className="min-w-0">
+            <div className="min-w-0 flex items-center flex-wrap gap-2">
               <span className="font-bold text-foreground text-sm">
                 {request.technician_name}
               </span>
-              <span className="text-muted-foreground ms-2">
+              <span className="text-muted-foreground">
                 ({request.category_name} — {request.area_name})
               </span>
+              <Link
+                href={`/technicians?modal=edit&id=${request.technician_id}`}
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+              >
+                <span>ملف الصنايعي</span>
+                <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+              </Link>
             </div>
             {request.status === "pending" && (
               <Badge variant="pending">قيد المراجعة</Badge>
@@ -194,6 +211,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 </span>
               </span>
             )}
+            {request.status !== "pending" && request.reviewed_at && (
+              <span>
+                تاريخ المراجعة:{" "}
+                <span dir="ltr" className="font-semibold text-foreground tabular-nums">
+                  {formatAdminDate(request.reviewed_at)}
+                </span>
+              </span>
+            )}
           </div>
 
           {request.note && (
@@ -206,7 +231,6 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           )}
         </div>
 
-        {/* ملخص الباقة المطلوبة وخيارات تعديل المدة */}
         <ReceiptPlanSummary
           planCode={request.plan_code}
           requestedDays={request.requested_days}
@@ -221,15 +245,15 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           disabled={isProcessing}
         />
 
-        {/* عرض صورة الإيصال */}
         {isOpen && request.receipt_path && (
           <ReceiptImagePreview
             requestId={request.id}
             receiptPath={request.receipt_path}
+            retryCount={retryCount}
+            onRetry={() => setRetryCount((c) => c + 1)}
           />
         )}
 
-        {/* حقل ملاحظة الأدمن */}
         {isPending ? (
           <div className="pt-1 min-w-0">
             <Textarea

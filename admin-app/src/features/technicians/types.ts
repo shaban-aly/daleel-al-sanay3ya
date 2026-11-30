@@ -2,6 +2,13 @@ import type { ActionResult } from "@/lib/actions";
 
 export type VerificationStatus = "pending" | "approved" | "rejected";
 
+export type SubscriptionStatusFilter =
+  | "all"
+  | "active"
+  | "expiring"
+  | "expired"
+  | "none";
+
 export type TechnicianActionResult<T = void> = ActionResult<T>;
 
 export interface TechnicianListItem {
@@ -28,6 +35,7 @@ export interface TechnicianListItem {
   last_expiry_reminder_at: string | null;
   has_pending_receipt: boolean;
   is_active: boolean;
+  avg_rating: number;
   reviews_count: number;
   views_30d: number;
   contact_clicks_30d: number;

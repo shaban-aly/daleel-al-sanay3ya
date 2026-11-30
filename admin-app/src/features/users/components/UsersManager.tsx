@@ -20,58 +20,56 @@ import type {
   FetchAdminClientUsersResult,
 } from "../types";
 
-const VALID_STATUSES: ReadonlyArray<ClientUserFilter> = [
-  "all",
-  "active",
-  "banned",
-  "incomplete",
-  "deleted",
-];
-const VALID_PROVIDERS: ReadonlyArray<ClientProviderFilter> = [
-  "all",
-  "email",
-  "google",
-];
+const VALID_STATUSES: ReadonlyArray<ClientUserFilter> = ["all", "active", "banned", "incomplete", "deleted"];
+const VALID_PROVIDERS: ReadonlyArray<ClientProviderFilter> = ["all", "email", "google"];
+const emptySubscribe = () => () => {};
 
 export interface UsersManagerProps {
   initialData: FetchAdminClientUsersResult;
+  initialStatus?: string;
+  initialProvider?: string;
+  initialQuery?: string;
+  initialPage?: number;
+  initialModal?: string;
+  initialModalId?: string;
 }
 
-export const UsersManager: React.FC<UsersManagerProps> = ({ initialData }) => {
+export const UsersManager: React.FC<UsersManagerProps> = ({
+  initialData,
+  initialStatus,
+  initialProvider,
+  initialQuery,
+  initialModal,
+  initialModalId,
+}) => {
   const router = useRouter();
-  const { getParam, setParam, setParams, openModal, closeModal, activeModal, activeId } =
+  const { getParam, setParam, setParams, openModal, closeModal, activeModal: urlModal, activeId: urlId } =
     useUrlState();
 
-  const [overrides, setOverrides] = React.useState<
-    Record<string, Partial<AdminClientUser>>
-  >({});
+  const isHydrated = React.useSyncExternalStore(emptySubscribe, () => true, () => false);
+
+  const [overrides, setOverrides] = React.useState<Record<string, Partial<AdminClientUser>>>({});
   const [prevInitialData, setPrevInitialData] = React.useState(initialData);
   if (initialData !== prevInitialData) {
     setPrevInitialData(initialData);
     setOverrides({});
   }
 
-  const rawStatus = getParam("status") as ClientUserFilter;
-  const activeStatus: ClientUserFilter = VALID_STATUSES.includes(rawStatus)
-    ? rawStatus
-    : "all";
+  const rawStatus = (isHydrated ? getParam("status") : (initialStatus ?? getParam("status"))) as ClientUserFilter;
+  const activeStatus: ClientUserFilter = VALID_STATUSES.includes(rawStatus) ? rawStatus : "all";
 
-  const rawProvider = getParam("provider") as ClientProviderFilter;
-  const activeProvider: ClientProviderFilter = VALID_PROVIDERS.includes(
-    rawProvider
-  )
-    ? rawProvider
-    : "all";
+  const rawProvider = (isHydrated ? getParam("provider") : (initialProvider ?? getParam("provider"))) as ClientProviderFilter;
+  const activeProvider: ClientProviderFilter = VALID_PROVIDERS.includes(rawProvider) ? rawProvider : "all";
 
-  const urlQ = getParam("q");
+  const urlQ = isHydrated ? getParam("q") : (initialQuery ?? getParam("q"));
   const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
   const searchQuery = draftQuery ?? urlQ;
   const [isProcessing, setIsProcessing] = React.useState(false);
+
+  const activeModal = isHydrated ? urlModal : (initialModal ?? urlModal);
+  const activeId = isHydrated ? urlId : (initialModalId ?? urlId);
   const { modalError, setModalError } = useModalError(activeModal, activeId);
-  const [feedback, setFeedback] = React.useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
+  const [feedback, setFeedback] = React.useState<{ type: "success" | "error"; message: string } | null>(null);
 
   React.useEffect(() => {
     if (draftQuery === null) return;
@@ -102,11 +100,17 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ initialData }) => {
   );
 
   const selectedUser = React.useMemo<AdminClientUser | null>(() => {
-    if (activeModal === "view" && activeId) {
-      return users.find((u) => u.user_id === activeId) ?? null;
+    if (activeModal !== "view" || !activeId) return null;
+    const fromPage = users.find((u) => u.user_id === activeId);
+    if (fromPage) return fromPage;
+    const pinned = initialData.pinnedUser;
+    if (pinned && pinned.user_id === activeId) {
+      return overrides[pinned.user_id]
+        ? { ...pinned, ...overrides[pinned.user_id] }
+        : pinned;
     }
     return null;
-  }, [activeModal, activeId, users]);
+  }, [activeModal, activeId, users, initialData.pinnedUser, overrides]);
 
   const totalPages = Math.ceil(initialData.totalFiltered / initialData.pageSize);
 

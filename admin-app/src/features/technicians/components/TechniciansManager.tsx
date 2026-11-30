@@ -19,12 +19,28 @@ export interface TechniciansManagerProps {
   initialTechnicians: TechnicianListItem[];
   categories: Category[];
   areas: Area[];
+  initialTab?: string;
+  initialCategory?: string;
+  initialArea?: string;
+  initialSub?: string;
+  initialQuery?: string;
+  initialPage?: number;
+  initialModal?: string;
+  initialModalId?: string;
 }
 
 export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   initialTechnicians,
   categories,
   areas,
+  initialTab,
+  initialCategory,
+  initialArea,
+  initialSub,
+  initialQuery,
+  initialPage,
+  initialModal,
+  initialModalId,
 }) => {
   const router = useRouter();
   const {
@@ -42,7 +58,16 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
     handleUpdateTechnician,
   } = useTechnicianActions(initialTechnicians, categories, areas);
 
-  const filters = useTechnicianFilters(technicians, categories, areas);
+  const filters = useTechnicianFilters(technicians, categories, areas, {
+    initialTab,
+    initialCategory,
+    initialArea,
+    initialSub,
+    initialQuery,
+    initialPage,
+    initialModal,
+    initialModalId,
+  });
   const { modalError, setModalError } = useModalError(
     filters.activeModal,
     filters.activeId
@@ -103,6 +128,8 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
         onCategoryChange={filters.handleCategoryChange}
         areaFilter={filters.activeAreaId}
         onAreaChange={filters.handleAreaChange}
+        subFilter={filters.activeSub}
+        onSubChange={filters.handleSubChange}
         filterCategories={filters.filterCategories}
         filterAreas={filters.filterAreas}
         hasActiveFilters={filters.hasActiveFilters}

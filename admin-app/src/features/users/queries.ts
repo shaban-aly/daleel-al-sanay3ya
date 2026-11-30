@@ -2,6 +2,7 @@ import {
   getCachedAdminAccess,
   type AdminSupabaseClient,
 } from "@/features/auth/queries";
+import { isValidUuid } from "@/lib/utils";
 import type {
   AdminClientUser,
   ClientAuthProvider,
@@ -38,6 +39,7 @@ interface RawUserReviewCountRow {
 
 const EMPTY_RESULT: FetchAdminClientUsersResult = {
   users: [],
+  pinnedUser: null,
   stats: { total: 0, active: 0, banned: 0, incomplete: 0, deleted: 0 },
   totalFiltered: 0,
   currentPage: 1,
@@ -46,6 +48,47 @@ const EMPTY_RESULT: FetchAdminClientUsersResult = {
 
 const CLIENT_PROFILE_COLUMNS =
   "user_id, full_name, email, phone, auth_provider, profile_completed, is_banned, banned_reason, banned_at, is_deleted, deleted_at, created_at";
+
+async function fetchPinnedClientUser(
+  supabase: AdminSupabaseClient,
+  pinnedId: string | undefined,
+  existingUsers: AdminClientUser[]
+): Promise<AdminClientUser | null> {
+  const trimmedId = pinnedId?.trim();
+  if (
+    !trimmedId ||
+    !isValidUuid(trimmedId) ||
+    existingUsers.some((u) => u.user_id === trimmedId)
+  ) {
+    return null;
+  }
+
+  const { data: pinnedRow, error: pinnedError } = await supabase
+    .from("client_profiles")
+    .select(CLIENT_PROFILE_COLUMNS)
+    .eq("user_id", trimmedId)
+    .maybeSingle();
+
+  if (pinnedError) {
+    console.error("Error fetching pinned client user:", pinnedError.message);
+    return null;
+  }
+  if (!pinnedRow) return null;
+
+  const { data: countRows, error: countError } = await supabase.rpc(
+    "admin_count_user_reviews",
+    { p_user_ids: [trimmedId] }
+  );
+  if (countError) {
+    console.error("Error counting pinned user reviews:", countError.message);
+  }
+  const firstCount = ((countRows ?? []) as RawUserReviewCountRow[])[0];
+
+  return {
+    ...(pinnedRow as RawClientProfileRow),
+    reviews_count: Number(firstCount?.reviews_count ?? 0),
+  };
+}
 
 /**
  * تهريب المحارف الخاصة في PostgREST .or() و أنماط ILIKE لمنع أخطاء الصياغة والبحث الواسع غير المقصود
@@ -188,6 +231,7 @@ export async function fetchAdminClientUsers(
 
       return {
         users: [],
+        pinnedUser: await fetchPinnedClientUser(supabase, params.pinnedId, []),
         stats: {
           total: activeCount + bannedCount + incompleteCount,
           active: activeCount,
@@ -306,8 +350,15 @@ export async function fetchAdminClientUsers(
       reviews_count: reviewCounts.get(row.user_id) ?? 0,
     }));
 
+    const pinnedUser = await fetchPinnedClientUser(
+      supabase,
+      params.pinnedId,
+      users
+    );
+
     return {
       users,
+      pinnedUser,
       stats,
       totalFiltered,
       currentPage,

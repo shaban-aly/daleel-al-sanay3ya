@@ -4,6 +4,7 @@ import * as React from "react";
 import { Plus, Layers, MapPin } from "lucide-react";
 import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui";
 import { useUrlState } from "@/lib/hooks";
+import { normalizeDigits } from "@/lib/utils";
 import {
   Category,
   Area,
@@ -19,9 +20,16 @@ import {
   TaxonomyFilters,
 } from "./";
 
+const emptySubscribe = () => () => {};
+
 export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
   initialCategories,
   initialAreas,
+  initialTab = "categories",
+  initialStatus = "all",
+  initialQuery = "",
+  initialModal = null,
+  initialModalId = null,
 }) => {
   const {
     getParam,
@@ -33,48 +41,57 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
     activeId,
   } = useUrlState();
 
-  const rawTab = getParam("tab");
+  const isHydrated = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  const rawTab = isHydrated ? getParam("tab") : initialTab;
   const activeTab: "categories" | "areas" =
     rawTab === "areas" ? "areas" : "categories";
 
-  const rawStatus = getParam("status");
+  const rawStatus = isHydrated ? getParam("status") : initialStatus;
   const statusFilter: "all" | "active" | "inactive" =
     rawStatus === "active" || rawStatus === "inactive" ? rawStatus : "all";
 
-  const urlQ = getParam("q");
-  const [searchQuery, setSearchQuery] = React.useState(urlQ);
+  const urlQ = isHydrated ? getParam("q") : initialQuery;
+  const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
+  const searchQuery = draftQuery ?? urlQ;
   const [feedback, setFeedback] = React.useState<TaxonomyFeedback | null>(null);
 
-  const [prevUrlQ, setPrevUrlQ] = React.useState(urlQ);
-  if (urlQ !== prevUrlQ) {
-    setPrevUrlQ(urlQ);
-    setSearchQuery(urlQ);
-  }
+  const rawModal = isHydrated ? activeModal : initialModal;
+  const rawModalId = isHydrated ? activeId : initialModalId;
 
   React.useEffect(() => {
+    if (draftQuery === null) return;
     const timer = setTimeout(() => {
-      if (searchQuery !== urlQ) setParam("q", searchQuery.trim() || null);
+      const trimmed = draftQuery.trim() || null;
+      if (trimmed !== (urlQ || null)) {
+        setParam("q", trimmed);
+      }
+      setDraftQuery(null);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery, urlQ, setParam]);
+  }, [draftQuery, urlQ, setParam]);
 
   const editingCategory = React.useMemo<Category | null>(
     () =>
-      activeTab === "categories" && activeModal === "edit" && activeId
-        ? initialCategories.find((c) => c.id === activeId) || null
+      activeTab === "categories" && rawModal === "edit" && rawModalId
+        ? initialCategories.find((c) => c.id === rawModalId) || null
         : null,
-    [activeTab, activeModal, activeId, initialCategories]
+    [activeTab, rawModal, rawModalId, initialCategories]
   );
-  const isAddCategoryOpen = activeTab === "categories" && activeModal === "add";
+  const isAddCategoryOpen = activeTab === "categories" && rawModal === "add";
 
   const editingArea = React.useMemo<Area | null>(
     () =>
-      activeTab === "areas" && activeModal === "edit" && activeId
-        ? initialAreas.find((a) => a.id === activeId) || null
+      activeTab === "areas" && rawModal === "edit" && rawModalId
+        ? initialAreas.find((a) => a.id === rawModalId) || null
         : null,
-    [activeTab, activeModal, activeId, initialAreas]
+    [activeTab, rawModal, rawModalId, initialAreas]
   );
-  const isAddAreaOpen = activeTab === "areas" && activeModal === "add";
+  const isAddAreaOpen = activeTab === "areas" && rawModal === "add";
 
   React.useEffect(() => {
     if (!feedback) return;
@@ -84,9 +101,11 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
 
   const filterItem = React.useCallback(
     (item: { name: string; slug: string; is_active: boolean }) => {
-      const q = searchQuery.toLowerCase().trim();
+      const q = normalizeDigits(searchQuery).toLowerCase().trim();
       const matchesSearch =
-        !q || item.name.toLowerCase().includes(q) || item.slug.toLowerCase().includes(q);
+        !q ||
+        normalizeDigits(item.name).toLowerCase().includes(q) ||
+        normalizeDigits(item.slug).toLowerCase().includes(q);
       const matchesStatus =
         statusFilter === "all" ||
         (statusFilter === "active" ? item.is_active : !item.is_active);
@@ -133,7 +152,6 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
     <div className="space-y-6">
       <TaxonomyFeedbackBanner feedback={feedback} />
 
-      {/* الشريط العلوي للتحكم: التبويبات وزر الإضافة الرئيسي والمحتوى */}
       <Tabs
         value={activeTab}
         onValueChange={(val) => handleTabChange(val as "categories" | "areas")}
@@ -170,16 +188,14 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
           </div>
         </div>
 
-        {/* شريط الفلاتر والبحث */}
         <TaxonomyFilters
           activeTab={activeTab}
           searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+          onSearchChange={setDraftQuery}
           statusFilter={statusFilter}
           onStatusFilterChange={handleStatusFilterChange}
         />
 
-        {/* المحتوى حسب التبويب النشط */}
         <TabsContent value="categories">
           <CategoriesList
             categories={filteredCategories}

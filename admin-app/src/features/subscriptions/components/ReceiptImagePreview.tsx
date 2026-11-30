@@ -1,17 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, ExternalLink, Loader2 } from "lucide-react";
+import { AlertCircle, ExternalLink, Loader2, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui";
 import { getSignedReceiptUrlAction } from "../actions";
 
 export interface ReceiptImagePreviewProps {
   requestId: string;
   receiptPath: string;
+  retryCount?: number;
+  onRetry?: () => void;
 }
 
 export const ReceiptImagePreview: React.FC<ReceiptImagePreviewProps> = ({
   requestId,
   receiptPath,
+  retryCount = 0,
+  onRetry,
 }) => {
   const [fetchResult, setFetchResult] = React.useState<{
     key: string;
@@ -19,7 +24,9 @@ export const ReceiptImagePreview: React.FC<ReceiptImagePreviewProps> = ({
     error: string | null;
   } | null>(null);
 
-  const receiptKey = receiptPath ? `${requestId}:${receiptPath}` : null;
+  const receiptKey = receiptPath
+    ? `${requestId}:${receiptPath}:${retryCount}`
+    : null;
   const isCurrentImage = Boolean(receiptKey && fetchResult?.key === receiptKey);
   const imageUrl = isCurrentImage ? (fetchResult?.url ?? null) : null;
   const imageError = isCurrentImage ? (fetchResult?.error ?? null) : null;
@@ -70,9 +77,20 @@ export const ReceiptImagePreview: React.FC<ReceiptImagePreviewProps> = ({
       )}
 
       {imageError && !isLoadingImage && (
-        <div className="flex flex-col items-center gap-2 bg-danger/10 border border-danger/30 rounded-xl px-4 py-3 text-foreground text-center">
+        <div className="flex flex-col items-center gap-3 bg-danger/10 border border-danger/30 rounded-xl px-4 py-4 text-foreground text-center">
           <AlertCircle className="size-8 text-danger" aria-hidden="true" />
           <p className="text-xs font-bold">{imageError}</p>
+          {onRetry && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onRetry}
+              icon={<RefreshCw className="size-3.5" aria-hidden="true" />}
+              className="min-h-10 px-3.5 py-2 text-xs"
+            >
+              إعادة المحاولة
+            </Button>
+          )}
         </div>
       )}
 

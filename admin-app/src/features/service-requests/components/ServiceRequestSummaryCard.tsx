@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { MessageCircle, Phone } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpLeft, MessageCircle, Phone } from "lucide-react";
 import {
   cn,
   formatEgyptianWhatsAppUrl,
@@ -99,6 +100,14 @@ export const ServiceRequestSummaryCard: React.FC<
             {formatRequestDate(request.updated_at)}
           </span>
         </span>
+        {request.reviewed_at && (
+          <span>
+            تاريخ المراجعة:{" "}
+            <span dir="ltr" className="font-mono tabular-nums text-foreground">
+              {formatRequestDate(request.reviewed_at)}
+            </span>
+          </span>
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -123,6 +132,26 @@ export const ServiceRequestSummaryCard: React.FC<
           </a>
         )}
       </div>
+
+      {request.category_id ? (
+        <Link
+          href={`/technicians?tab=approved&category=${request.category_id}${
+            request.area_id ? `&area=${request.area_id}` : ""
+          }`}
+          className="min-h-11 w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold bg-card border border-border text-foreground hover:bg-popover hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>عرض الصنايعية المطابقين</span>
+          <ArrowUpLeft className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
+      ) : request.custom_category ? (
+        <Link
+          href="/taxonomy?modal=add"
+          className="min-h-11 w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold bg-card border border-border text-foreground hover:bg-popover hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>إضافة كمهنة جديدة</span>
+          <ArrowUpLeft className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
+      ) : null}
     </div>
   );
 };

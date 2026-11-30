@@ -40,10 +40,12 @@ export interface FetchAdminClientUsersParams {
   provider?: string;
   q?: string;
   page?: number;
+  pinnedId?: string;
 }
 
 export interface FetchAdminClientUsersResult {
   users: AdminClientUser[];
+  pinnedUser?: AdminClientUser | null;
   stats: ClientUsersStats;
   totalFiltered: number;
   currentPage: number;

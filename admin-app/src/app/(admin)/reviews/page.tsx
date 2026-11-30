@@ -26,11 +26,19 @@ export default async function ReviewsPage(props: ReviewsPageProps) {
   await connection();
   const params = await props.searchParams;
 
+  const status = pickSingleParam(params.status);
+  const rating = pickSingleParam(params.rating);
+  const q = pickSingleParam(params.q);
+  const page = Number(pickSingleParam(params.page)) || 1;
+  const modal = pickSingleParam(params.modal);
+  const id = pickSingleParam(params.id);
+
   const data = await fetchAdminReviews({
-    status: pickSingleParam(params.status),
-    rating: pickSingleParam(params.rating),
-    q: pickSingleParam(params.q),
-    page: Number(pickSingleParam(params.page)) || 1,
+    status,
+    rating,
+    q,
+    page,
+    pinnedId: modal === "view" ? id : undefined,
   });
 
   return (
@@ -53,7 +61,15 @@ export default async function ReviewsPage(props: ReviewsPageProps) {
           </div>
         }
       >
-        <ReviewsManager initialData={data} />
+        <ReviewsManager
+          initialData={data}
+          initialStatus={status}
+          initialRating={rating}
+          initialQuery={q}
+          initialPage={page}
+          initialModal={modal}
+          initialModalId={id}
+        />
       </Suspense>
     </div>
   );

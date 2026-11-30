@@ -1,4 +1,5 @@
 import { getCachedAdminAccess } from "@/features/auth/queries";
+import { isValidUuid } from "@/lib/utils";
 import type {
   AdminReviewItem,
   FetchAdminReviewsParams,
@@ -33,11 +34,68 @@ interface AdminReviewRpcRow {
 
 const EMPTY_RESULT: FetchAdminReviewsResult = {
   reviews: [],
+  pinnedReview: null,
   stats: { total: 0, published: 0, hidden: 0 },
   totalFiltered: 0,
   currentPage: 1,
   pageSize: PAGE_SIZE,
 };
+
+interface RawPinnedTechnicianRelation {
+  full_name: string | null;
+  categories: { slug: string | null } | { slug: string | null }[] | null;
+}
+
+interface RawPinnedClientRelation {
+  full_name: string | null;
+  email: string | null;
+  is_banned: boolean | null;
+  is_deleted: boolean | null;
+}
+
+interface RawPinnedReviewRow {
+  id: string;
+  technician_id: string;
+  user_id: string;
+  rating: number;
+  comment: string | null;
+  status: ReviewStatus;
+  hidden_reason: string | null;
+  admin_note: string | null;
+  created_at: string;
+  updated_at: string;
+  technicians: RawPinnedTechnicianRelation | RawPinnedTechnicianRelation[] | null;
+  client_profiles: RawPinnedClientRelation | RawPinnedClientRelation[] | null;
+}
+
+function unwrapSingle<T>(value: T | T[] | null | undefined): T | null {
+  if (!value) return null;
+  return Array.isArray(value) ? (value[0] ?? null) : value;
+}
+
+function mapPinnedRow(row: RawPinnedReviewRow): AdminReviewItem {
+  const tech = unwrapSingle(row.technicians);
+  const category = unwrapSingle(tech?.categories);
+  const client = unwrapSingle(row.client_profiles);
+  return {
+    id: row.id,
+    technician_id: row.technician_id,
+    technician_name: tech?.full_name ?? "صنايعي غير معروف",
+    category_slug: category?.slug ?? null,
+    user_id: row.user_id,
+    reviewer_name: client?.full_name ?? "عميل غير معروف",
+    reviewer_email: client?.email ?? "",
+    reviewer_is_banned: Boolean(client?.is_banned),
+    reviewer_is_deleted: Boolean(client?.is_deleted),
+    rating: Number(row.rating),
+    comment: row.comment ?? null,
+    status: row.status,
+    hidden_reason: row.hidden_reason ?? null,
+    admin_note: row.admin_note ?? null,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
 
 function mapRpcRow(row: AdminReviewRpcRow): AdminReviewItem {
   return {
@@ -201,8 +259,33 @@ export async function fetchAdminReviews(
     const currentPage =
       totalFiltered === 0 ? 1 : Math.min(requestedPage, totalPages);
 
+    const mappedReviews = rows.map(mapRpcRow);
+    const trimmedPinnedId = params.pinnedId?.trim();
+    let pinnedReview: AdminReviewItem | null = null;
+
+    if (
+      trimmedPinnedId &&
+      isValidUuid(trimmedPinnedId) &&
+      !mappedReviews.some((r) => r.id === trimmedPinnedId)
+    ) {
+      const { data: pinnedData, error: pinnedError } = await supabase
+        .from("technician_reviews")
+        .select(
+          "id, technician_id, user_id, rating, comment, status, hidden_reason, admin_note, created_at, updated_at, technicians(full_name, categories(slug)), client_profiles(full_name, email, is_banned, is_deleted)"
+        )
+        .eq("id", trimmedPinnedId)
+        .maybeSingle();
+
+      if (pinnedError) {
+        console.error("Error fetching pinned review:", pinnedError.message);
+      } else if (pinnedData) {
+        pinnedReview = mapPinnedRow(pinnedData as unknown as RawPinnedReviewRow);
+      }
+    }
+
     return {
-      reviews: rows.map(mapRpcRow),
+      reviews: mappedReviews,
+      pinnedReview,
       stats,
       totalFiltered,
       currentPage,

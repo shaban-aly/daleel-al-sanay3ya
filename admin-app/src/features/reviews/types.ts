@@ -36,10 +36,12 @@ export interface FetchAdminReviewsParams {
   rating?: string;
   q?: string;
   page?: number;
+  pinnedId?: string;
 }
 
 export interface FetchAdminReviewsResult {
   reviews: AdminReviewItem[];
+  pinnedReview?: AdminReviewItem | null;
   stats: ReviewsStats;
   totalFiltered: number;
   currentPage: number;

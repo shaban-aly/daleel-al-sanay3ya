@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   SlidersHorizontal,
   ChevronDown,
+  Star,
 } from "lucide-react";
 import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
 import { cn, formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
@@ -107,6 +108,17 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                   <span className="text-xs text-muted-foreground block mt-0.5">
                     {tech.category_name} — {tech.area_name}
                   </span>
+                  {tech.reviews_count > 0 && tech.avg_rating > 0 && (
+                    <div className="flex items-center gap-1 text-xs mt-1">
+                      <Star className="size-3.5 text-warning fill-warning shrink-0" aria-hidden="true" />
+                      <span dir="ltr" className="tabular-nums font-bold text-foreground">
+                        {tech.avg_rating.toFixed(1)}
+                      </span>
+                      <span dir="ltr" className="tabular-nums text-muted-foreground">
+                        ({tech.reviews_count})
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 

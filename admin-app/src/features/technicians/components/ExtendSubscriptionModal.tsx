@@ -102,6 +102,7 @@ export const ExtendSubscriptionModal: React.FC<
     <Modal
       isOpen={isOpen}
       onClose={isProcessing ? () => {} : onClose}
+      closeOnBackdropClick={false}
       maxWidth="md"
       title={
         <div className="flex items-center gap-2">
@@ -174,7 +175,7 @@ export const ExtendSubscriptionModal: React.FC<
               aria-hidden="true"
             />
             <div className="space-y-1">
-              <p className="font-bold text-danger">
+              <p className="font-bold text-foreground">
                 يوجد طلب إيصال سداد قيد المراجعة لهذا الصنايعي!
               </p>
               <p className="leading-relaxed text-muted-foreground">

@@ -28,7 +28,7 @@ export const ReceiptPlanSummary: React.FC<ReceiptPlanSummaryProps> = ({
 }) => {
   const effectiveDefaultDays = requestedDays ?? 30;
   const isOverriding =
-    selectedDays !== null && selectedDays !== effectiveDefaultDays;
+    selectedDays !== null && selectedDays !== requestedDays;
   const planTitle = getSubscriptionPlanLabel(planCode, requestedDays);
 
   return (
@@ -80,11 +80,23 @@ export const ReceiptPlanSummary: React.FC<ReceiptPlanSummaryProps> = ({
                 disabled={disabled}
                 className="text-[11px] font-bold text-accent hover:underline cursor-pointer"
               >
-                إعادة للباقة المطلوبة (
-                <span dir="ltr" className="tabular-nums">
-                  {effectiveDefaultDays}
-                </span>{" "}
-                يوم)
+                {requestedDays !== null ? (
+                  <>
+                    إعادة للباقة المطلوبة (
+                    <span dir="ltr" className="tabular-nums">
+                      {effectiveDefaultDays}
+                    </span>{" "}
+                    يوم)
+                  </>
+                ) : (
+                  <>
+                    إعادة للافتراضي (
+                    <span dir="ltr" className="tabular-nums">
+                      30
+                    </span>{" "}
+                    يوم)
+                  </>
+                )}
               </button>
             )}
           </div>
@@ -93,7 +105,7 @@ export const ReceiptPlanSummary: React.FC<ReceiptPlanSummaryProps> = ({
             {SUBSCRIPTION_OVERRIDE_OPTIONS.map((opt) => {
               const isSelected = selectedDays === opt.days;
               const isRequestedDefault =
-                selectedDays === null && effectiveDefaultDays === opt.days;
+                selectedDays === null && requestedDays === opt.days;
               return (
                 <button
                   key={opt.days}
@@ -127,8 +139,9 @@ export const ReceiptPlanSummary: React.FC<ReceiptPlanSummaryProps> = ({
                 aria-hidden="true"
               />
               <span>
-                تم اختيار مدة مختلفة عن الباقة المطلوبة — كتابة ملاحظة الإدارة
-                إلزامية قبل الاعتماد.
+                {requestedDays === null
+                  ? "تم تحديد مدة مخصصة لطلب بدون مدة مسجلة — كتابة ملاحظة الإدارة إلزامية قبل الاعتماد."
+                  : "تم اختيار مدة مختلفة عن الباقة المطلوبة — كتابة ملاحظة الإدارة إلزامية قبل الاعتماد."}
               </span>
             </div>
           )}

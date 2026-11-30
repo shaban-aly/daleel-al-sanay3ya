@@ -65,11 +65,19 @@ export const CategoryMobileCards: React.FC<CategoryMobileCardsProps> = ({
                 </code>
               </div>
 
-              <div className="flex items-center gap-1 text-muted-foreground font-semibold shrink-0">
-                <span>الترتيب:</span>
-                <span dir="ltr" className="tabular-nums text-foreground font-bold">
-                  {cat.sort_order}
+              <div className="flex items-center gap-3 text-muted-foreground font-semibold shrink-0">
+                <span>
+                  <span dir="ltr" className="tabular-nums text-foreground font-bold">
+                    {cat.technicians_count ?? 0}
+                  </span>{" "}
+                  فني
                 </span>
+                <div className="flex items-center gap-1">
+                  <span>الترتيب:</span>
+                  <span dir="ltr" className="tabular-nums text-foreground font-bold">
+                    {cat.sort_order}
+                  </span>
+                </div>
               </div>
             </div>
 

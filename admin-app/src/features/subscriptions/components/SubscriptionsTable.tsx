@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Eye, AlertCircle } from "lucide-react";
 import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
-import { formatEgyptianWhatsAppUrl } from "@/lib/utils";
+import { formatAdminDate, formatEgyptianWhatsAppUrl } from "@/lib/utils";
 import type { SubscriptionRequestItem } from "../types";
 import { getSubscriptionPlanLabel } from "../utils";
 import { SubscriptionMobileCard } from "./SubscriptionMobileCard";
@@ -11,18 +12,6 @@ import { SubscriptionMobileCard } from "./SubscriptionMobileCard";
 export interface SubscriptionsTableProps {
   requests: SubscriptionRequestItem[];
   onViewReceipt: (request: SubscriptionRequestItem) => void;
-}
-
-function formatDate(dateStr: string) {
-  try {
-    const d = new Date(dateStr);
-    return new Intl.DateTimeFormat("ar-EG", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(d);
-  } catch {
-    return dateStr;
-  }
 }
 
 export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
@@ -85,9 +74,12 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <div className="font-bold text-foreground">
+                        <Link
+                          href={`/technicians?modal=edit&id=${req.technician_id}`}
+                          className="font-bold text-foreground hover:text-accent hover:underline transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+                        >
                           {req.technician_name}
-                        </div>
+                        </Link>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                           <span dir="ltr" className="tabular-nums font-mono">{req.technician_phone}</span>
                           {whatsappUrl && (
@@ -144,7 +136,7 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
 
                   {/* تاريخ الرفع */}
                   <td className="py-3 px-4 text-xs text-muted-foreground">
-                    <span dir="ltr" className="tabular-nums font-mono">{formatDate(req.created_at)}</span>
+                    <span dir="ltr" className="tabular-nums font-mono">{formatAdminDate(req.created_at)}</span>
                   </td>
 
                   {/* الحالة */}
@@ -210,7 +202,7 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
           <SubscriptionMobileCard
             key={req.id}
             request={req}
-            formattedDate={formatDate(req.created_at)}
+            formattedDate={formatAdminDate(req.created_at)}
             onViewReceipt={onViewReceipt}
           />
         ))}

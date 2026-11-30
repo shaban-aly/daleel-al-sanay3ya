@@ -65,9 +65,7 @@ export const ExpiringWarningBanner: React.FC<ExpiringWarningBannerProps> = ({
         </span>
         <span
           dir="ltr"
-          className={`font-mono tabular-nums text-sm font-extrabold ${
-            isNearDailyCap ? "text-danger" : "text-foreground"
-          }`}
+          className="font-mono tabular-nums text-sm font-extrabold text-foreground"
         >
           {remindedTodayCount} / 5
         </span>

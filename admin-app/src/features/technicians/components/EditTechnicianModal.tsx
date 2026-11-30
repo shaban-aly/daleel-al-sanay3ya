@@ -81,6 +81,7 @@ export const EditTechnicianModal: React.FC<EditTechnicianModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
+      closeOnBackdropClick={false}
       maxWidth="2xl"
       title={
         <div className="flex items-center gap-2">

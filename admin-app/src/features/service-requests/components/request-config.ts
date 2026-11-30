@@ -1,3 +1,4 @@
+import { formatAdminDate, normalizeDigits } from "@/lib/utils";
 import type {
   PreferredTimeOption,
   ServiceRequestItem,
@@ -35,14 +36,7 @@ export const PREFERRED_TIME_LABELS: Record<PreferredTimeOption, string> = {
 };
 
 export function formatRequestDate(dateStr: string): string {
-  try {
-    return new Intl.DateTimeFormat("ar-EG", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(dateStr));
-  } catch {
-    return dateStr;
-  }
+  return formatAdminDate(dateStr);
 }
 
 export function getRequestSpecialtyDisplay(
@@ -86,18 +80,18 @@ export function filterServiceRequests(
   activeTab: ServiceRequestTabType,
   searchQuery: string
 ): ServiceRequestItem[] {
-  const q = searchQuery.toLowerCase().trim();
+  const q = normalizeDigits(searchQuery).toLowerCase().trim();
   return requests.filter((req) => {
     if (activeTab !== "all" && req.status !== activeTab) return false;
     if (!q) return true;
     return (
-      req.reference_code.toLowerCase().includes(q) ||
-      req.client_name.toLowerCase().includes(q) ||
-      req.client_phone.toLowerCase().includes(q) ||
-      (req.category_name ?? "").toLowerCase().includes(q) ||
-      (req.custom_category ?? "").toLowerCase().includes(q) ||
-      (req.area_name ?? "").toLowerCase().includes(q) ||
-      (req.description ?? "").toLowerCase().includes(q)
+      normalizeDigits(req.reference_code).toLowerCase().includes(q) ||
+      normalizeDigits(req.client_name).toLowerCase().includes(q) ||
+      normalizeDigits(req.client_phone).toLowerCase().includes(q) ||
+      normalizeDigits(req.category_name ?? "").toLowerCase().includes(q) ||
+      normalizeDigits(req.custom_category ?? "").toLowerCase().includes(q) ||
+      normalizeDigits(req.area_name ?? "").toLowerCase().includes(q) ||
+      normalizeDigits(req.description ?? "").toLowerCase().includes(q)
     );
   });
 }

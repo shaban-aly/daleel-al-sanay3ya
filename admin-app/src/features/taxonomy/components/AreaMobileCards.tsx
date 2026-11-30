@@ -53,11 +53,19 @@ export const AreaMobileCards: React.FC<AreaMobileCardsProps> = ({
               </code>
             </div>
 
-            <div className="flex items-center gap-1 text-muted-foreground font-semibold shrink-0">
-              <span>الترتيب:</span>
-              <span dir="ltr" className="tabular-nums text-foreground font-bold">
-                {area.sort_order}
+            <div className="flex items-center gap-3 text-muted-foreground font-semibold shrink-0">
+              <span>
+                <span dir="ltr" className="tabular-nums text-foreground font-bold">
+                  {area.technicians_count ?? 0}
+                </span>{" "}
+                فني
               </span>
+              <div className="flex items-center gap-1">
+                <span>الترتيب:</span>
+                <span dir="ltr" className="tabular-nums text-foreground font-bold">
+                  {area.sort_order}
+                </span>
+              </div>
             </div>
           </div>
 

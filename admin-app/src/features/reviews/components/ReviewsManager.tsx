@@ -4,109 +4,75 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Check } from "lucide-react";
 import { Pagination } from "@/components/ui";
-import { useModalError, useUrlState } from "@/lib/hooks";
 import { ReviewsToolbar } from "./ReviewsToolbar";
 import { ReviewsTable } from "./ReviewsTable";
 import { ReviewDetailsModal } from "./ReviewDetailsModal";
+import { useReviewFilters } from "./useReviewFilters";
 import {
   toggleReviewVisibilityAction,
   updateReviewNoteAction,
   deleteReviewAdminAction,
 } from "../actions";
 import type {
-  AdminReviewItem,
   FetchAdminReviewsResult,
-  ReviewRatingFilter,
   ReviewStatus,
-  ReviewStatusFilter,
 } from "../types";
-
-const VALID_STATUSES: ReadonlyArray<ReviewStatusFilter> = ["all", "published", "hidden"];
-const VALID_RATINGS: ReadonlyArray<ReviewRatingFilter> = ["all", "5", "4", "3", "2", "1"];
 
 export interface ReviewsManagerProps {
   initialData: FetchAdminReviewsResult;
+  initialStatus?: string;
+  initialRating?: string;
+  initialQuery?: string;
+  initialPage?: number;
+  initialModal?: string;
+  initialModalId?: string;
 }
 
 export const ReviewsManager: React.FC<ReviewsManagerProps> = ({
   initialData,
+  initialStatus,
+  initialRating,
+  initialQuery,
+  initialModal,
+  initialModalId,
 }) => {
   const router = useRouter();
-  const { getParam, setParam, setParams, openModal, closeModal, activeModal, activeId } =
-    useUrlState();
+  const {
+    activeStatus,
+    activeRating,
+    searchQuery,
+    setDraftQuery,
+    activeModal,
+    modalError,
+    setModalError,
+    reviews,
+    selectedReview,
+    totalPages,
+    setParam,
+    setParams,
+    openModal,
+    handleCloseModal,
+    applyOverride,
+    markDeleted,
+  } = useReviewFilters(initialData, {
+    initialStatus,
+    initialRating,
+    initialQuery,
+    initialModal,
+    initialModalId,
+  });
 
-  const [overrides, setOverrides] = React.useState<
-    Record<string, Partial<AdminReviewItem>>
-  >({});
-  const [deletedIds, setDeletedIds] = React.useState<string[]>([]);
-  const [prevInitialData, setPrevInitialData] = React.useState(initialData);
-  if (initialData !== prevInitialData) {
-    setPrevInitialData(initialData);
-    setOverrides({});
-    setDeletedIds([]);
-  }
-
-  const rawStatus = getParam("status") as ReviewStatusFilter;
-  const activeStatus: ReviewStatusFilter = VALID_STATUSES.includes(rawStatus)
-    ? rawStatus
-    : "all";
-
-  const rawRating = getParam("rating") as ReviewRatingFilter;
-  const activeRating: ReviewRatingFilter = VALID_RATINGS.includes(rawRating)
-    ? rawRating
-    : "all";
-
-  const urlQ = getParam("q");
-  const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
-  const searchQuery = draftQuery ?? urlQ;
   const [processingId, setProcessingId] = React.useState<string | null>(null);
-  const { modalError, setModalError } = useModalError(activeModal, activeId);
   const [feedback, setFeedback] = React.useState<{
     type: "success" | "error";
     message: string;
   } | null>(null);
 
   React.useEffect(() => {
-    if (draftQuery === null) return;
-    const timer = setTimeout(() => {
-      const trimmed = draftQuery.trim() || null;
-      if (trimmed !== (urlQ || null)) {
-        setParams({ q: trimmed, page: null });
-      }
-      setDraftQuery(null);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [draftQuery, urlQ, setParams]);
-
-  React.useEffect(() => {
     if (!feedback) return;
     const timer = setTimeout(() => setFeedback(null), 6000);
     return () => clearTimeout(timer);
   }, [feedback]);
-
-  const reviews = React.useMemo(
-    () =>
-      initialData.reviews
-        .filter((item) => !deletedIds.includes(item.id))
-        .map((item) =>
-          overrides[item.id] ? { ...item, ...overrides[item.id] } : item
-        ),
-    [initialData.reviews, overrides, deletedIds]
-  );
-
-  const selectedReview = React.useMemo<AdminReviewItem | null>(() => {
-    if (activeModal === "view" && activeId) {
-      return reviews.find((r) => r.id === activeId) ?? null;
-    }
-    return null;
-  }, [activeModal, activeId, reviews]);
-
-  const totalPages = Math.ceil(initialData.totalFiltered / initialData.pageSize);
-
-  const handleCloseModal = React.useCallback(() => {
-    setModalError(null);
-    closeModal();
-  }, [closeModal, setModalError]);
 
   const handleToggleVisibility = async (input: {
     reviewId: string;
@@ -122,10 +88,7 @@ export const ReviewsManager: React.FC<ReviewsManagerProps> = ({
       const res = await toggleReviewVisibilityAction(input);
       if (res.success && res.data) {
         const updated = res.data;
-        setOverrides((prev) => ({
-          ...prev,
-          [input.reviewId]: { ...prev[input.reviewId], ...updated },
-        }));
+        applyOverride(input.reviewId, updated);
         setFeedback({
           type: "success",
           message:
@@ -156,11 +119,7 @@ export const ReviewsManager: React.FC<ReviewsManagerProps> = ({
     try {
       const res = await updateReviewNoteAction({ reviewId, adminNote });
       if (res.success && res.data) {
-        const updated = res.data;
-        setOverrides((prev) => ({
-          ...prev,
-          [reviewId]: { ...prev[reviewId], ...updated },
-        }));
+        applyOverride(reviewId, res.data);
         setFeedback({ type: "success", message: "تم حفظ ملاحظة الإدارة بنجاح." });
         router.refresh();
       } else {
@@ -180,9 +139,7 @@ export const ReviewsManager: React.FC<ReviewsManagerProps> = ({
     try {
       const res = await deleteReviewAdminAction(reviewId);
       if (res.success) {
-        setDeletedIds((prev) =>
-          prev.includes(reviewId) ? prev : [...prev, reviewId]
-        );
+        markDeleted(reviewId);
         setFeedback({
           type: "success",
           message: "تم حذف التقييم نهائياً وتحديث تقييم الصنايعي.",

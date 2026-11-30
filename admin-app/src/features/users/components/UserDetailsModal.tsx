@@ -1,14 +1,8 @@
 "use client";
 
 import * as React from "react";
-import {
-  AlertCircle,
-  User,
-  Ban,
-  ShieldCheck,
-  Trash2,
-  AlertTriangle,
-} from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, ArrowUpLeft, User, Ban, ShieldCheck, Trash2, AlertTriangle } from "lucide-react";
 import { Modal, Button, Textarea } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { AdminClientUser } from "../types";
@@ -68,6 +62,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={isProcessing ? () => {} : onClose}
+      closeOnBackdropClick={false}
       maxWidth="xl"
       title={
         <div className="flex items-center gap-2">
@@ -227,11 +222,22 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                 {user.profile_completed ? "مكتمل" : "غير مكتمل"}
               </span>
             </div>
-            <div className="sm:text-end">
-              عدد التقييمات:{" "}
-              <span dir="ltr" className="font-bold text-foreground tabular-nums">
-                {user.reviews_count}
+            <div className="sm:text-end flex flex-wrap items-center sm:justify-end gap-2">
+              <span>
+                عدد التقييمات:{" "}
+                <span dir="ltr" className="font-bold text-foreground tabular-nums">
+                  {user.reviews_count}
+                </span>
               </span>
+              {user.reviews_count > 0 && !user.is_deleted && (
+                <Link
+                  href={`/reviews?q=${encodeURIComponent(user.email)}`}
+                  className="inline-flex items-center gap-1 font-bold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+                >
+                  <span>عرض التقييمات</span>
+                  <ArrowUpLeft className="size-3.5 shrink-0" aria-hidden="true" />
+                </Link>
+              )}
             </div>
             <div>
               تاريخ التسجيل:{" "}

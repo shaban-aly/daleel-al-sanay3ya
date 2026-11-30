@@ -152,8 +152,53 @@ export function formatExpiryReminderWhatsAppUrl(
 ): string {
   const days =
     tech.days_remaining && tech.days_remaining > 0 ? tech.days_remaining : 1;
-  const message = `أهلاً يا أستاذ ${tech.full_name}، نذكّرك من إدارة دليل الصنايعية بأن اشتراك حسابك متبقي عليه ${days} أيام فقط. يمكنك تجديد الاشتراك من حسابك لضمان استمرار ظهورك للعملاء في الدليل.`;
+  const daysLabel =
+    days === 1
+      ? "يوم واحد فقط"
+      : days === 2
+        ? "يومان فقط"
+        : days <= 10
+          ? `${days} أيام فقط`
+          : `${days} يوماً فقط`;
+  const message = `أهلاً يا أستاذ ${tech.full_name}، نذكّرك من إدارة دليل الصنايعية بأن اشتراك حسابك متبقي عليه ${daysLabel}. يمكنك تجديد الاشتراك من حسابك لضمان استمرار ظهورك للعملاء في الدليل.`;
   return formatEgyptianWhatsAppUrl(tech.whatsapp || tech.phone, message);
+}
+
+/**
+ * حساب الأيام المتبقية وحالة الاشتراك على الواجهة
+ */
+export function computeSubscriptionState(endsAt: string | null): {
+  daysRemaining: number | null;
+  isActive: boolean;
+} {
+  if (!endsAt) {
+    return { daysRemaining: null, isActive: false };
+  }
+  const end = new Date(endsAt).getTime();
+  if (Number.isNaN(end)) {
+    return { daysRemaining: null, isActive: false };
+  }
+  const diffMs = end - Date.now();
+  return {
+    daysRemaining: Math.ceil(diffMs / (1000 * 60 * 60 * 24)),
+    isActive: diffMs > 0,
+  };
+}
+
+/**
+ * تنسيق التاريخ والوقت بتوقيت القاهرة بالعربية
+ */
+export function formatCairoDateTime(isoDate: string | null | undefined): string {
+  if (!isoDate) return "غير متوفر";
+  try {
+    return new Intl.DateTimeFormat("ar-EG", {
+      timeZone: "Africa/Cairo",
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date(isoDate));
+  } catch {
+    return isoDate;
+  }
 }
 
 export interface SubscriptionBadgeState {

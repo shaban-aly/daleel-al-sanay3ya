@@ -14,6 +14,12 @@ interface TechniciansPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
+function pickSingleParam(
+  value: string | string[] | undefined
+): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
 /**
  * صفحة إدارة الصنايعية والتوثيق (Thin Page - Server Component)
  * تطبق مبادئ Next.js 16+ وفصل المسؤوليات المعماري:
@@ -21,13 +27,22 @@ interface TechniciansPageProps {
  */
 export default async function TechniciansPage(props: TechniciansPageProps) {
   await connection();
-  await props.searchParams;
+  const params = await props.searchParams;
 
   const [technicians, categories, areas] = await Promise.all([
     fetchTechnicians(),
     fetchCategories(),
     fetchAreas(),
   ]);
+
+  const initialTab = pickSingleParam(params.tab);
+  const initialCategory = pickSingleParam(params.category);
+  const initialArea = pickSingleParam(params.area);
+  const initialSub = pickSingleParam(params.sub);
+  const initialQuery = pickSingleParam(params.q);
+  const initialPage = Number(pickSingleParam(params.page)) || 1;
+  const initialModal = pickSingleParam(params.modal);
+  const initialModalId = pickSingleParam(params.id);
 
   return (
     <div className="space-y-6">
@@ -53,6 +68,14 @@ export default async function TechniciansPage(props: TechniciansPageProps) {
           initialTechnicians={technicians}
           categories={categories}
           areas={areas}
+          initialTab={initialTab}
+          initialCategory={initialCategory}
+          initialArea={initialArea}
+          initialSub={initialSub}
+          initialQuery={initialQuery}
+          initialPage={initialPage}
+          initialModal={initialModal}
+          initialModalId={initialModalId}
         />
       </Suspense>
     </div>

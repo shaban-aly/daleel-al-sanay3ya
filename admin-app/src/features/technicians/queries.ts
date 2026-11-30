@@ -63,6 +63,7 @@ interface RawTechnicianRow {
   subscription_ends_at: string | null;
   last_expiry_reminder_at: string | null;
   is_active: boolean;
+  avg_rating: number | string | null;
   reviews_count: number;
   created_at: string;
   updated_at: string;
@@ -123,6 +124,7 @@ export async function fetchTechnicians(
       subscription_ends_at,
       last_expiry_reminder_at,
       is_active,
+      avg_rating,
       reviews_count,
       created_at,
       updated_at,
@@ -253,6 +255,7 @@ export async function fetchTechnicians(
       last_expiry_reminder_at: item.last_expiry_reminder_at ?? null,
       has_pending_receipt: pendingTechIds.has(item.id),
       is_active: item.is_active,
+      avg_rating: Number(item.avg_rating ?? 0) || 0,
       reviews_count: Number(item.reviews_count ?? 0) || 0,
       views_30d: stats?.views_30d ?? 0,
       contact_clicks_30d: stats?.contact_clicks_30d ?? 0,

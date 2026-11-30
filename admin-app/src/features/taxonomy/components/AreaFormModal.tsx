@@ -100,6 +100,7 @@ export const AreaFormModal: React.FC<AreaFormModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
+      closeOnBackdropClick={false}
       title={area ? "تعديل المنطقة" : "إضافة منطقة جديدة"}
       description="المناطق الجغرافية التي يخدمها الصنايعية في المنصة"
       footer={
@@ -139,7 +140,7 @@ export const AreaFormModal: React.FC<AreaFormModalProps> = ({
 
         <Input
           label="اسم المنطقة"
-          placeholder="مثال: مدينة نصر، المعادي، الشيخ زايد…"
+          placeholder="مثال: السويس, فيصل, الصباح, الامل…"
           value={name}
           onChange={(e) => {
             setName(e.target.value);

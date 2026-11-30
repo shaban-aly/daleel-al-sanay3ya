@@ -1,12 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, Star, EyeOff, CheckCircle2, Save, Trash2, User, Wrench } from "lucide-react";
+import { AlertCircle, Star, EyeOff, CheckCircle2, Save, Trash2 } from "lucide-react";
 import { Modal, Button, Textarea } from "@/components/ui";
-import { cn } from "@/lib/utils";
 import type { AdminReviewItem, ReviewStatus } from "../types";
 import { ConfirmAdminReviewDeleteModal } from "./ConfirmAdminReviewDeleteModal";
-import { formatReviewDate, REVIEW_STATUS_META } from "./review-config";
+import { ReviewSummaryCard } from "./ReviewSummaryCard";
 
 export interface ReviewDetailsModalProps {
   isOpen: boolean;
@@ -55,7 +54,6 @@ export const ReviewDetailsModal: React.FC<ReviewDetailsModalProps> = ({
 
   if (!review) return null;
 
-  const statusMeta = REVIEW_STATUS_META[review.status];
   const nextStatus: ReviewStatus = review.status === "published" ? "hidden" : "published";
 
   const handleFieldChange =
@@ -117,6 +115,7 @@ export const ReviewDetailsModal: React.FC<ReviewDetailsModalProps> = ({
       <Modal
         isOpen={isOpen}
         onClose={isProcessing || confirmDelete ? () => {} : onClose}
+        closeOnBackdropClick={false}
         maxWidth="xl"
         title={
           <div className="flex items-center gap-2">
@@ -185,64 +184,8 @@ export const ReviewDetailsModal: React.FC<ReviewDetailsModalProps> = ({
               <span>{modalError}</span>
             </div>
           )}
-          <div className="bg-elevated border border-border-strong rounded-xl p-4 space-y-3">
-            <div className="flex items-start justify-between gap-2 flex-wrap">
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star
-                      key={star}
-                      className={cn("size-4 shrink-0", star <= review.rating ? "text-warning fill-warning" : "text-muted-foreground/30")}
-                      aria-hidden="true"
-                    />
-                  ))}
-                  <span dir="ltr" className="text-sm font-bold text-foreground tabular-nums ms-1">
-                    {review.rating}/5
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-                  <Wrench className="size-4 text-accent shrink-0" aria-hidden="true" />
-                  <span>{review.technician_name}</span>
-                </div>
-              </div>
 
-              <span className={cn("inline-flex items-center rounded-full px-3 py-1 text-xs font-bold shrink-0", statusMeta.badgeClass)}>
-                {statusMeta.label}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-border text-xs text-muted-foreground">
-              <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                <User className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>المقيّم:</span>
-                <span className="font-bold text-foreground break-words">{review.reviewer_name}</span>
-                {review.reviewer_is_banned && (
-                  <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-danger text-on-danger">
-                    محظور
-                  </span>
-                )}
-              </div>
-              {review.reviewer_email && (
-                <div className="sm:text-end min-w-0 truncate">
-                  <span dir="ltr" title={review.reviewer_email} className="tabular-nums font-mono text-foreground">
-                    {review.reviewer_email}
-                  </span>
-                </div>
-              )}
-              <div>
-                تاريخ التقييم:{" "}
-                <span dir="ltr" className="font-mono tabular-nums text-foreground">
-                  {formatReviewDate(review.created_at)}
-                </span>
-              </div>
-              <div className="sm:text-end">
-                آخر تحديث:{" "}
-                <span dir="ltr" className="font-mono tabular-nums text-foreground">
-                  {formatReviewDate(review.updated_at)}
-                </span>
-              </div>
-            </div>
-          </div>
+          <ReviewSummaryCard review={review} />
 
           <div className="space-y-1.5">
             <p className="text-sm font-semibold text-foreground">نص التقييم</p>

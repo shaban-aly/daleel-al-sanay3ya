@@ -12,11 +12,22 @@ import {
   SelectValue,
 } from "@/components/ui";
 import type { Area, Category } from "@/features/taxonomy";
+import type { SubscriptionStatusFilter } from "../types";
 import {
   TechnicianStatsTabs,
   type TabType,
   type TechnicianStatsTabsProps,
 } from "./TechnicianStatsTabs";
+
+const SUBSCRIPTION_FILTER_LABELS: Record<
+  Exclude<SubscriptionStatusFilter, "all">,
+  string
+> = {
+  active: "اشتراك سارٍ",
+  expiring: "قارب على الانتهاء",
+  expired: "منتهي الاشتراك",
+  none: "بدون اشتراك",
+};
 
 export interface TechniciansToolbarProps {
   activeTab: TabType;
@@ -29,6 +40,8 @@ export interface TechniciansToolbarProps {
   onCategoryChange: (value: string) => void;
   areaFilter: string;
   onAreaChange: (value: string) => void;
+  subFilter: SubscriptionStatusFilter;
+  onSubChange: (value: SubscriptionStatusFilter) => void;
   filterCategories: Category[];
   filterAreas: Area[];
   hasActiveFilters: boolean;
@@ -52,6 +65,8 @@ export const TechniciansToolbar: React.FC<TechniciansToolbarProps> = ({
   onCategoryChange,
   areaFilter,
   onAreaChange,
+  subFilter,
+  onSubChange,
   filterCategories,
   filterAreas,
   hasActiveFilters,
@@ -78,6 +93,12 @@ export const TechniciansToolbar: React.FC<TechniciansToolbarProps> = ({
       label: `المنطقة: ${formatTaxonomyLabel(selectedArea)}`,
       ariaLabel: `إزالة تصفية المنطقة ${selectedArea.name}`,
       onRemove: () => onAreaChange("all"),
+    },
+    subFilter !== "all" && {
+      key: "sub",
+      label: `الحالة: ${SUBSCRIPTION_FILTER_LABELS[subFilter]}`,
+      ariaLabel: "إزالة تصفية حالة الاشتراك",
+      onRemove: () => onSubChange("all"),
     },
     trimmedSearch !== "" && {
       key: "search",
@@ -119,7 +140,7 @@ export const TechniciansToolbar: React.FC<TechniciansToolbarProps> = ({
           />
         </div>
 
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-2">
           <Select value={categoryFilter} onValueChange={onCategoryChange}>
             <SelectTrigger className="min-h-11 text-xs" aria-label="تصفية حسب المهنة">
               <SelectValue placeholder="كل المهن" />
@@ -135,7 +156,7 @@ export const TechniciansToolbar: React.FC<TechniciansToolbarProps> = ({
           </Select>
         </div>
 
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-2">
           <Select value={areaFilter} onValueChange={onAreaChange}>
             <SelectTrigger className="min-h-11 text-xs" aria-label="تصفية حسب المنطقة">
               <SelectValue placeholder="كل المناطق" />
@@ -151,7 +172,25 @@ export const TechniciansToolbar: React.FC<TechniciansToolbarProps> = ({
           </Select>
         </div>
 
-        <div className="sm:col-span-2 lg:col-span-2">
+        <div className="lg:col-span-2">
+          <Select
+            value={subFilter}
+            onValueChange={(val) => onSubChange(val as SubscriptionStatusFilter)}
+          >
+            <SelectTrigger className="min-h-11 text-xs" aria-label="تصفية حسب حالة الاشتراك">
+              <SelectValue placeholder="كل حالات الاشتراك" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل حالات الاشتراك</SelectItem>
+              <SelectItem value="active">اشتراك سارٍ</SelectItem>
+              <SelectItem value="expiring">قارب على الانتهاء</SelectItem>
+              <SelectItem value="expired">منتهي الاشتراك</SelectItem>
+              <SelectItem value="none">بدون اشتراك</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="sm:col-span-1 lg:col-span-2">
           <Button
             type="button"
             variant="secondary"

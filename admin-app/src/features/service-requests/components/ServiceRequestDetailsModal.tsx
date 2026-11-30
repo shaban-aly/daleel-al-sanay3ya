@@ -79,6 +79,7 @@ export const ServiceRequestDetailsModal: React.FC<
     <Modal
       isOpen={isOpen}
       onClose={isProcessing ? () => {} : onClose}
+      closeOnBackdropClick={false}
       maxWidth="xl"
       title={
         <div className="flex items-center gap-2">

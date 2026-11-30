@@ -7,7 +7,9 @@ import {
   Loader2,
   FileText,
   UserCheck,
+  RotateCcw,
 } from "lucide-react";
+import { Button } from "@/components/ui";
 
 export interface IdCardPreviewPanelProps {
   fullName: string;
@@ -15,6 +17,7 @@ export interface IdCardPreviewPanelProps {
   isLoadingImage: boolean;
   imageUrl: string | null;
   imageError: string | null;
+  onRetry?: () => void;
 }
 
 export const IdCardPreviewPanel: React.FC<IdCardPreviewPanelProps> = ({
@@ -23,6 +26,7 @@ export const IdCardPreviewPanel: React.FC<IdCardPreviewPanelProps> = ({
   isLoadingImage,
   imageUrl,
   imageError,
+  onRetry,
 }) => (
   <div className="space-y-2">
     <div className="flex items-center justify-between">
@@ -65,9 +69,20 @@ export const IdCardPreviewPanel: React.FC<IdCardPreviewPanelProps> = ({
           <span className="text-xs">جاري تجهيز وتحميل صورة البطاقة بأمان...</span>
         </div>
       ) : imageError ? (
-        <div className="flex flex-col items-center gap-2 text-danger p-4 text-center">
-          <AlertCircle className="size-8" aria-hidden="true" />
+        <div className="flex flex-col items-center gap-2.5 text-foreground p-4 text-center">
+          <AlertCircle className="size-8 text-danger" aria-hidden="true" />
           <span className="text-xs font-medium">{imageError}</span>
+          {onRetry && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onRetry}
+              icon={<RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />}
+              className="min-h-10 text-xs px-3 text-foreground"
+            >
+              إعادة المحاولة
+            </Button>
+          )}
         </div>
       ) : imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element

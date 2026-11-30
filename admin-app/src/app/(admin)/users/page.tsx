@@ -26,11 +26,19 @@ export default async function UsersPage(props: UsersPageProps) {
   await connection();
   const params = await props.searchParams;
 
+  const status = pickSingleParam(params.status);
+  const provider = pickSingleParam(params.provider);
+  const q = pickSingleParam(params.q);
+  const page = Number(pickSingleParam(params.page)) || 1;
+  const modal = pickSingleParam(params.modal);
+  const id = pickSingleParam(params.id);
+
   const data = await fetchAdminClientUsers({
-    status: pickSingleParam(params.status),
-    provider: pickSingleParam(params.provider),
-    q: pickSingleParam(params.q),
-    page: Number(pickSingleParam(params.page)) || 1,
+    status,
+    provider,
+    q,
+    page,
+    pinnedId: modal === "view" ? id : undefined,
   });
 
   return (
@@ -53,7 +61,15 @@ export default async function UsersPage(props: UsersPageProps) {
           </div>
         }
       >
-        <UsersManager initialData={data} />
+        <UsersManager
+          initialData={data}
+          initialStatus={status}
+          initialProvider={provider}
+          initialQuery={q}
+          initialPage={page}
+          initialModal={modal}
+          initialModalId={id}
+        />
       </Suspense>
     </div>
   );

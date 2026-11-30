@@ -153,6 +153,23 @@ export function sanitizePhoneNumber(input: string): string {
 }
 
 /**
+ * تنسيق التاريخ والوقت بصيغة عربية مصرية بتوقيت القاهرة (Africa/Cairo)
+ */
+export function formatAdminDate(dateStr: string): string {
+  try {
+    const date = new Date(dateStr);
+    if (Number.isNaN(date.getTime())) return dateStr;
+    return new Intl.DateTimeFormat("ar-EG", {
+      timeZone: "Africa/Cairo",
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(date);
+  } catch {
+    return dateStr;
+  }
+}
+
+/**
  * تطهير رقم الواتساب الموحد بصيغة دولية صالحة لروابط wa.me (201xxxxxxxxx)
  */
 export function sanitizeWhatsappNumber(input: string): string {

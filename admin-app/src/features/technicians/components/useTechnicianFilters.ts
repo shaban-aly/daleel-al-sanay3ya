@@ -4,9 +4,12 @@ import * as React from "react";
 import { useUrlState } from "@/lib/hooks";
 import { normalizeDigits } from "@/lib/utils";
 import type { Area, Category } from "@/features/taxonomy";
-import type { TechnicianListItem } from "../types";
+import type { SubscriptionStatusFilter, TechnicianListItem } from "../types";
 import type { TabType } from "./TechnicianStatsTabs";
-import { isTechnicianExpiringSoon } from "../utils";
+import {
+  getSubscriptionBadgeState,
+  isTechnicianExpiringSoon,
+} from "../utils";
 
 const PAGE_SIZE = 15;
 const VALID_TABS: readonly string[] = [
@@ -16,11 +19,42 @@ const VALID_TABS: readonly string[] = [
   "rejected",
   "expiring",
 ];
+const VALID_SUB_FILTERS: readonly SubscriptionStatusFilter[] = [
+  "all",
+  "active",
+  "expiring",
+  "expired",
+  "none",
+];
+
+const emptySubscribe = () => () => {};
+
+export interface InitialTechnicianFilterProps {
+  initialTab?: string;
+  initialCategory?: string;
+  initialArea?: string;
+  initialSub?: string;
+  initialQuery?: string;
+  initialPage?: number;
+  initialModal?: string;
+  initialModalId?: string;
+}
+
+function matchesSubscriptionFilter(
+  tech: TechnicianListItem,
+  subFilter: SubscriptionStatusFilter
+): boolean {
+  if (subFilter === "all") return true;
+  if (subFilter === "active") return tech.is_subscription_active;
+  const badgeStatus = getSubscriptionBadgeState(tech).status;
+  return badgeStatus === subFilter;
+}
 
 export function useTechnicianFilters(
   technicians: TechnicianListItem[],
   categories: Category[],
-  areas: Area[]
+  areas: Area[],
+  initialProps: InitialTechnicianFilterProps = {}
 ) {
   const {
     getParam,
@@ -28,36 +62,56 @@ export function useTechnicianFilters(
     setParams,
     openModal,
     closeModal,
-    activeModal,
-    activeId,
+    activeModal: urlModal,
+    activeId: urlId,
   } = useUrlState();
 
-  const rawTab = getParam("tab");
+  const isHydrated = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  const rawTab = isHydrated
+    ? getParam("tab")
+    : (initialProps.initialTab ?? getParam("tab"));
   const activeTab: TabType = (
     VALID_TABS.includes(rawTab) ? rawTab : "all"
   ) as TabType;
 
-  const urlQ = getParam("q");
-  const urlCategory = getParam("category");
-  const urlArea = getParam("area");
-  const [searchQuery, setSearchQuery] = React.useState(urlQ);
+  const urlCategory = isHydrated
+    ? getParam("category")
+    : (initialProps.initialCategory ?? getParam("category"));
+  const urlArea = isHydrated
+    ? getParam("area")
+    : (initialProps.initialArea ?? getParam("area"));
 
-  // مزامنة حالة البحث مع الرابط عند التنقل للخلف أو مسح الفلاتر
-  const [prevUrlQ, setPrevUrlQ] = React.useState(urlQ);
-  if (urlQ !== prevUrlQ) {
-    setPrevUrlQ(urlQ);
-    setSearchQuery(urlQ);
-  }
+  const rawSub = (
+    isHydrated
+      ? getParam("sub")
+      : (initialProps.initialSub ?? getParam("sub"))
+  ) as SubscriptionStatusFilter;
+  const activeSub: SubscriptionStatusFilter = VALID_SUB_FILTERS.includes(rawSub)
+    ? rawSub
+    : "all";
+
+  const urlQ = isHydrated
+    ? getParam("q")
+    : (initialProps.initialQuery ?? getParam("q"));
+  const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
+  const searchQuery = draftQuery ?? urlQ;
 
   React.useEffect(() => {
-    const trimmed = searchQuery.trim();
+    if (draftQuery === null) return;
     const timer = setTimeout(() => {
-      if (trimmed !== urlQ) {
-        setParams({ q: trimmed || null, page: null });
+      const trimmed = draftQuery.trim() || null;
+      if (trimmed !== (urlQ || null)) {
+        setParams({ q: trimmed, page: null });
       }
+      setDraftQuery(null);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery, urlQ, setParams]);
+  }, [draftQuery, urlQ, setParams]);
 
   // المهن والمناطق المتاحة للتصفية: النشطة + أي عنصر معطل مرتبط بصنايعي حالي
   const filterCategories = React.useMemo(() => {
@@ -87,9 +141,10 @@ export function useTechnicianFilters(
   const hasActiveFilters =
     activeCategoryId !== "all" ||
     activeAreaId !== "all" ||
+    activeSub !== "all" ||
     searchQuery.trim() !== "";
 
-  // تصفية أولية بحسب المهنة والمنطقة ونص البحث لتحديث عدادات التبويبات ديناميكياً
+  // تصفية أولية بحسب المهنة والمنطقة وحالة الاشتراك ونص البحث لتحديث عدادات التبويبات ديناميكياً
   const scopedTechnicians = React.useMemo(() => {
     const q = normalizeDigits(searchQuery).toLowerCase().trim();
     return technicians.filter((tech) => {
@@ -97,6 +152,9 @@ export function useTechnicianFilters(
         return false;
       }
       if (activeAreaId !== "all" && tech.area_id !== activeAreaId) {
+        return false;
+      }
+      if (!matchesSubscriptionFilter(tech, activeSub)) {
         return false;
       }
       if (!q) return true;
@@ -108,7 +166,7 @@ export function useTechnicianFilters(
         tech.area_name.toLowerCase().includes(q)
       );
     });
-  }, [technicians, activeCategoryId, activeAreaId, searchQuery]);
+  }, [technicians, activeCategoryId, activeAreaId, activeSub, searchQuery]);
 
   const counts = React.useMemo(
     () => ({
@@ -136,7 +194,14 @@ export function useTechnicianFilters(
     );
   }, [scopedTechnicians, activeTab]);
 
-  const urlPage = Number(getParam("page")) || 1;
+  const urlPage =
+    Number(
+      isHydrated
+        ? getParam("page")
+        : initialProps.initialPage
+          ? String(initialProps.initialPage)
+          : getParam("page")
+    ) || 1;
   const totalPages = Math.ceil(filteredTechnicians.length / PAGE_SIZE);
   const currentPage = Math.max(1, Math.min(urlPage, totalPages || 1));
   const paginatedTechnicians = React.useMemo(() => {
@@ -145,6 +210,13 @@ export function useTechnicianFilters(
       currentPage * PAGE_SIZE
     );
   }, [filteredTechnicians, currentPage]);
+
+  const activeModal = isHydrated
+    ? urlModal
+    : (initialProps.initialModal ?? urlModal);
+  const activeId = isHydrated
+    ? urlId
+    : (initialProps.initialModalId ?? urlId);
 
   const handleTabChange = (tab: TabType) => {
     setParams({ tab: tab === "all" ? null : tab, page: null });
@@ -158,14 +230,18 @@ export function useTechnicianFilters(
     setParams({ area: areaId === "all" ? null : areaId, page: null });
   };
 
+  const handleSubChange = (sub: SubscriptionStatusFilter) => {
+    setParams({ sub: sub === "all" ? null : sub, page: null });
+  };
+
   const handleClearSearch = () => {
-    setSearchQuery("");
+    setDraftQuery(null);
     setParams({ q: null, page: null });
   };
 
   const handleClearFilters = () => {
-    setSearchQuery("");
-    setParams({ category: null, area: null, q: null, page: null });
+    setDraftQuery(null);
+    setParams({ category: null, area: null, sub: null, q: null, page: null });
   };
 
   const handlePageChange = (page: number) => {
@@ -175,11 +251,12 @@ export function useTechnicianFilters(
   return {
     activeTab,
     searchQuery,
-    setSearchQuery,
+    setSearchQuery: setDraftQuery,
     filterCategories,
     filterAreas,
     activeCategoryId,
     activeAreaId,
+    activeSub,
     hasActiveFilters,
     counts,
     filteredTechnicians,
@@ -194,6 +271,7 @@ export function useTechnicianFilters(
     handleTabChange,
     handleCategoryChange,
     handleAreaChange,
+    handleSubChange,
     handleClearSearch,
     handleClearFilters,
     handlePageChange,

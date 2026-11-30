@@ -78,6 +78,7 @@ export const MessageDetailsModal: React.FC<MessageDetailsModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={isProcessing ? () => {} : onClose}
+      closeOnBackdropClick={false}
       maxWidth="xl"
       title={
         <div className="flex items-center gap-2">
@@ -186,19 +187,27 @@ export const MessageDetailsModal: React.FC<MessageDetailsModalProps> = ({
             </span>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-border text-xs text-muted-foreground">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-border text-xs text-muted-foreground">
             <span>
               الهاتف:{" "}
               <span dir="ltr" className="font-mono font-bold text-foreground tabular-nums">
                 {message.phone}
               </span>
             </span>
-            <span>
+            <span className="sm:text-end">
               تاريخ الإرسال:{" "}
               <span dir="ltr" className="font-mono tabular-nums text-foreground">
                 {formatMessageDate(message.created_at)}
               </span>
             </span>
+            {message.reviewed_at && (
+              <span>
+                تاريخ المراجعة:{" "}
+                <span dir="ltr" className="font-mono tabular-nums text-foreground">
+                  {formatMessageDate(message.reviewed_at)}
+                </span>
+              </span>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">

@@ -14,13 +14,4 @@ export const REVIEW_STATUS_META: Record<
   },
 };
 
-export function formatReviewDate(dateStr: string): string {
-  try {
-    return new Intl.DateTimeFormat("ar-EG", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(dateStr));
-  } catch {
-    return dateStr;
-  }
-}
+export { formatAdminDate as formatReviewDate } from "@/lib/utils";

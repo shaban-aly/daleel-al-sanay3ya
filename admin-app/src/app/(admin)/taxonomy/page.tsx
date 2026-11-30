@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import {
   fetchCategories,
   fetchAreas,
+  fetchTaxonomyUsageCounts,
   TaxonomyManager,
 } from "@/features/taxonomy";
 
@@ -16,18 +17,47 @@ interface TaxonomyPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
+function pickSingleParam(
+  value: string | string[] | undefined
+): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
 /**
  * صفحة إدارة المهن والمناطق (Thin Page - Server Component)
  * تجلب البيانات المرجعية وتمررها لمكون العرض والإدارة
  */
 export default async function TaxonomyPage(props: TaxonomyPageProps) {
   await connection();
-  await props.searchParams;
+  const params = await props.searchParams;
 
-  const [categories, areas] = await Promise.all([
+  const [categories, areas, usageCounts] = await Promise.all([
     fetchCategories(),
     fetchAreas(),
+    fetchTaxonomyUsageCounts(),
   ]);
+
+  const enrichedCategories = categories.map((cat) => ({
+    ...cat,
+    technicians_count: usageCounts.categoryCounts[cat.id] ?? 0,
+  }));
+
+  const enrichedAreas = areas.map((area) => ({
+    ...area,
+    technicians_count: usageCounts.areaCounts[area.id] ?? 0,
+  }));
+
+  const rawTab = pickSingleParam(params.tab);
+  const initialTab: "categories" | "areas" =
+    rawTab === "areas" ? "areas" : "categories";
+
+  const rawStatus = pickSingleParam(params.status);
+  const initialStatus: "all" | "active" | "inactive" =
+    rawStatus === "active" || rawStatus === "inactive" ? rawStatus : "all";
+
+  const initialQuery = pickSingleParam(params.q) ?? "";
+  const initialModal = pickSingleParam(params.modal) ?? null;
+  const initialModalId = pickSingleParam(params.id) ?? null;
 
   return (
     <div className="space-y-6">
@@ -50,8 +80,13 @@ export default async function TaxonomyPage(props: TaxonomyPageProps) {
         }
       >
         <TaxonomyManager
-          initialCategories={categories}
-          initialAreas={areas}
+          initialCategories={enrichedCategories}
+          initialAreas={enrichedAreas}
+          initialTab={initialTab}
+          initialStatus={initialStatus}
+          initialQuery={initialQuery}
+          initialModal={initialModal}
+          initialModalId={initialModalId}
         />
       </Suspense>
     </div>

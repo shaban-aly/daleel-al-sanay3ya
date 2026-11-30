@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, Check } from "lucide-react";
 import { Pagination } from "@/components/ui";
 import { useModalError, useUrlState } from "@/lib/hooks";
+import { normalizeDigits } from "@/lib/utils";
 import { MessagesToolbar } from "./MessagesToolbar";
 import { MessagesTable } from "./MessagesTable";
 import { MessageDetailsModal } from "./MessageDetailsModal";
@@ -19,25 +20,49 @@ import type {
 } from "../types";
 
 const PAGE_SIZE = 15;
+const emptySubscribe = () => () => {};
 const VALID_TABS: ReadonlyArray<MessageTabType> = ["all", "new", "read", "replied", "archived"];
 
 export interface MessagesManagerProps {
   initialMessages: ContactMessageItem[];
+  initialTab?: MessageTabType;
+  initialQuery?: string;
+  initialModal?: string | null;
+  initialModalId?: string | null;
+  initialPage?: number;
 }
 
-export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessages }) => {
+export const MessagesManager: React.FC<MessagesManagerProps> = ({
+  initialMessages,
+  initialTab = "all",
+  initialQuery = "",
+  initialModal = null,
+  initialModalId = null,
+  initialPage = 1,
+}) => {
   const router = useRouter();
   const { getParam, setParam, setParams, openModal, closeModal, activeModal, activeId } =
     useUrlState();
-  const { modalError, setModalError } = useModalError(activeModal, activeId);
+
+  const isHydrated = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   const [messages, setMessages] = React.useState<ContactMessageItem[]>(initialMessages);
 
-  const rawTab = getParam("tab") as MessageTabType;
+  const rawTab = (isHydrated ? getParam("tab") || "all" : initialTab) as MessageTabType;
   const activeTab: MessageTabType = VALID_TABS.includes(rawTab) ? rawTab : "all";
 
-  const urlQ = getParam("q");
-  const [searchQuery, setSearchQuery] = React.useState(urlQ);
+  const urlQ = isHydrated ? getParam("q") : initialQuery;
+  const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
+  const searchQuery = draftQuery ?? urlQ;
+
+  const rawModal = isHydrated ? activeModal : initialModal;
+  const rawModalId = isHydrated ? activeId : initialModalId;
+  const { modalError, setModalError } = useModalError(rawModal, rawModalId);
+
   const [isProcessing, setIsProcessing] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "success" | "error"; message: string } | null>(
     null
@@ -49,20 +74,17 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
     setMessages(initialMessages);
   }
 
-  const [prevUrlQ, setPrevUrlQ] = React.useState(urlQ);
-  if (urlQ !== prevUrlQ) {
-    setPrevUrlQ(urlQ);
-    setSearchQuery(urlQ);
-  }
-
   React.useEffect(() => {
+    if (draftQuery === null) return;
     const timer = setTimeout(() => {
-      if (searchQuery !== urlQ) {
-        setParams({ q: searchQuery.trim() || null, page: null });
+      const trimmed = draftQuery.trim() || null;
+      if (trimmed !== (urlQ || null)) {
+        setParams({ q: trimmed, page: null });
       }
+      setDraftQuery(null);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery, urlQ, setParams]);
+  }, [draftQuery, urlQ, setParams]);
 
   React.useEffect(() => {
     if (!feedback) return;
@@ -71,11 +93,11 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
   }, [feedback]);
 
   const selectedMessage = React.useMemo<ContactMessageItem | null>(() => {
-    if (activeModal === "view" && activeId) {
-      return messages.find((m) => m.id === activeId) || null;
+    if (rawModal === "view" && rawModalId) {
+      return messages.find((m) => m.id === rawModalId) || null;
     }
     return null;
-  }, [activeModal, activeId, messages]);
+  }, [rawModal, rawModalId, messages]);
 
   const counts = React.useMemo(
     () => ({
@@ -89,20 +111,21 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
   );
 
   const filteredMessages = React.useMemo(() => {
+    const q = normalizeDigits(searchQuery).toLowerCase().trim();
     return messages.filter((msg) => {
       if (activeTab !== "all" && msg.status !== activeTab) return false;
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase().trim();
+      if (!q) return true;
       return (
-        msg.sender_name.toLowerCase().includes(q) ||
-        msg.phone.toLowerCase().includes(q) ||
-        msg.subject.toLowerCase().includes(q) ||
-        msg.message.toLowerCase().includes(q)
+        normalizeDigits(msg.sender_name).toLowerCase().includes(q) ||
+        normalizeDigits(msg.phone).toLowerCase().includes(q) ||
+        normalizeDigits(msg.subject).toLowerCase().includes(q) ||
+        normalizeDigits(msg.message).toLowerCase().includes(q)
       );
     });
   }, [messages, activeTab, searchQuery]);
 
-  const urlPage = Number(getParam("page")) || 1;
+  const rawPage = isHydrated ? Number(getParam("page")) : initialPage;
+  const urlPage = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const totalPages = Math.ceil(filteredMessages.length / PAGE_SIZE);
   const currentPage = Math.max(1, Math.min(urlPage, totalPages || 1));
 
@@ -200,7 +223,7 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
         }
         counts={counts}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={setDraftQuery}
       />
 
       <MessagesTable
@@ -221,7 +244,7 @@ export const MessagesManager: React.FC<MessagesManagerProps> = ({ initialMessage
       />
 
       <MessageDetailsModal
-        isOpen={activeModal === "view" && Boolean(selectedMessage)}
+        isOpen={rawModal === "view" && Boolean(selectedMessage)}
         onClose={handleCloseModal}
         message={selectedMessage}
         onSave={handleSaveMessage}

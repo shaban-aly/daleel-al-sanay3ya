@@ -22,13 +22,4 @@ export const MESSAGE_STATUS_META: Record<
   },
 };
 
-export function formatMessageDate(dateStr: string): string {
-  try {
-    return new Intl.DateTimeFormat("ar-EG", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(dateStr));
-  } catch {
-    return dateStr;
-  }
-}
+export { formatAdminDate as formatMessageDate } from "@/lib/utils";
