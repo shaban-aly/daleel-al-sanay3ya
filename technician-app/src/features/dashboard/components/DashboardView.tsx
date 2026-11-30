@@ -60,62 +60,64 @@ export function DashboardView({
         />
 
         <section className="min-w-0 space-y-5">
-          <header className="space-y-1 text-start">
-            <h1 className="text-xl md:text-2xl font-bold leading-snug text-foreground text-balance">
-              {heading.title}
-            </h1>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {heading.subtitle}
-            </p>
-          </header>
+          <div className="space-y-5">
+            <header className="space-y-1 text-start">
+              <h1 className="text-xl md:text-2xl font-bold leading-snug text-foreground text-balance">
+                {heading.title}
+              </h1>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {heading.subtitle}
+              </p>
+            </header>
 
-          {activeTab === "overview" && (
-            <OverviewTab
-              data={data}
-              clientAppUrl={clientAppUrl}
-              adminWhatsapp={publicSettings?.adminWhatsapp}
-            />
-          )}
+            {activeTab === "overview" && (
+              <OverviewTab
+                data={data}
+                clientAppUrl={clientAppUrl}
+                adminWhatsapp={publicSettings?.adminWhatsapp}
+              />
+            )}
 
-          {activeTab === "profile" && (
-            <ProfileEditForm
-              profile={profile}
-              categories={data.categories}
-              areas={data.areas}
-              adminWhatsapp={publicSettings?.adminWhatsapp}
-            />
-          )}
+            {activeTab === "profile" && (
+              <ProfileEditForm
+                profile={profile}
+                categories={data.categories}
+                areas={data.areas}
+                adminWhatsapp={publicSettings?.adminWhatsapp}
+              />
+            )}
 
-          {activeTab === "subscription" && (
-            <SubscriptionPlansSection
-              plans={data.plans}
-              requests={data.requests}
-              hasPendingRequest={data.hasPendingRequest}
-              technicianName={profile.full_name}
-              verificationStatus={profile.verification_status}
-              isActive={profile.is_active}
-              currentPlan={data.currentPlan}
-              subscriptionEndsAt={profile.subscription_ends_at}
-              daysRemaining={visibility.daysRemaining}
-              vodafoneCashNumber={publicSettings?.vodafoneCashNumber}
-              instapayHandle={publicSettings?.instapayHandle}
-              adminWhatsapp={publicSettings?.adminWhatsapp}
-              adminPhone={publicSettings?.adminPhone}
-            />
-          )}
+            {activeTab === "subscription" && (
+              <SubscriptionPlansSection
+                plans={data.plans}
+                requests={data.requests}
+                hasPendingRequest={data.hasPendingRequest}
+                technicianName={profile.full_name}
+                verificationStatus={profile.verification_status}
+                isActive={profile.is_active}
+                currentPlan={data.currentPlan}
+                subscriptionEndsAt={profile.subscription_ends_at}
+                daysRemaining={visibility.daysRemaining}
+                vodafoneCashNumber={publicSettings?.vodafoneCashNumber}
+                instapayHandle={publicSettings?.instapayHandle}
+                adminWhatsapp={publicSettings?.adminWhatsapp}
+                adminPhone={publicSettings?.adminPhone}
+              />
+            )}
 
-          {activeTab === "reviews" && (
-            <ReviewsReadOnlyList
-              reviews={data.reviews}
-              avgRating={profile.avg_rating}
-              reviewsCount={profile.reviews_count}
-              technicianId={profile.id}
-              technicianName={profile.full_name}
-              clientAppUrl={clientAppUrl}
-              isPubliclyVisible={visibility.isPubliclyVisible}
-              adminWhatsapp={publicSettings?.adminWhatsapp}
-            />
-          )}
+            {activeTab === "reviews" && (
+              <ReviewsReadOnlyList
+                reviews={data.reviews}
+                avgRating={profile.avg_rating}
+                reviewsCount={profile.reviews_count}
+                technicianId={profile.id}
+                technicianName={profile.full_name}
+                clientAppUrl={clientAppUrl}
+                isPubliclyVisible={visibility.isPubliclyVisible}
+                adminWhatsapp={publicSettings?.adminWhatsapp}
+              />
+            )}
+          </div>
         </section>
       </div>
     </div>

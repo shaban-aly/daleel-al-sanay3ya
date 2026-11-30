@@ -1,4 +1,5 @@
 export * from "./DashboardNavRail";
+export * from "./DashboardTabLink";
 export * from "./DashboardView";
 export * from "./EngagementDailyChart";
 export * from "./EngagementKpiStrip";

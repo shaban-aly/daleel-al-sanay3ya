@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Cairo } from "next/font/google";
-import { Header, Footer, InstallPromptBanner } from "@/components/layout";
+import {
+  Header,
+  Footer,
+  InstallPromptBanner,
+  TabNavigationProvider,
+} from "@/components/layout";
 import {
   APP_NAME,
   APP_DESCRIPTION,
@@ -68,15 +73,17 @@ export default function RootLayout({
         >
           تخطي إلى المحتوى
         </a>
-        <InstallPromptBanner />
-        <Header />
-        <main
-          id="main-content"
-          className="flex-1 w-full flex flex-col overflow-x-clip"
-        >
-          {children}
-        </main>
-        <Footer />
+        <TabNavigationProvider>
+          <InstallPromptBanner />
+          <Header />
+          <main
+            id="main-content"
+            className="flex-1 w-full flex flex-col overflow-x-clip"
+          >
+            {children}
+          </main>
+          <Footer />
+        </TabNavigationProvider>
       </body>
     </html>
   );

@@ -53,7 +53,9 @@ export function Header() {
 
           <ThemeToggle />
 
-          <HeaderAuthActions />
+          <div className="hidden lg:flex items-center">
+            <HeaderAuthActions />
+          </div>
 
           <MobileDrawer clientAppUrl={clientAppUrl} />
         </div>

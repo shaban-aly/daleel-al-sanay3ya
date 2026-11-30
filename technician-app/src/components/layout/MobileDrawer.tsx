@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -132,10 +133,12 @@ export function MobileDrawer({ clientAppUrl }: MobileDrawerProps) {
                 </button>
               </div>
 
-              <MobileDrawerNav
-                clientAppUrl={clientAppUrl}
-                onNavigate={dismissWithoutFocus}
-              />
+              <Suspense fallback={null}>
+                <MobileDrawerNav
+                  clientAppUrl={clientAppUrl}
+                  onNavigate={dismissWithoutFocus}
+                />
+              </Suspense>
 
               <div className="border-t border-border bg-elevated px-4 py-3 text-center text-xs font-semibold text-muted-foreground">
                 {APP_NAME} — محافظة السويس

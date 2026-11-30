@@ -1,12 +1,5 @@
 import Link from "next/link";
-import {
-  ArrowLeft,
-  CreditCard,
-  ExternalLink,
-  LayoutDashboard,
-  MessageSquare,
-  UserCog,
-} from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage, Badge, Card, WhatsAppIcon } from "@/components/ui";
 import { ADMIN_WHATSAPP_NUMBER } from "@/lib/constants";
 import { buildAvatarUrl } from "@/lib/storage";
@@ -18,6 +11,7 @@ import type {
   VisibilitySummary,
 } from "../types";
 import { getTechnicianStatusBadge } from "../visibility";
+import { DashboardTabLink } from "./DashboardTabLink";
 
 export interface DashboardNavRailProps {
   profile: TechnicianProfile;
@@ -32,12 +26,11 @@ export interface DashboardNavRailProps {
 const TABS: Array<{
   id: DashboardTab;
   label: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }> = [
-  { id: "overview", label: "نظرة عامة", icon: LayoutDashboard },
-  { id: "profile", label: "تعديل بياناتي", icon: UserCog },
-  { id: "subscription", label: "الاشتراك", icon: CreditCard },
-  { id: "reviews", label: "التقييمات", icon: MessageSquare },
+  { id: "overview", label: "نظرة عامة" },
+  { id: "profile", label: "تعديل بياناتي" },
+  { id: "subscription", label: "الاشتراك" },
+  { id: "reviews", label: "التقييمات" },
 ];
 
 export function DashboardNavRail({
@@ -68,61 +61,22 @@ export function DashboardNavRail({
 
   const renderLinks = (isDesktop: boolean) =>
     TABS.map((tab) => {
-      const Icon = tab.icon;
       const isActive = activeTab === tab.id;
       const href = tab.id === "overview" ? "/dashboard" : `/dashboard?tab=${tab.id}`;
       const showDot = (tab.id === "subscription" && hasSubAlert) || (tab.id === "overview" && hasRejAlert);
       const dotColor = isActive ? "bg-on-accent" : hasRejAlert && tab.id === "overview" ? "bg-danger" : "bg-warning";
 
-      if (!isDesktop) {
-        return (
-          <Link
-            key={tab.id}
-            href={href}
-            scroll={false}
-            aria-current={isActive ? "page" : undefined}
-            aria-label={tab.label}
-            title={tab.label}
-            className={`relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-[background-color,color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-              isActive
-                ? "flex-1 min-w-0 px-3 bg-accent text-on-accent shadow-xs"
-                : "shrink-0 min-w-11 px-2.5 sm:px-3.5 text-muted-foreground hover:text-foreground hover:bg-card"
-            }`}
-          >
-            <Icon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span className={isActive ? "truncate" : "sr-only sm:not-sr-only"}>{tab.label}</span>
-            {showDot && (
-              <span
-                className={
-                  isActive
-                    ? "size-2 rounded-full shrink-0 bg-on-accent"
-                    : `absolute top-1.5 end-1.5 size-2 rounded-full ${dotColor}`
-                }
-                aria-hidden="true"
-              />
-            )}
-          </Link>
-        );
-      }
-
       return (
-        <Link
+        <DashboardTabLink
           key={tab.id}
+          tabId={tab.id}
           href={href}
-          scroll={false}
-          aria-current={isActive ? "page" : undefined}
-          className={`flex min-h-11 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-            isActive ? "bg-accent text-on-accent" : "text-foreground hover:bg-elevated"
-          }`}
-        >
-          <span className="inline-flex items-center gap-2">
-            <Icon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span>{tab.label}</span>
-          </span>
-          {showDot && (
-            <span className={`size-2.5 rounded-full shrink-0 ${dotColor}`} aria-hidden="true" />
-          )}
-        </Link>
+          label={tab.label}
+          isActive={isActive}
+          variant={isDesktop ? "desktop" : "mobile"}
+          showDot={showDot}
+          dotColor={dotColor}
+        />
       );
     });
 
