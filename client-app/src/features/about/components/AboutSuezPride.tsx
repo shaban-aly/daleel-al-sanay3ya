@@ -36,7 +36,7 @@ export function AboutSuezPride() {
                   1
                 </span>
                 <p>
-                  <strong className="text-foreground">لو أنت صاحب صنعة أو صنايعي شاطر:</strong> مكانك وسيرتك المهنية هنا. انضم للدليل مجاناً وخلي أهالي منطقتك يوصلوا لك برقمك المباشر.
+                  <strong className="text-foreground">لو أنت صاحب صنعة أو صنايعي شاطر:</strong> مكانك وسيرتك المهنية هنا. سجّل بياناتك الآن وخلي أهالي منطقتك يوصلوا لك برقمك المباشر.
                 </p>
               </div>
 

@@ -21,6 +21,12 @@ export function TrackedContactLink({
 }: TrackedContactLinkProps) {
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("src") === "tech_preview") {
+        return;
+      }
+    }
     trackTechnicianClientEvent(technicianId, eventType);
   };
 

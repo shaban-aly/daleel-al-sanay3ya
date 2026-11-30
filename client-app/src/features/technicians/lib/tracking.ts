@@ -47,7 +47,6 @@ export function trackTechnicianClientEvent(
     if (window.sessionStorage.getItem(dedupeKey)) {
       return;
     }
-    window.sessionStorage.setItem(dedupeKey, "1");
   } catch {
     // تجاهل أخطاء التخزين المؤقت في وضع التصفح الخفي المقيد
   }
@@ -55,19 +54,54 @@ export function trackTechnicianClientEvent(
   const payload = JSON.stringify({ technicianId, eventType });
 
   try {
-    let sent = false;
-    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-      const blob = new Blob([payload], { type: "application/json" });
-      sent = navigator.sendBeacon("/api/track", blob);
-    }
-
-    if (!sent) {
+    if (eventType === "profile_view") {
       fetch("/api/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: payload,
         keepalive: true,
-      }).catch(() => {});
+      })
+        .then((res) => {
+          if (res.ok) {
+            try {
+              window.sessionStorage.setItem(dedupeKey, "1");
+            } catch {
+              // ignore
+            }
+          }
+        })
+        .catch(() => {});
+    } else {
+      let sent = false;
+      if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+        const blob = new Blob([payload], { type: "application/json" });
+        sent = navigator.sendBeacon("/api/track", blob);
+      }
+
+      if (sent) {
+        try {
+          window.sessionStorage.setItem(dedupeKey, "1");
+        } catch {
+          // ignore
+        }
+      } else {
+        fetch("/api/track", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true,
+        })
+          .then((res) => {
+            if (res.ok) {
+              try {
+                window.sessionStorage.setItem(dedupeKey, "1");
+              } catch {
+                // ignore
+              }
+            }
+          })
+          .catch(() => {});
+      }
     }
   } catch {
     // التتبع غير مانع لتجربة المستخدم
