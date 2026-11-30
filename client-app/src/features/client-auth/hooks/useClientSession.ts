@@ -63,17 +63,22 @@ export const ClientSessionContext =
 export function useProvideClientSession(): ClientSessionContextValue {
   const pathname = usePathname();
   const prevPathnameRef = useRef<string | null>(pathname);
+  const requestIdRef = useRef(0);
   const [state, setState] = useState<ClientSessionSummary>({
     ...EMPTY_SESSION,
     isLoading: true,
   });
 
   const loadSession = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+
     try {
       const supabase = createClient();
       const {
         data: { session },
       } = await supabase.auth.getSession();
+
+      if (requestId !== requestIdRef.current) return;
 
       if (!session) {
         setState(EMPTY_SESSION);
@@ -85,16 +90,21 @@ export function useProvideClientSession(): ClientSessionContextValue {
         error,
       } = await supabase.auth.getUser();
 
+      if (requestId !== requestIdRef.current) return;
+
       if (error || !user || !user.email_confirmed_at) {
         setState(EMPTY_SESSION);
         return;
       }
 
       const roleCheck = await verifyClientExclusiveRole(supabase);
+      if (requestId !== requestIdRef.current) return;
+
       if (!roleCheck.allowed) {
         if (roleCheck.blockedRole) {
           await supabase.auth.signOut({ scope: "local" });
         }
+        if (requestId !== requestIdRef.current) return;
         setState(EMPTY_SESSION);
         return;
       }
@@ -104,6 +114,8 @@ export function useProvideClientSession(): ClientSessionContextValue {
         .select("full_name, profile_completed, is_banned, is_deleted")
         .eq("user_id", user.id)
         .maybeSingle();
+
+      if (requestId !== requestIdRef.current) return;
 
       const metaName =
         typeof user.user_metadata?.full_name === "string"
@@ -121,6 +133,7 @@ export function useProvideClientSession(): ClientSessionContextValue {
         isLoading: false,
       });
     } catch {
+      if (requestId !== requestIdRef.current) return;
       setState((prev) => ({ ...prev, isLoading: false }));
     }
   }, []);
@@ -135,6 +148,7 @@ export function useProvideClientSession(): ClientSessionContextValue {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
+        requestIdRef.current += 1;
         setState(EMPTY_SESSION);
         return;
       }

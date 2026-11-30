@@ -130,16 +130,6 @@ export async function verifyClientExclusiveRole(
   return { allowed: false, blockedRole: null, verificationFailed: true };
 }
 
-/**
- * التحقق من انتماء المستخدم لدور إداري أو صنايعي محظور من بوابة العملاء (1 Account = 1 Role).
- */
-export async function resolveBlockedAccountRole(
-  supabase: SupabaseClient
-): Promise<BlockedAccountRole | null> {
-  const result = await verifyClientExclusiveRole(supabase);
-  return result.blockedRole;
-}
-
 export interface SyncClientProfileResult {
   profile: ClientProfile | null;
   needsCompletion: boolean;

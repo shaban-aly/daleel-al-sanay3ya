@@ -1,14 +1,6 @@
 import type { SearchAreaItem, SearchCategoryItem } from "@/features/search/types";
-import { isValidUuid } from "@/lib/utils";
+import { isValidUuid, safeDecodeURIComponent } from "@/lib/utils";
 import { OTHER_CATEGORY_VALUE } from "./types";
-
-function safeDecode(raw: string): string {
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return raw;
-  }
-}
 
 export function resolveInitialCategory(
   param: string | null,
@@ -20,7 +12,7 @@ export function resolveInitialCategory(
   if (trimmed === "other" || trimmed === OTHER_CATEGORY_VALUE) {
     return OTHER_CATEGORY_VALUE;
   }
-  const decoded = safeDecode(trimmed);
+  const decoded = safeDecodeURIComponent(trimmed);
   const match = categories.find(
     (c) =>
       (isValidUuid(trimmed) && c.id === trimmed) ||
@@ -37,7 +29,7 @@ export function resolveInitialArea(
   if (!param) return "";
   const trimmed = param.trim();
   if (!trimmed) return "";
-  const decoded = safeDecode(trimmed);
+  const decoded = safeDecodeURIComponent(trimmed);
   const match = areas.find(
     (a) =>
       (isValidUuid(trimmed) && a.id === trimmed) ||

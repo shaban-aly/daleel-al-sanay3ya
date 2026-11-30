@@ -55,7 +55,7 @@ export function InstallPromptBanner() {
             <button
               type="button"
               onClick={promptInstall}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 cursor-pointer"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 cursor-pointer"
             >
               <Download className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
               <span>تثبيت</span>
@@ -65,7 +65,7 @@ export function InstallPromptBanner() {
               type="button"
               onClick={() => setShowIosSteps((prev) => !prev)}
               aria-expanded={showIosSteps}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 cursor-pointer"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 cursor-pointer"
             >
               <Share className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
               <span>خطوات التثبيت</span>
@@ -76,7 +76,7 @@ export function InstallPromptBanner() {
             type="button"
             onClick={dismiss}
             aria-label="إغلاق شريط التثبيت"
-            className="flex min-h-9 min-w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-card hover:text-foreground cursor-pointer"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-card hover:text-foreground cursor-pointer"
           >
             <X className="size-4" strokeWidth={2} aria-hidden="true" />
           </button>

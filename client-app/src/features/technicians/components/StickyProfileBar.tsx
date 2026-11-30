@@ -1,6 +1,6 @@
 import { Phone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
-import { formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
+import { buildTechnicianContactLinks } from "../utils";
 import { TrackedContactLink } from "./TrackedContactLink";
 
 export interface StickyProfileBarProps {
@@ -16,9 +16,11 @@ export function StickyProfileBar({
   whatsapp,
   fullName,
 }: StickyProfileBarProps) {
-  const telLink = formatTelUrl(phone);
-  const waMessage = `السلام عليكم يا أسطى ${fullName}، شفت بروفايلك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
-  const waLink = formatEgyptianWhatsAppUrl(whatsapp, waMessage);
+  const { telLink, waLink } = buildTechnicianContactLinks(
+    phone,
+    whatsapp,
+    fullName
+  );
 
   return (
     <aside

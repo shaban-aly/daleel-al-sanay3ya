@@ -2,15 +2,13 @@
 
 import Link from "next/link";
 import { Search, UserPlus, Wrench } from "lucide-react";
-import { getCategoryIcon } from "@/features/categories/utils";
-import { getCategoryColorVar } from "@/lib/utils";
 import { getTechnicianPortalUrl } from "@/lib/constants";
+import {
+  QuickCategoriesChips,
+  type QuickCategory,
+} from "./QuickCategoriesChips";
 
-export interface QuickCategory {
-  slug: string;
-  name: string;
-  sortOrder: number;
-}
+export type { QuickCategory };
 
 export interface SearchEmptyStateProps {
   query: string;
@@ -50,50 +48,25 @@ export function SearchEmptyState({
         <button
           type="button"
           onClick={() => onSubmit()}
-          className="w-full sm:w-auto min-h-10 px-4 rounded-xl bg-accent text-on-accent text-xs sm:text-sm font-bold hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+          className="w-full sm:w-auto min-h-11 px-4 rounded-xl bg-accent text-on-accent text-xs sm:text-sm font-bold hover:opacity-90 active:scale-95 transition-all cursor-pointer"
         >
           البحث الشامل لـ «{query.trim()}»
         </button>
         <button
           type="button"
           onClick={onClear}
-          className="w-full sm:w-auto min-h-10 px-4 rounded-xl border border-border bg-card text-xs sm:text-sm font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+          className="w-full sm:w-auto min-h-11 px-4 rounded-xl border border-border bg-card text-xs sm:text-sm font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer"
         >
           مسح كلمة البحث
         </button>
       </div>
 
       {/* التخصصات الأكثر طلباً */}
-      <div className="pt-2 text-start">
-        <p className="mb-2.5 text-xs font-bold text-muted-foreground">
-          التخصصات الأكثر طلباً في السويس
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {quickCategories.map((cat) => {
-            const Icon = getCategoryIcon(undefined, cat.slug, cat.name);
-            const colorVar = getCategoryColorVar(cat.sortOrder);
-            return (
-              <Link
-                key={cat.slug}
-                href={`/categories/${cat.slug}`}
-                onClick={() => onSelectCategory(cat.name)}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 text-xs sm:text-sm font-semibold text-foreground transition-all hover:border-accent hover:bg-accent/5 active:scale-95 shadow-2xs"
-              >
-                <span
-                  className="flex size-6 items-center justify-center rounded-md"
-                  style={{
-                    backgroundColor: `color-mix(in srgb, var(${colorVar}) 15%, transparent)`,
-                    color: `var(${colorVar})`,
-                  }}
-                >
-                  <Icon className="size-3.5" aria-hidden="true" />
-                </span>
-                <span>{cat.name}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
+      <QuickCategoriesChips
+        quickCategories={quickCategories}
+        onSelectCategory={onSelectCategory}
+        className="pt-2 text-start"
+      />
 
       {/* اقتراح طلب فني عبر المنصة أو إضافة فني جديد */}
       <div className="pt-2 space-y-2.5 text-center">
@@ -104,7 +77,7 @@ export function SearchEmptyState({
               : "/request-technician"
           }
           onClick={onClose}
-          className="inline-flex min-h-10 w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-action px-4 py-2 text-xs sm:text-sm font-bold text-on-action transition-opacity hover:opacity-90"
+          className="inline-flex min-h-11 w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-action px-4 py-2 text-xs sm:text-sm font-bold text-on-action transition-opacity hover:opacity-90"
         >
           <Wrench className="size-4" strokeWidth={2} aria-hidden="true" />
           <span>اطلب فني عبر المنصة</span>
@@ -117,7 +90,7 @@ export function SearchEmptyState({
             target="_blank"
             rel="noopener noreferrer"
             onClick={onClose}
-            className="font-bold text-accent hover:underline inline-flex items-center gap-1"
+            className="inline-flex min-h-11 items-center gap-1 font-bold text-accent hover:underline"
           >
             <UserPlus className="size-3.5" strokeWidth={2} aria-hidden="true" />
             <span>انضم كصنايعي جديد للدليل ←</span>

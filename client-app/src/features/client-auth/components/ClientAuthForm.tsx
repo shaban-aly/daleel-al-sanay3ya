@@ -42,7 +42,6 @@ export function ClientAuthForm({
   const router = useRouter();
   const { refresh } = useClientSession();
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
-  const [dismissedUrlError, setDismissedUrlError] = useState(false);
   const [loginState, loginAction, isLoginPending] = useActionState(
     signInWithPasswordAction,
     initialState
@@ -90,7 +89,7 @@ export function ClientAuthForm({
       googleError
   );
   const urlErrorMessage =
-    initialError && !dismissedUrlError && !hasActionFeedback && mode !== "signup"
+    initialError && !hasActionFeedback && mode !== "signup"
       ? URL_ERROR_MAP[initialError]
       : undefined;
   const bannerError = activeState.error || googleError || urlErrorMessage;
@@ -157,10 +156,7 @@ export function ClientAuthForm({
           type="button"
           role="tab"
           aria-selected={mode === "signup"}
-          onClick={() => {
-            setMode("signup");
-            setDismissedUrlError(true);
-          }}
+          onClick={() => setMode("signup")}
           className={`min-h-10 rounded-lg text-sm font-bold transition-all cursor-pointer ${
             mode === "signup"
               ? "bg-accent text-on-accent shadow-xs"

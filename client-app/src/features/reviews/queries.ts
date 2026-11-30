@@ -1,9 +1,7 @@
 import { createPublicClient } from "@/lib/supabase/public";
 import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
+import { isValidUuid } from "@/lib/utils";
 import type { PublicReview, RatingBreakdownRow } from "./types";
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const PUBLIC_REVIEW_FIELDS =
   "id, technician_id, rating, comment, created_at, updated_at, reviewer_name";
@@ -16,7 +14,7 @@ const PUBLIC_REVIEW_FIELDS =
 export async function fetchTechnicianReviews(
   technicianId: string
 ): Promise<PublicReview[]> {
-  if (!technicianId || !UUID_REGEX.test(technicianId)) return [];
+  if (!isValidUuid(technicianId)) return [];
 
   return cachedQuery(
     async (): Promise<PublicReview[]> => {
@@ -52,7 +50,7 @@ export async function fetchTechnicianReviews(
 export async function fetchTechnicianRatingBreakdown(
   technicianId: string
 ): Promise<RatingBreakdownRow[]> {
-  if (!technicianId || !UUID_REGEX.test(technicianId)) return [];
+  if (!isValidUuid(technicianId)) return [];
 
   return cachedQuery(
     async (): Promise<RatingBreakdownRow[]> => {

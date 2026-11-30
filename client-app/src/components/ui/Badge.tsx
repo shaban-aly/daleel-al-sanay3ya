@@ -1,8 +1,8 @@
 import * as React from "react";
-import { CheckCircle2, Clock, XCircle, AlertCircle } from "lucide-react";
+import { CheckCircle2, Clock, XCircle, AlertCircle, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type BadgeVariant = "approved" | "pending" | "rejected" | "expired";
+export type BadgeVariant = "approved" | "verified" | "pending" | "rejected" | "expired";
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant: BadgeVariant;
@@ -11,13 +11,15 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 
 const variantStyles: Record<BadgeVariant, string> = {
   approved: "bg-action text-on-action",
+  verified: "bg-action text-on-action",
   pending: "bg-warning text-on-warning",
   rejected: "bg-danger text-on-danger",
   expired: "bg-elevated text-muted-foreground border border-border-strong",
 };
 
 const defaultLabels: Record<BadgeVariant, string> = {
-  approved: "موثّق",
+  approved: "حساب معتمد",
+  verified: "موثّق",
   pending: "قيد المراجعة",
   rejected: "مرفوض",
   expired: "منتهي الاشتراك",
@@ -25,6 +27,7 @@ const defaultLabels: Record<BadgeVariant, string> = {
 
 const defaultIcons: Record<BadgeVariant, React.ReactNode> = {
   approved: <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />,
+  verified: <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />,
   pending: <Clock className="size-3.5 shrink-0" aria-hidden="true" />,
   rejected: <XCircle className="size-3.5 shrink-0" aria-hidden="true" />,
   expired: <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />,

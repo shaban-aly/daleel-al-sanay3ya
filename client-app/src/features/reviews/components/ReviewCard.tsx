@@ -49,7 +49,6 @@ export function ReviewCard({ review }: ReviewCardProps) {
         {dateLabel && (
           <time
             dateTime={review.created_at}
-            dir="ltr"
             className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums"
           >
             {dateLabel}

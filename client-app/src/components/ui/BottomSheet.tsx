@@ -12,14 +12,13 @@ export interface BottomSheetProps {
   onClose: () => void;
   title: string;
   children: React.ReactNode;
-  footer?: React.ReactNode;
+  footer?: React.ReactNode | ((close: () => void) => React.ReactNode);
 }
 
 export function BottomSheet({ open, onClose, title, children, footer }: BottomSheetProps) {
   const [closing, setClosing] = useState(false);
   const mounted = useHydrated();
   const sheetRef = useRef<HTMLDivElement>(null);
-  const closingRef = useRef(false);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
@@ -27,15 +26,17 @@ export function BottomSheet({ open, onClose, title, children, footer }: BottomSh
   }, [onClose]);
 
   const handleClose = useCallback(() => {
-    if (closingRef.current) return;
-    closingRef.current = true;
     setClosing(true);
-    window.setTimeout(() => {
-      closingRef.current = false;
+  }, []);
+
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(() => {
       setClosing(false);
       onCloseRef.current();
     }, 250);
-  }, []);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
 
   useBodyScrollLock(open);
   useFocusTrap(sheetRef, open && mounted, { onClose: handleClose });
@@ -80,7 +81,11 @@ export function BottomSheet({ open, onClose, title, children, footer }: BottomSh
 
         <div className="flex-1 overflow-y-auto p-4">{children}</div>
 
-        {footer && <div className="shrink-0 border-t border-border-strong p-4 bg-popover">{footer}</div>}
+        {footer && (
+          <div className="shrink-0 border-t border-border-strong p-4 bg-popover">
+            {typeof footer === "function" ? footer(handleClose) : footer}
+          </div>
+        )}
       </div>
     </div>,
     document.body

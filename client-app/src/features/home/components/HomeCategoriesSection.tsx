@@ -102,7 +102,12 @@ export function HomeCategoriesSection({
               </>
             ) : (
               <>
-                <span>{`عرض باقي التخصصات (+${remainingCount})`}</span>
+                <span>
+                  عرض باقي التخصصات{" "}
+                  <span dir="ltr" className="tabular-nums">
+                    (+{remainingCount})
+                  </span>
+                </span>
                 <ChevronDown className="size-4 text-accent" aria-hidden="true" />
               </>
             )}

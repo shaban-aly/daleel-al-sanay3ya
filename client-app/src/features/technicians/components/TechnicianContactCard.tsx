@@ -2,12 +2,11 @@ import { Phone, ShieldCheck } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import {
   formatArabicDate,
-  formatEgyptianWhatsAppUrl,
   formatPhoneNumber,
-  formatTelUrl,
 } from "@/lib/utils";
 import { FavoriteButton } from "@/features/favorites";
 import type { PublicTechnician } from "../types";
+import { buildTechnicianContactLinks } from "../utils";
 import { CopyPhoneButton } from "./CopyPhoneButton";
 import { ShareButtons } from "./ShareButtons";
 import { TrackedContactLink } from "./TrackedContactLink";
@@ -25,9 +24,11 @@ export function TechnicianContactCard({
   technician,
   className = "",
 }: TechnicianContactCardProps) {
-  const telLink = formatTelUrl(technician.phone);
-  const waMessage = `السلام عليكم يا أسطى ${technician.full_name}، شفت بروفايلك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
-  const waLink = formatEgyptianWhatsAppUrl(technician.whatsapp, waMessage);
+  const { telLink, waLink } = buildTechnicianContactLinks(
+    technician.phone,
+    technician.whatsapp,
+    technician.full_name
+  );
   const formattedPhone = formatPhoneNumber(technician.phone);
   const joinedDate = formatArabicDate(technician.created_at);
 
@@ -106,7 +107,7 @@ export function TechnicianContactCard({
         {joinedDate && (
           <p className="text-center text-xs text-muted-foreground">
             عضو معتمد بالدليل منذ{" "}
-            <span dir="ltr" className="tabular-nums">
+            <span className="tabular-nums">
               {joinedDate}
             </span>
           </p>

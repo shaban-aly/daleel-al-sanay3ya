@@ -183,6 +183,18 @@ export function sanitizeEgyptianPhone(input: string): string | null {
 }
 
 /**
+ * فك تشفير مكونات الروابط بأمان دون رمي استثناء عند النصوص غير الصالحة
+ */
+export function safeDecodeURIComponent(value: string): string {
+  if (!value) return "";
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/**
  * تنسيق التاريخ بالعربية (مثال: نوفمبر 2026)
  */
 export function formatArabicDate(dateStr: string): string {

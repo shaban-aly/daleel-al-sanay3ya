@@ -142,7 +142,7 @@ export function TechnicianProfileView({
                 <Calendar className="size-3.5" aria-hidden="true" />
                 <span>
                   انضم في{" "}
-                  <span dir="ltr" className="tabular-nums">
+                  <span className="tabular-nums">
                     {joinedDate}
                   </span>
                 </span>
@@ -189,7 +189,6 @@ export function TechnicianProfileView({
       {/* 5. تقييمات العملاء ونموذج إضافة تقييم */}
       <TechnicianReviewsSection
         technicianId={technician.id}
-        categorySlug={categorySlug}
         avgRating={technician.avg_rating}
         reviewsCount={technician.reviews_count}
         initialReviews={initialReviews}

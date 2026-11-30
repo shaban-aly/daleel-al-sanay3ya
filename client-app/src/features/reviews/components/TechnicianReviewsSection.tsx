@@ -6,7 +6,6 @@ import { ReviewCard } from "./ReviewCard";
 
 export interface TechnicianReviewsSectionProps {
   technicianId: string;
-  categorySlug?: string;
   avgRating: number;
   reviewsCount: number;
   initialReviews: PublicReview[];
@@ -15,7 +14,6 @@ export interface TechnicianReviewsSectionProps {
 
 export function TechnicianReviewsSection({
   technicianId,
-  categorySlug,
   avgRating,
   reviewsCount,
   initialReviews,
@@ -53,7 +51,7 @@ export function TechnicianReviewsSection({
         ratingBreakdown={ratingBreakdown}
       />
 
-      <ReviewForm technicianId={technicianId} categorySlug={categorySlug} />
+      <ReviewForm technicianId={technicianId} />
 
       {initialReviews.length > 0 ? (
         <div className="space-y-3 pt-1">

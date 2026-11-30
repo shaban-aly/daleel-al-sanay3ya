@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { resolveSafeOrigin } from "@/features/client-auth/action-helpers";
 import {
-  getSafeNextPath,
+  resolveSafePostAuthPath,
   syncClientProfile,
 } from "@/features/client-auth/sync-profile";
 
@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const origin = await resolveSafeOrigin(request);
   const code = searchParams.get("code");
-  const safeNext = getSafeNextPath(searchParams.get("next"));
+  const safeNext = resolveSafePostAuthPath(searchParams.get("next"));
 
   if (!code) {
     return NextResponse.redirect(`${origin}/login?error=auth_failed`);

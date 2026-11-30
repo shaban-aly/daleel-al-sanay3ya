@@ -127,7 +127,7 @@ export const SelectItem = React.forwardRef<
   <RadixSelect.Item
     ref={ref}
     className={cn(
-      "relative flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium",
+      "relative flex items-center gap-2 rounded-lg ps-3 pe-9 py-2.5 text-sm font-medium",
       "cursor-pointer select-none outline-none",
       "text-foreground",
       "data-[state=checked]:bg-accent data-[state=checked]:text-on-accent",

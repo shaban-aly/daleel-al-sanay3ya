@@ -16,6 +16,7 @@ export function RatingSummary({
 }: RatingSummaryProps) {
   const breakdownMap = new Map<number, number>();
   let breakdownTotal = 0;
+  let breakdownWeightedSum = 0;
 
   if (ratingBreakdown && ratingBreakdown.length > 0) {
     for (const row of ratingBreakdown) {
@@ -24,6 +25,7 @@ export function RatingSummary({
       if (stars >= 1 && stars <= 5) {
         breakdownMap.set(stars, (breakdownMap.get(stars) ?? 0) + count);
         breakdownTotal += count;
+        breakdownWeightedSum += stars * count;
       }
     }
   }
@@ -40,6 +42,8 @@ export function RatingSummary({
   const effectiveAvg =
     reviewsCount > 0
       ? Number(avgRating)
+      : useBreakdown && breakdownTotal > 0
+      ? breakdownWeightedSum / breakdownTotal
       : reviews.length > 0
       ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
       : 0;

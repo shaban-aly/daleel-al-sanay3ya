@@ -31,6 +31,33 @@ export function RequestTechnicianForm({
   const categoryParam = searchParams.get("category");
   const areaParam = searchParams.get("area");
   const queryParam = searchParams.get("q");
+  const formKey = `${categoryParam ?? ""}|${areaParam ?? ""}|${queryParam ?? ""}`;
+
+  return (
+    <RequestTechnicianFormInner
+      key={formKey}
+      categories={categories}
+      areas={areas}
+      categoryParam={categoryParam}
+      areaParam={areaParam}
+      queryParam={queryParam}
+    />
+  );
+}
+
+interface RequestTechnicianFormInnerProps extends RequestTechnicianFormProps {
+  categoryParam: string | null;
+  areaParam: string | null;
+  queryParam: string | null;
+}
+
+function RequestTechnicianFormInner({
+  categories,
+  areas,
+  categoryParam,
+  areaParam,
+  queryParam,
+}: RequestTechnicianFormInnerProps) {
 
   const initialCategory = React.useMemo(
     () => resolveInitialCategory(categoryParam, categories),

@@ -10,7 +10,8 @@ import { useRecentSearches } from "../hooks/useRecentSearches";
 import { useFocusTrap } from "@/lib/hooks/useFocusTrap";
 import { useBodyScrollLock } from "@/lib/hooks/useBodyScrollLock";
 import { SearchResultsList } from "./SearchResultsList";
-import { SearchEmptyState, type QuickCategory } from "./SearchEmptyState";
+import { SearchEmptyState } from "./SearchEmptyState";
+import { type QuickCategory } from "./QuickCategoriesChips";
 import { SearchRecentSection } from "./SearchRecentSection";
 
 const QUICK_CATEGORIES: QuickCategory[] = [

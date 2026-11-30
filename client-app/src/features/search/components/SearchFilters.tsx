@@ -68,8 +68,8 @@ export function SearchFilters({
     setOpenSheet(true);
   };
 
-  const applyFilters = () => {
-    setOpenSheet(false);
+  const applyFilters = (closeSheet: () => void) => {
+    closeSheet();
     router.push(
       buildSearchUrl(currentUrlState, {
         category: draft.category,
@@ -133,7 +133,7 @@ export function SearchFilters({
           {currentQuery && (
             <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-accent/40 bg-accent/10 ps-3 pe-1.5 py-1 font-semibold text-accent">
               <span>بحث: «{currentQuery}»</span>
-              <button type="button" onClick={() => removeFilter("q")} aria-label="إلغاء فلتر البحث" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:text-danger transition-colors cursor-pointer">
+              <button type="button" onClick={() => removeFilter("q")} aria-label="إلغاء فلتر البحث" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-2 before:content-[''] hover:text-danger transition-colors cursor-pointer">
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </span>
@@ -141,7 +141,7 @@ export function SearchFilters({
           {selectedCategoryName && (
             <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-accent/40 bg-accent/10 ps-3 pe-1.5 py-1 font-semibold text-accent">
               <span>مهنة: {selectedCategoryName}</span>
-              <button type="button" onClick={() => removeFilter("category")} aria-label="إلغاء فلتر التخصص" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:text-danger transition-colors cursor-pointer">
+              <button type="button" onClick={() => removeFilter("category")} aria-label="إلغاء فلتر التخصص" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-2 before:content-[''] hover:text-danger transition-colors cursor-pointer">
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </span>
@@ -149,7 +149,7 @@ export function SearchFilters({
           {selectedAreaName && (
             <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-action/40 bg-action/15 ps-3 pe-1.5 py-1 font-semibold text-foreground">
               <span>حي: {selectedAreaName}</span>
-              <button type="button" onClick={() => removeFilter("area")} aria-label="إلغاء فلتر الحي" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:text-danger transition-colors cursor-pointer">
+              <button type="button" onClick={() => removeFilter("area")} aria-label="إلغاء فلتر الحي" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-2 before:content-[''] hover:text-danger transition-colors cursor-pointer">
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </span>
@@ -164,7 +164,7 @@ export function SearchFilters({
                   ? "الأعلى تقييماً"
                   : "الأحدث أولاً"}
               </span>
-              <button type="button" onClick={() => removeFilter("sort")} aria-label="إلغاء فلتر الترتيب" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:text-danger transition-colors cursor-pointer">
+              <button type="button" onClick={() => removeFilter("sort")} aria-label="إلغاء فلتر الترتيب" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-2 before:content-[''] hover:text-danger transition-colors cursor-pointer">
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </span>
@@ -172,12 +172,12 @@ export function SearchFilters({
           {currentVerified && (
             <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-action/40 bg-action/15 ps-3 pe-1.5 py-1 font-semibold text-foreground">
               <span>موثق فقط</span>
-              <button type="button" onClick={() => removeFilter("verifiedOnly")} aria-label="إلغاء فلتر موثق فقط" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:text-danger transition-colors cursor-pointer">
+              <button type="button" onClick={() => removeFilter("verifiedOnly")} aria-label="إلغاء فلتر موثق فقط" className="relative inline-flex size-7 items-center justify-center rounded-full before:absolute before:-inset-2 before:content-[''] hover:text-danger transition-colors cursor-pointer">
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </span>
           )}
-          <button type="button" onClick={clearAll} className="inline-flex min-h-9 items-center text-xs font-semibold text-muted-foreground hover:text-danger transition-colors cursor-pointer px-1.5">
+          <button type="button" onClick={clearAll} className="inline-flex min-h-11 items-center text-xs font-semibold text-muted-foreground hover:text-danger transition-colors cursor-pointer px-2">
             مسح الكل
           </button>
         </div>
@@ -188,14 +188,14 @@ export function SearchFilters({
         open={openSheet}
         onClose={() => setOpenSheet(false)}
         title="تصفية نتائج البحث"
-        footer={
+        footer={(close) => (
           <div className="flex items-center gap-2.5">
             {draftCount > 0 && (
               <Button type="button" variant="secondary" onClick={() => setDraft({ category: "", area: "", sort: "recent", verifiedOnly: false })} className="shrink-0 min-h-11 px-4 text-xs font-bold">
                 إعادة ضبط
               </Button>
             )}
-            <Button type="button" onClick={applyFilters} variant="primary" className="flex-1 min-h-11 text-xs font-bold">
+            <Button type="button" onClick={() => applyFilters(close)} variant="primary" className="flex-1 min-h-11 text-xs font-bold">
               عرض النتائج {draftCount > 0 && (
                 <span dir="ltr" className="tabular-nums font-mono">
                   ({draftCount})
@@ -203,7 +203,7 @@ export function SearchFilters({
               )}
             </Button>
           </div>
-        }
+        )}
       >
         <SearchFiltersSheetContent
           categories={categories}

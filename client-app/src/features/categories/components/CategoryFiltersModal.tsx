@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, MapPin } from "lucide-react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
@@ -17,18 +17,7 @@ export interface CategoryFiltersModalProps {
   totalCount?: number;
 }
 
-export function CategoryFiltersModal(props: CategoryFiltersModalProps) {
-  if (!props.open) return null;
-
-  return (
-    <CategoryFiltersModalContent
-      key={`${props.selectedArea ?? ""}-${props.selectedSort ?? "recent"}-${props.verifiedOnly ? "1" : "0"}`}
-      {...props}
-    />
-  );
-}
-
-function CategoryFiltersModalContent({
+export function CategoryFiltersModal({
   open,
   onClose,
   availableAreas,
@@ -42,6 +31,22 @@ function CategoryFiltersModalContent({
   const [draftArea, setDraftArea] = useState(selectedArea);
   const [draftSort, setDraftSort] = useState(initialSort);
   const [draftVerified, setDraftVerified] = useState(Boolean(verifiedOnly));
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      wasOpenRef.current = true;
+      const frameId = window.requestAnimationFrame(() => {
+        setDraftArea(selectedArea);
+        setDraftSort(selectedSort === "rating" ? "rating" : "recent");
+        setDraftVerified(Boolean(verifiedOnly));
+      });
+      return () => window.cancelAnimationFrame(frameId);
+    }
+    if (!open) {
+      wasOpenRef.current = false;
+    }
+  }, [open, selectedArea, selectedSort, verifiedOnly]);
 
   const hasDraftFilters = Boolean(draftArea || draftVerified || draftSort !== "recent");
 
@@ -51,17 +56,12 @@ function CategoryFiltersModalContent({
     setDraftVerified(false);
   };
 
-  const handleApply = () => {
-    onApply(draftArea || null, draftSort, draftVerified);
-    onClose();
-  };
-
   return (
     <BottomSheet
       open={open}
       onClose={onClose}
       title="تعديل خيارات العرض والتصفية"
-      footer={
+      footer={(close) => (
         <div className="flex items-center gap-2.5">
           {hasDraftFilters && (
             <Button
@@ -75,7 +75,10 @@ function CategoryFiltersModalContent({
           )}
           <Button
             type="button"
-            onClick={handleApply}
+            onClick={() => {
+              onApply(draftArea || null, draftSort, draftVerified);
+              close();
+            }}
             variant="primary"
             className="flex-1 min-h-11 text-xs font-bold gap-1"
           >
@@ -87,7 +90,7 @@ function CategoryFiltersModalContent({
             )}
           </Button>
         </div>
-      }
+      )}
     >
       <div className="space-y-5">
         {/* قسم الترتيب */}

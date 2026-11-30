@@ -56,36 +56,6 @@ const CATEGORY_ICON_COMPONENTS: Record<CategoryIconKey, LucideIcon> = {
 };
 
 /**
- * فرز صنايعية التصنيف مع كاسر تعادل حتمي بالمعرف وإعطاء أولوية الترتيب للموثقين
- */
-export function sortCategoryTechnicians<
-  T extends {
-    id: string;
-    created_at: string;
-    avg_rating?: number;
-    reviews_count?: number;
-    is_verified?: boolean;
-  }
->(technicians: T[], sort: string): T[] {
-  if (sort === "rating") {
-    return [...technicians].sort(
-      (a, b) =>
-        Number(b.avg_rating || 0) - Number(a.avg_rating || 0) ||
-        Number(Boolean(b.is_verified)) - Number(Boolean(a.is_verified)) ||
-        (b.reviews_count || 0) - (a.reviews_count || 0) ||
-        new Date(b.created_at).getTime() - new Date(a.created_at).getTime() ||
-        b.id.localeCompare(a.id)
-    );
-  }
-  return [...technicians].sort(
-    (a, b) =>
-      Number(Boolean(b.is_verified)) - Number(Boolean(a.is_verified)) ||
-      new Date(b.created_at).getTime() - new Date(a.created_at).getTime() ||
-      b.id.localeCompare(a.id)
-  );
-}
-
-/**
  * بناء رابط تصفية صفحة التصنيف مع الحفاظ على جميع المعلمات النشطة
  */
 export function buildCategoryFilterUrl(

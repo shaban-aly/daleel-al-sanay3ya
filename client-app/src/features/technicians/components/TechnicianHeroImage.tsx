@@ -105,6 +105,7 @@ export function TechnicianHeroImage({
         open={isOpen}
         onClose={() => setIsOpen(false)}
         src={avatarUrl!}
+        alt={name}
         title={name}
       />
     </>

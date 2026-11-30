@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import crypto from "crypto";
+import { safeDecodeURIComponent } from "@/lib/utils";
 
 const ALLOWED_STATIC_TAGS = new Set([
   "taxonomy:categories",
@@ -17,12 +18,7 @@ function normalizeAndValidateTag(rawTag: unknown): string | null {
   const trimmed = rawTag.trim();
   if (!trimmed) return null;
 
-  let decoded = trimmed;
-  try {
-    decoded = decodeURIComponent(trimmed);
-  } catch {
-    // الاحتفاظ بالنص الأصلي إذا فشل فك التشفير
-  }
+  const decoded = safeDecodeURIComponent(trimmed);
 
   if (ALLOWED_STATIC_TAGS.has(decoded)) return decoded;
 

@@ -22,7 +22,7 @@ export function HeaderAccountButton() {
       <Link
         href="/login"
         aria-label="تسجيل دخول العميل"
-        className="inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-card px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:bg-popover hover:border-accent select-none"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-card px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:bg-popover hover:border-accent select-none"
       >
         <LogIn className="size-4 shrink-0 text-accent" strokeWidth={2} aria-hidden="true" />
         <span className="hidden sm:inline">دخول</span>
@@ -39,7 +39,7 @@ export function HeaderAccountButton() {
       aria-label={
         profileCompleted ? `حسابي: ${fullName || "العميل"}` : "إكمال بيانات الحساب"
       }
-      className="relative inline-flex min-h-10 sm:min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-card px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:bg-popover hover:border-accent select-none max-w-[130px]"
+      className="relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-card px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:bg-popover hover:border-accent select-none max-w-[130px]"
     >
       <User className="size-4 shrink-0 text-accent" strokeWidth={2} aria-hidden="true" />
       <span className="hidden sm:inline truncate">{firstName}</span>

@@ -76,7 +76,7 @@ export function FavoritesHeader({ count, onClear }: FavoritesHeaderProps) {
             <button
               type="button"
               onClick={handleCancelConfirm}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
               <span>تراجع</span>
@@ -86,7 +86,7 @@ export function FavoritesHeader({ count, onClear }: FavoritesHeaderProps) {
           <button
             type="button"
             onClick={handleClearClick}
-            className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all duration-150 active:scale-95 cursor-pointer select-none ${
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all duration-150 active:scale-95 cursor-pointer select-none ${
               confirmClear
                 ? "border-danger bg-danger text-on-danger shadow-xs"
                 : "border-border bg-card text-muted-foreground hover:border-danger hover:text-danger hover:bg-elevated"

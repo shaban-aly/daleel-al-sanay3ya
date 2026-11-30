@@ -1,3 +1,4 @@
+export { AuthErrorCard, AuthRestrictedCard } from "./AuthStatusCard";
 export { ClientAuthForm } from "./ClientAuthForm";
 export { ForgotPasswordForm } from "./ForgotPasswordForm";
 export { ResetPasswordForm } from "./ResetPasswordForm";

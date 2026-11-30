@@ -11,7 +11,6 @@ import { ConfirmReviewDeleteDialog } from "./ConfirmReviewDeleteDialog";
 export interface PublishedReviewBoxProps {
   review: OwnReview;
   technicianId: string;
-  categorySlug?: string;
   statusMessage?: string | null;
   onEdit: () => void;
   onDeleted: (message: string) => Promise<void>;
@@ -20,7 +19,6 @@ export interface PublishedReviewBoxProps {
 export function PublishedReviewBox({
   review,
   technicianId,
-  categorySlug,
   statusMessage,
   onEdit,
   onDeleted,
@@ -35,7 +33,6 @@ export function PublishedReviewBox({
       const res = await deleteMyReviewAction({
         reviewId: review.id,
         technicianId,
-        categorySlug,
       });
 
       if (res.error) {
@@ -58,7 +55,6 @@ export function PublishedReviewBox({
 
         <time
           dateTime={review.created_at}
-          dir="ltr"
           className="text-xs text-muted-foreground tabular-nums"
         >
           {formatArabicDate(review.created_at)}

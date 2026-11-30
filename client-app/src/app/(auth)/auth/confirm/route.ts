@@ -7,7 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { resolveSafeOrigin } from "@/features/client-auth/action-helpers";
 import {
-  getSafeNextPath,
+  resolveSafePostAuthPath,
   syncClientProfile,
 } from "@/features/client-auth/sync-profile";
 
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const typeParam = searchParams.get("type");
-  const safeNext = getSafeNextPath(searchParams.get("next"));
+  const safeNext = resolveSafePostAuthPath(searchParams.get("next"));
 
   const supabase = await createClient();
   let verifiedUser: User | null = null;

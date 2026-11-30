@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Star, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button, Textarea } from "@/components/ui";
@@ -12,14 +12,12 @@ import { ReviewStatusGate } from "./ReviewStatusGate";
 
 export interface ReviewFormProps {
   technicianId: string;
-  categorySlug?: string;
 }
 
 const MAX_COMMENT_LENGTH = 500;
 
 interface ReviewEditorProps {
   technicianId: string;
-  categorySlug?: string;
   ownReview: OwnReview | null;
   statusMessage?: string | null;
   onCancel?: () => void;
@@ -28,7 +26,6 @@ interface ReviewEditorProps {
 
 function ReviewEditor({
   technicianId,
-  categorySlug,
   ownReview,
   statusMessage,
   onCancel,
@@ -40,6 +37,7 @@ function ReviewEditor({
   const [comment, setComment] = useState<string>(ownReview?.comment || "");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const starRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const currentPath = `/technicians/${technicianId}`;
 
@@ -50,7 +48,6 @@ function ReviewEditor({
     startTransition(async () => {
       const res = await upsertReviewAction({
         technicianId,
-        categorySlug,
         rating,
         comment,
       });
@@ -68,6 +65,27 @@ function ReviewEditor({
   };
 
   const activeStars = hoverRating || rating;
+
+  const handleStarKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    star: number
+  ) => {
+    let nextStar: number | null = null;
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      nextStar = star < 5 ? star + 1 : 1;
+    } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      nextStar = star > 1 ? star - 1 : 5;
+    } else if (e.key === "Home") {
+      nextStar = 1;
+    } else if (e.key === "End") {
+      nextStar = 5;
+    }
+    if (nextStar !== null) {
+      e.preventDefault();
+      setRating(nextStar);
+      starRefs.current[nextStar - 1]?.focus();
+    }
+  };
 
   return (
     <form
@@ -90,13 +108,18 @@ function ReviewEditor({
             return (
               <button
                 key={star}
+                ref={(el) => {
+                  starRefs.current[star - 1] = el;
+                }}
                 type="button"
                 role="radio"
                 aria-checked={rating === star}
                 aria-label={`${star} من 5 نجوم`}
+                tabIndex={rating === star ? 0 : -1}
                 onMouseEnter={() => setHoverRating(star)}
                 onClick={() => setRating(star)}
-                className="flex size-10 items-center justify-center rounded-lg hover:bg-card transition-colors cursor-pointer"
+                onKeyDown={(e) => handleStarKeyDown(e, star)}
+                className="flex size-11 items-center justify-center rounded-lg hover:bg-card transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <Star
                   className={`size-6 transition-transform ${
@@ -180,7 +203,7 @@ function ReviewEditor({
   );
 }
 
-export function ReviewForm({ technicianId, categorySlug }: ReviewFormProps) {
+export function ReviewForm({ technicianId }: ReviewFormProps) {
   const router = useRouter();
   const status = useMyTechnicianReview(technicianId);
   const { ownReview, refresh } = status;
@@ -233,7 +256,6 @@ export function ReviewForm({ technicianId, categorySlug }: ReviewFormProps) {
       <PublishedReviewBox
         review={ownReview}
         technicianId={technicianId}
-        categorySlug={categorySlug}
         statusMessage={feedbackMessage}
         onEdit={() => {
           setFeedbackMessage(null);
@@ -248,7 +270,6 @@ export function ReviewForm({ technicianId, categorySlug }: ReviewFormProps) {
     <ReviewEditor
       key={`${ownReview?.id ?? "new"}-${ownReview?.updated_at ?? ""}`}
       technicianId={technicianId}
-      categorySlug={categorySlug}
       ownReview={ownReview}
       statusMessage={!ownReview ? feedbackMessage : null}
       onCancel={ownReview ? () => setIsEditing(false) : undefined}

@@ -22,7 +22,10 @@ export function AccountReviewsList({
   const [isPending, startTransition] = useTransition();
   const [reviewToDelete, setReviewToDelete] =
     useState<ClientReviewSummary | null>(null);
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  const visibleReviews = reviews.filter((r) => !deletedIds.includes(r.id));
 
   const handleConfirmDelete = () => {
     if (!reviewToDelete) return;
@@ -33,7 +36,6 @@ export function AccountReviewsList({
       const res = await deleteMyReviewAction({
         reviewId: targetReview.id,
         technicianId: targetReview.technician_id,
-        categorySlug: targetReview.technician_category_slug,
       });
 
       setReviewToDelete(null);
@@ -41,6 +43,9 @@ export function AccountReviewsList({
         setError(res.error);
         return;
       }
+      setDeletedIds((prev) =>
+        prev.includes(targetReview.id) ? prev : [...prev, targetReview.id]
+      );
       router.refresh();
     });
   };
@@ -57,7 +62,7 @@ export function AccountReviewsList({
             id="account-reviews-heading"
             className="text-base sm:text-lg font-bold text-foreground"
           >
-            تقييماتي (<span dir="ltr" className="tabular-nums">{reviews.length}</span>)
+            تقييماتي (<span dir="ltr" className="tabular-nums">{visibleReviews.length}</span>)
           </h2>
         </div>
       </div>
@@ -68,7 +73,7 @@ export function AccountReviewsList({
         </p>
       )}
 
-      {reviews.length === 0 ? (
+      {visibleReviews.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border-strong bg-elevated/60 p-6 text-center space-y-2">
           <p className="text-sm font-semibold text-foreground">
             لم تقم بإضافة أي تقييمات حتى الآن
@@ -79,7 +84,7 @@ export function AccountReviewsList({
           <div className="pt-1">
             <Link
               href="/categories"
-              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:opacity-90 transition-opacity"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:opacity-90 transition-opacity"
             >
               تصفح الصنايعية
             </Link>
@@ -87,7 +92,7 @@ export function AccountReviewsList({
         </div>
       ) : (
         <div className="space-y-3">
-          {reviews.map((review) => {
+          {visibleReviews.map((review) => {
             const isDeletingThis =
               isPending && reviewToDelete?.id === review.id;
             return (
@@ -126,7 +131,7 @@ export function AccountReviewsList({
                         disabled={isDeletingThis || isPending}
                         onClick={() => setReviewToDelete(review)}
                         aria-label={`حذف تقييم ${review.technician_name}`}
-                        className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:border-danger hover:text-danger transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex size-11 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:border-danger hover:text-danger transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="size-4" aria-hidden="true" />
                       </button>
@@ -153,7 +158,6 @@ export function AccountReviewsList({
                   </div>
                   <time
                     dateTime={review.created_at}
-                    dir="ltr"
                     className="text-xs text-muted-foreground tabular-nums"
                   >
                     {formatArabicDate(review.created_at)}

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AlertCircle, ShieldAlert, ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import {
   AccountProfileForm,
   AccountReviewsList,
+  AuthErrorCard,
+  AuthRestrictedCard,
   ClientSignOutButton,
 } from "@/features/client-auth";
 import {
@@ -36,28 +38,11 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
 
   if (roleVerificationFailed || profileSyncError) {
     return (
-      <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
-        <div className="rounded-[var(--radius-card)] border border-danger/30 bg-card p-6 shadow-[var(--card-shadow)] text-center space-y-4">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
-            <AlertCircle className="size-6" aria-hidden="true" />
-          </div>
-          <h1 className="text-lg font-bold text-foreground">
-            تعذر تحميل بيانات الحساب
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            حدث خطأ مؤقت أثناء التحقق من الحساب أو مزامنة البيانات. يرجى المحاولة مرة أخرى أو تسجيل الخروج.
-          </p>
-          <div className="flex flex-col gap-2.5">
-            <Link
-              href="/account"
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity"
-            >
-              إعادة المحاولة
-            </Link>
-            <ClientSignOutButton fullWidth showIcon={false} />
-          </div>
-        </div>
-      </div>
+      <AuthErrorCard
+        title="تعذر تحميل بيانات الحساب"
+        description="حدث خطأ مؤقت أثناء التحقق من الحساب أو مزامنة البيانات. يرجى المحاولة مرة أخرى أو تسجيل الخروج."
+        retryHref="/account"
+      />
     );
   }
 
@@ -75,20 +60,10 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
 
   if (profile.is_deleted) {
     return (
-      <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
-        <div className="rounded-[var(--radius-card)] border border-danger/30 bg-card p-6 shadow-[var(--card-shadow)] text-center space-y-4">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-danger/10 text-danger">
-            <ShieldAlert className="size-6" aria-hidden="true" />
-          </div>
-          <h1 className="text-lg font-bold text-foreground">
-            تعذر الوصول إلى الحساب
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            تم حذف هذا الحساب أو لم يعد متاحاً للاستخدام.
-          </p>
-          <ClientSignOutButton fullWidth showIcon={false} />
-        </div>
-      </div>
+      <AuthRestrictedCard
+        title="تعذر الوصول إلى الحساب"
+        description="تم حذف هذا الحساب أو لم يعد متاحاً للاستخدام."
+      />
     );
   }
 

@@ -6,14 +6,11 @@ import Link from "next/link";
 import { Phone, MapPin, ShieldCheck, Star } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { buildAvatarUrl } from "@/lib/storage";
-import {
-  formatEgyptianWhatsAppUrl,
-  formatTelUrl,
-  getCategoryColorVar,
-} from "@/lib/utils";
+import { getCategoryColorVar } from "@/lib/utils";
 import { CategoryIcon } from "@/features/categories";
 import { FavoriteButton } from "@/features/favorites";
 import type { TechnicianCardProps } from "../types";
+import { buildTechnicianContactLinks } from "../utils";
 import { TrackedContactLink } from "./TrackedContactLink";
 
 export function TechnicianCard({
@@ -39,9 +36,11 @@ export function TechnicianCard({
   const firstLetter = technician.full_name ? technician.full_name.trim().charAt(0) : "ص";
 
   // روابط الاتصال والمراسلة المباشرة
-  const telLink = formatTelUrl(technician.phone);
-  const waMessage = `السلام عليكم يا هندسة ${technician.full_name}، شفت رقمك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
-  const waLink = formatEgyptianWhatsAppUrl(technician.whatsapp, waMessage);
+  const { telLink, waLink } = buildTechnicianContactLinks(
+    technician.phone,
+    technician.whatsapp,
+    technician.full_name
+  );
 
   const hasImage = Boolean(avatarSrc && !imageError);
 

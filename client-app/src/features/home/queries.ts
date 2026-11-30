@@ -1,14 +1,10 @@
 import { createPublicClient } from "@/lib/supabase/public";
 import { cachedQuery, CACHE_TAGS } from "@/lib/cache";
+import { getPublicCategoryCounts } from "@/features/categories/category-counts";
 import { PUBLIC_TECHNICIAN_FIELDS } from "@/features/technicians/queries";
 import type { CategoryWithCount } from "@/features/categories/types";
 import type { PublicTechnician } from "@/features/technicians/types";
 import type { HomeStats } from "./types";
-
-interface CategoryCountRow {
-  category_id: string;
-  technician_count: number;
-}
 
 /**
  * دالة كاش على مستوى الموديول لجلب التصنيفات النشطة مع أعداد الفنيين الموثقين
@@ -17,7 +13,7 @@ const fetchHomeCategories = cachedQuery(
   async (limit: number): Promise<CategoryWithCount[]> => {
     const supabase = createPublicClient();
 
-    const [categoriesRes, countsRes] = await Promise.all([
+    const [categoriesRes, countsMap] = await Promise.all([
       supabase
         .from("categories")
         .select("id, name, slug, icon, is_active, sort_order")
@@ -25,7 +21,7 @@ const fetchHomeCategories = cachedQuery(
         .order("sort_order", { ascending: true })
         .order("name", { ascending: true })
         .limit(limit),
-      supabase.rpc("get_public_category_counts"),
+      getPublicCategoryCounts(),
     ]);
 
     if (categoriesRes.error) {
@@ -34,21 +30,7 @@ const fetchHomeCategories = cachedQuery(
       );
     }
 
-    if (countsRes.error) {
-      throw new Error(
-        `Failed to fetch home category counts: ${countsRes.error.message}`
-      );
-    }
-
     const categories = categoriesRes.data || [];
-    const counts = (countsRes.data as CategoryCountRow[] | null) || [];
-
-    const countsMap = new Map<string, number>();
-    for (const row of counts) {
-      if (row.category_id) {
-        countsMap.set(row.category_id, Number(row.technician_count) || 0);
-      }
-    }
 
     return categories.map((cat) => ({
       ...cat,

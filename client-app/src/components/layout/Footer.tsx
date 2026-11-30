@@ -19,7 +19,7 @@ export function Footer() {
 
   return (
     <footer className="border-t border-border bg-card/60 backdrop-blur-xs transition-colors">
-      <div className="mx-auto w-full max-w-5xl px-4 pt-6 pb-28 sm:pt-10 lg:py-12">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:pt-10 lg:py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
           {/* العمود الأول: الهوية والرسالة */}
           <div className="flex flex-col gap-3">
@@ -38,7 +38,7 @@ export function Footer() {
                 decoding="async"
                 className="size-9 sm:size-10 shrink-0 object-contain transition-transform group-hover:scale-105"
               />
-              <span className="text-xl font-bold tracking-tight text-foreground">
+              <span className="text-xl font-bold tracking-normal text-foreground">
                 {APP_NAME}
               </span>
             </Link>
@@ -167,7 +167,7 @@ export function Footer() {
         {/* شريط حقوق النشر السفلي */}
         <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
           <p>
-            © {currentYear} {APP_NAME} — جميع الفنيين معتمدون
+            © <span className="tabular-nums">{currentYear}</span> {APP_NAME} — جميع الفنيين معتمدون
           </p>
           <p className="text-xs">
             الدليل العام المباشر لمحافظة السويس

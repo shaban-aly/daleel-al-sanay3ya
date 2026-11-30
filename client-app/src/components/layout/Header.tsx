@@ -42,7 +42,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-elevated/95 backdrop-blur-md transition-colors duration-150">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 gap-3">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 gap-3">
         {/* الشعار واسم المنصة */}
         <Link
           href="/"

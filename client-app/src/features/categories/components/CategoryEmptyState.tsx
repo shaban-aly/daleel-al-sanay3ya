@@ -38,7 +38,7 @@ export function CategoryEmptyState({
       <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
         <Link
           href={requestHref}
-          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-action px-4 py-2 text-xs sm:text-sm font-bold text-on-action hover:opacity-90 transition-opacity"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-action px-4 py-2 text-xs sm:text-sm font-bold text-on-action hover:opacity-90 transition-opacity"
         >
           <Wrench className="size-4" strokeWidth={2} aria-hidden="true" />
           <span>اطلب فني عبر المنصة</span>
@@ -47,7 +47,7 @@ export function CategoryEmptyState({
           <Link
             href={`/categories/${categorySlug}`}
             scroll={false}
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs sm:text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs sm:text-sm font-semibold text-on-accent hover:opacity-90 transition-opacity"
           >
             <RotateCcw className="size-4" strokeWidth={2} aria-hidden="true" />
             <span>إعادة ضبط الفلاتر</span>
@@ -55,7 +55,7 @@ export function CategoryEmptyState({
         ) : (
           <Link
             href="/categories"
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-elevated px-4 py-2 text-xs sm:text-sm font-semibold text-foreground hover:bg-popover transition-colors"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-elevated px-4 py-2 text-xs sm:text-sm font-semibold text-foreground hover:bg-popover transition-colors"
           >
             <span>تصفح باقي التخصصات والمهن</span>
           </Link>
