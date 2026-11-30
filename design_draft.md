@@ -61,16 +61,16 @@
 ## Open Questions & Architectural Decisions Log
 
 القرارات المعمارية المعتمدة من المرحلة الأولى (MVP):
-*   **Decision 1 (التوجيه بعد الدخول في بوابة الصنايعية):** استخدام `src/proxy.ts` لتحديث الجلسات وحماية المسارات الخاصة (`/dashboard` و `/onboarding`)، مع فحص وجود سجل الصنايعي وتوجيهه داخل Server Components ومسار OAuth Callback (`/auth/callback/route.ts`).
-*   **Decision 2 (منع تكرار طلبات الاشتراك المعلقة):** حماية مزدوجة عبر `UNIQUE INDEX` جزئي في قاعدة البيانات (`idx_one_pending_per_technician`) وتعطيل نموذج الرفع في الواجهة مع رسالة توضيحية للصنايعي.
-*   **Decision 3 (رقم واتساب الإدارة):** في `admin-app` و `technician-app` يُقرأ من متغير البيئة `NEXT_PUBLIC_ADMIN_WHATSAPP` بصيغة دولية بدون علامة `+`، بينما يعرّف `client-app/src/lib/constants.ts` الثوابت المركزية `ADMIN_PHONE_NUMBER` و `ADMIN_WHATSAPP_NUMBER` عبر `getAdminContact()`.
-*   **Decision 4 (تخزين صور البروفايل):** تخزين المسار النسبي (`{user_id}/avatar.jpg`) وبناء الرابط العام في طبقة مساعدة مركزية `src/lib/storage.ts` عبر `buildAvatarUrl()`.
+*   **Decision 1 (التوجيه بعد الدخول في بوابة الصنايعية):** استخدام `src/proxy.ts` لتحديث الجلسات بكوكي معزول (`sb-tech-auth`) وحماية المسارات الخاصة (`/dashboard` و `/onboarding`) مع فرض `no-store`، بينما تتولى `server-guard.ts` ومجموعة مسارات `src/app/(auth)/` (`/auth/callback`, `/auth/confirm`, `/auth/signout`) التحقق من `is_email_verified()` وفحص `1 Account = 1 Role` عبر `get_my_account_role()` (`RoleConflictCard`) والتوجيه لـ `/onboarding` أو `/dashboard`.
+*   **Decision 2 (منع تكرار طلبات الاشتراك المعلقة):** حماية مزدوجة عبر `UNIQUE INDEX` جزئي في قاعدة البيانات (`idx_one_pending_per_technician`) وتعطيل نموذج الرفع في الواجهة (`ReceiptUploadLockNotice`) مع رسالة توضيحية للصنايعي.
+*   **Decision 3 (رقم واتساب الإدارة):** في `admin-app` و `technician-app` يُقرأ من متغير البيئة `NEXT_PUBLIC_ADMIN_WHATSAPP` بصيغة دولية بدون علامة `+` (مع ثوابت الإدارة والتحويل `ADMIN_PHONE_NUMBER` و `VODAFONE_CASH_NUMBER` و `INSTAPAY_HANDLE` عبر `getAdminContact()` في `technician-app/src/lib/constants.ts`)، بينما يعرّف `client-app/src/lib/constants.ts` الثوابت المركزية `ADMIN_PHONE_NUMBER` و `ADMIN_WHATSAPP_NUMBER` عبر `getAdminContact()`.
+*   **Decision 4 (تخزين صور البروفايل):** تخزين المسار النسبي داخل مخزن `avatars` (`{user_id}/avatar-{uuid}.{ext}` عند التسجيل أو `{user_id}/{uuid}.{ext}` عند التعديل عبر `uploadGeneratedImageWithPrefix`) وبناء الرابط العام في طبقة مساعدة مركزية `src/lib/storage.ts` عبر `buildAvatarUrl()`.
 *   **Decision 5 (آلية رفع الصور وتسمية الملفات الفريدة):** 
-    1. ضغط الصور الملتقطة بكاميرا الموبايل في المتصفح عبر Canvas إلى أبعاد أقصاها `1600px` وجودة `0.75` ليصبح الحجم أقل من `400KB`.
-    2. اعتماد تسمية فريدة بختم زمني: `{user_id}/id_{timestamp}.jpg` للبطاقات و `{user_id}/receipt_{timestamp}.jpg` للإيصالات لضمان عمل شرط `IS DISTINCT FROM` في الـ Trigger تلقائياً عند إعادة الرفع.
-    3. تمرير الملفات المضغوطة عبر Server Actions في `actions.ts` التي تستدعي `src/lib/storage.ts`.
+    1. فحص صيغ `HEIC/HEIF` بالهيدر الثنائي (`Magic Bytes`) ورفضها قبل المعالجة، ثم ضغط الصور الملتقطة بكاميرا الموبايل في المتصفح (`compressImageForUpload` في `src/lib/image-compression.ts` عبر `browser-image-compression`: `maxWidthOrHeight: 1024`, `maxSizeMB: 0.35`, `initialQuality: 0.78`) لتصبح أقل من `400KB`.
+    2. اعتماد تسمية فريدة بـ `crypto.randomUUID()` في `src/lib/storage.ts`: `{user_id}/id-card-{uuid}.{ext}` للبطاقات (`id-cards`، حد أقصى `500KB`) و `{user_id}/receipt-{uuid}.{ext}` للإيصالات (`receipts`، حد أقصى `750KB`) و `{user_id}/avatar-{uuid}.{ext}` للصور الشخصية (`avatars`، حد أقصى `500KB`) لضمان عمل شرط `IS DISTINCT FROM` في الـ Trigger تلقائياً عند إعادة الرفع ومنع التصادم.
+    3. تمرير الملفات المضغوطة عبر Server Actions (`onboarding/actions.ts`, `profile-actions.ts`, `verification-actions.ts`, `subscription-actions.ts`) التي تستدعي `src/lib/storage.ts` مع فحص `Magic Bytes` على السيرفر (`detectImageMimeFromBytes`) وحذف الملفات المعلقة أو المستبدلة (`deleteUnreferencedStorageObject`).
     4. ضبط `experimental: { serverActions: { bodySizeLimit: '6mb' } }` في `next.config.ts` في `admin-app` و `technician-app` لتجنب أخطاء HTTP 413 (بينما لا يرفع `client-app` صوراً ولا يضع `bodySizeLimit`، ويضبط `allowedDevOrigins` وترويسة `/sw.js`).
-*   **Decision 6 (تطهير والتحقق من أرقام الهواتف):** اعتماد دالة مركزية عند الإدخال تحول الأرقام المشرقية (`٠-٩`) إلى لاتينية (`0-9`)، وتزيل المسافات والصفر البادئ أو كود الدولة، وتتحقق بـ Regex من الرقم المصري (`^1[0125][0-9]{8}$`)، مع تخزين الرقم بصيغة `01xxxxxxxxx` وبناء روابط واتساب دائماً بصيغة `https://wa.me/201xxxxxxxxx`.
+*   **Decision 6 (تطهير والتحقق من أرقام الهواتف والواتساب):** اعتماد دوال مركزية في `src/lib/utils.ts` تحول الأرقام المشرقية (`٠-٩`) إلى لاتينية (`0-9`) وتتحقق من صحة الرقم المصري؛ في `technician-app` يُحفظ رقم الموبايل بالصيغة المحلية `01[0125]xxxxxxxx` عبر `sanitizeEgyptianPhone`، بينما يُحفظ رقم الواتساب بالصيغة الدولية الموحدة `201[0125]xxxxxxxx` عبر `sanitizeEgyptianWhatsapp` لبناء روابط `https://wa.me/201xxxxxxxxx` مباشرة.
 
 الأسئلة المفتوحة للمرحلة النهائية v2 *(تُحسم في مرحلة الخطة التقنية)*:
 *   **Open Question 1 (عزل مصادقة العميل في `client-app`):** كيفية استضافة جلسة العميل (Email/Google) وإكمال ملفه وتقييماته دون إدخال `cookies()` على مسارات الدليل العام المخبأة بالـ ISR.
@@ -171,14 +171,14 @@
     5. النقر على كارت الصنايعي يفتح صفحة البروفايل الكاملة `/technicians/[id]` مع شريط تواصل ثابت أسفل الشاشة على الموبايل.
 
 ### CUJ 2: تسجيل الصنايعي الجديد وإكمال التوثيق (Technician Onboarding)
-*   **Given**: حرفي يزور صفحة الدخول `/login`.
-*   **When**: يسجل دخوله بحساب جوجل أو البريد الإلكتروني، ويملأ نموذج صفحة `/onboarding` (الاسم، المهنة، المنطقة، الهاتف، الواتساب، النبذة) ويلتقط صورة وجه البطاقة بكاميرا الموبايل.
+*   **Given**: حرفي يزور صفحة الدخول `/login` (مع حماية اختيارية عبر `TurnstileWidget` وفحص `1 Account = 1 Role` عبر `get_my_account_role()`).
+*   **When**: يسجل دخوله بحساب جوجل أو البريد الإلكتروني (مع تأكيد البريد)، ويملأ نموذج صفحة `/onboarding` (الاسم، المهنة، المنطقة، الهاتف، الواتساب، النبذة، وصورة شخصية اختيارية عبر `AvatarPicker`) ويلتقط صورة وجه البطاقة عبر `IdCardUploader`.
 *   **Then**:
-    1. يطهر النظام أرقام الهاتف والواتساب ويتحقق من صحتها بصيغة 10 أرقام قياسية (`1xxxxxxxxx`).
-    2. يقوم المتصفح بضغط صورة البطاقة تلقائياً عبر Canvas لتصبح أقل من 1.5MB.
-    3. تُرفع الصورة عبر Server Action إلى المخزن الخاص `id-cards` تحت مسار ديناميكي فريد بختم زمني `{user_id}/id_{timestamp}.jpg`.
-    4. يُدرج سجل جديد في جدول `technicians` بحالة `verification_status = 'pending'` و `subscription_ends_at = NULL`.
-    5. يُعاد توجيه الصنايعي فوراً إلى لوحة التحكم `/dashboard` حيث تظهر له بطاقة الحالة "طلبك قيد المراجعة".
+    1. يطهر النظام رقم الموبايل بصيغة `01[0125]xxxxxxxx` (`sanitizeEgyptianPhone`) ورقم الواتساب بصيغة `201[0125]xxxxxxxx` (`sanitizeEgyptianWhatsapp`).
+    2. يتحقق المتصفح من رفض صيغ `HEIC/HEIF` بالهيدر الثنائي ويضغط الصورة عبر `compressImageForUpload` (`browser-image-compression`) لتصبح أقل من `400KB`.
+    3. تُرفع صورة البطاقة عبر `submitOnboardingAction` إلى المخزن الخاص `id-cards` (حد أقصى `500KB`) بمسار `{user_id}/id-card-{uuid}.{ext}`، والصورة الشخصية الاختيارية إلى `avatars` (حد أقصى `500KB`) بمسار `{user_id}/avatar-{uuid}.{ext}` مع حذف الملفات المعلقة إذا فشل الإدراج.
+    4. يُدرج سجل جديد في جدول `technicians` بحالة `verification_status = 'pending'` و `subscription_ends_at = NULL` و `is_verified = false` و `avg_rating = 0` و `reviews_count = 0`.
+    5. يُعاد توجيه الصنايعي فوراً إلى لوحة التحكم `/dashboard` حيث تظهر له بطاقة الحالة (`VisibilityStatusCard`) بحالة "طلبك قيد المراجعة".
 
 ### CUJ 3: اعتماد البطاقة وتفعيل الشهر التجريبي الأول (Admin ID Approval & Trial Activation)
 *   **Given**: أدمن يسجل دخوله إلى `admin-app` عبر البريد وكلمة المرور ويجتاز التحقق بجدول `admin_users`.
@@ -192,25 +192,25 @@
 *   **Given**: أدمن يراجع بطاقة غير واضحة أو غير مطابقة، فينقر على "رفض" ويكتب سبب الرفض في حقل `rejection_reason`.
 *   **When**: يسجل الصنايعي دخوله إلى لوحة التحكم `/dashboard`.
 *   **Then**:
-    1. تظهر بطاقة الحالة بلون التنبيه (`bg-danger`) موضحة "تم رفض طلب التوثيق" مع عرض نص سبب الرفض بوضوح.
-    2. يُعاد فك قفل صندوق رفع البطاقة تلقائياً ليتمكن الصنايعي من تصوير بطاقته مجدداً.
-    3. عند رفع صورة جديدة بمسار زمني فريد جديد `{user_id}/id_{timestamp}.jpg`، يتحقق شرط `NEW.id_card_path IS DISTINCT FROM OLD.id_card_path`، فيقوم الـ Trigger `trg_protect_technician_fields` تلقائياً بإعادة الحالة إلى `pending` ومسح `rejection_reason`.
+    1. تظهر بطاقة الحالة (`VisibilityStatusCard`) موضحة رفض طلب التوثيق مع عرض نص سبب الرفض بوضوح.
+    2. يظهر نموذج إعادة رفع البطاقة (`RejectedIdReuploadForm`) ليتمكن الصنايعي من تصوير بطاقته مجدداً.
+    3. عند رفع صورة جديدة عبر `reuploadRejectedIdCardAction` بمسار `{user_id}/id-card-{uuid}.{ext}`، يتحقق شرط `NEW.id_card_path IS DISTINCT FROM OLD.id_card_path`، فيقوم الـ Trigger `trg_protect_technician_fields` تلقائياً بإعادة الحالة إلى `pending` ومسح `rejection_reason` مع حذف الملف المرفوض السابق.
 
 ### CUJ 4: تجديد الاشتراك برفع الإيصال واعتماده (Receipt Renewal & Admin Approval)
-*   **Given**: صنايعي موثق تنتهي فترة اشتراكه قريباً أو انتهت بالفعل، ويظهر له في لوحة التحكم كارت معلومات الاشتراك موضحاً به قيمة التجديد الشهرية وأرقام التحويل المعتمدة (فودافون كاش وإنستاباي).
-*   **When**: يقوم بالتحويل ويرفع صورة إشعار الدفع مع ملاحظة اختيارية عبر نموذج التجديد في `/dashboard`.
+*   **Given**: صنايعي موثق تنتهي فترة اشتراكه قريباً أو انتهت بالفعل، وتظهر له في `/dashboard?tab=subscription` الباقات الأربع المعتمدة من `subscription_plans` (`1m/3m/6m/1y` — `SubscriptionPlansSection`) وأرقام التحويل المعتمدة (`SubscriptionTransferCard` لفودافون كاش وإنستاباي).
+*   **When**: يختار الباقة ويقوم بالتحويل ويرفع صورة إشعار الدفع مع ملاحظة اختيارية عبر `ReceiptUploadForm`.
 *   **Then**:
-    1. تُضغط الصورة وتُرفع بمسار زمني جديد `{user_id}/receipt_{timestamp}.jpg` إلى المخزن الخاص `receipts`، ويُضاف سجل إلى جدول `subscription_requests` بحالة `pending`.
-    2. يُخفى نموذج الرفع ويظهر تنبيه "طلبك قيد المراجعة" تماشياً مع الـ Index `idx_one_pending_per_technician`.
+    1. تُضغط الصورة لأقل من `400KB` وتُرفع عبر `submitRenewalRequestAction` بمسار `{user_id}/receipt-{uuid}.{ext}` إلى المخزن الخاص `receipts` (حد أقصى `750KB`)، ويُضاف سجل إلى جدول `subscription_requests` متضمناً `plan_code` بحالة `pending`.
+    2. يُخفى نموذج الرفع ويظهر تنبيه `ReceiptUploadLockNotice` ("يوجد طلب تجديد قيد المراجعة") تماشياً مع الـ Index `idx_one_pending_per_technician`.
     3. يظهر الطلب في تبويب "طلبات الإيصالات المعلقة" في `admin-app`.
-    4. عند ضغط الأدمن على "قبول وتمديد 30 يوم"، يُستدعى RPC `approve_subscription_request` ذرياً ليحدّث حالة الطلب إلى `approved` ويمد تاريخ انتهاء الاشتراك 30 يوماً إضافية.
+    4. عند ضغط الأدمن على "قبول وتمديد"، يُستدعى RPC `approve_subscription_request` ذرياً ليحدّث حالة الطلب إلى `approved` ويمد تاريخ انتهاء الاشتراك وفق مدة الباقة المختارة.
 
 ### CUJ 4b: رفض إيصال التحويل وإعادة الرفع (Receipt Rejection & Resubmission)
 *   **Given**: أدمن يرفض إيصالاً غير صالح عبر دالة `reject_subscription_request` مع كتابة ملاحظة توضيحية (`admin_note`).
 *   **When**: يفتح الصنايعي لوحة التحكم `/dashboard`.
 *   **Then**:
-    1. يظهر الطلب في سجل الطلبات بحالة "مرفوض" مع عرض ملاحظة الأدمن التوضيحية.
-    2. يُعاد فك قفل نموذج رفع الإيصال تلقائياً لزوال حالة `pending`.
+    1. يظهر الطلب في سجل الطلبات (`SubscriptionHistoryCard`) بحالة "مرفوض" مع عرض ملاحظة الأدمن التوضيحية.
+    2. يُعاد فك قفل نموذج رفع الإيصال تلقائياً (`ReceiptUploadForm`) لزوال حالة `pending`.
     3. يستطيع الصنايعي رفع إشعار تحويل صحيح ومتابعة حالته.
 
 ### CUJ 4c: تجديد الاشتراك عبر واتساب الإدارة (WhatsApp Renewal & Safeguard)
@@ -273,10 +273,10 @@ graph TD
     end
 
     subgraph TechApp["technician-app (Next.js - Port 3002)"]
-        TechAuth["المصادقة: /login & /auth/callback<br/>(Google + Email, Cookie: sb-tech-auth)"]
-        TechOnboard["التسجيل ورفع البطاقة: /onboarding<br/>(Image Compression < 400KB & Uploader)"]
-        TechDash["لوحة التحكم: /dashboard<br/>(StatusCard + RenewalSection + EditProfile)"]
-        TechProxy["src/proxy.ts<br/>(Session Refresh & Route Guards)"]
+        TechAuth["المصادقة: /(auth)/login, forgot-password, reset-password, auth/*<br/>(Google + Email, Turnstile, RoleConflictCard, Cookie: sb-tech-auth)"]
+        TechOnboard["التسجيل ورفع البطاقة: /onboarding<br/>(AvatarPicker اختياري + IdCardUploader, ضغط < 400KB ورفض HEIC)"]
+        TechDash["لوحة التحكم: /dashboard<br/>(VisibilityStatusCard + EngagementStatsCard + ReviewsReadOnlyList + SubscriptionPlansSection + ProfileEditForm)"]
+        TechProxy["src/proxy.ts & server-guard.ts<br/>(Session Refresh, is_email_verified & 1 Account = 1 Role)"]
     end
 
     subgraph AdminApp["admin-app (Next.js - Port 3001)"]
@@ -414,27 +414,36 @@ client-app/
         └── hooks/                 # useBodyScrollLock, useCopyToClipboard, useFocusTrap, useLocalStorageStore, usePwaInstall
 
 technician-app/src/
-├── proxy.ts                       # تحديث الجلسات وحماية /dashboard و /onboarding
+├── proxy.ts                       # تحديث الجلسات وحماية /onboarding و /dashboard بكوكي sb-tech-auth وترويسات no-store
 ├── app/
-│   ├── layout.tsx                 # lang="ar" dir="rtl" + خط Cairo + globals.css
-│   ├── login/page.tsx             # دخول الصنايعية (Google + Email)
-│   ├── onboarding/page.tsx        # استكمال البيانات وتصوير البطاقة
-│   ├── auth/callback/route.ts     # مسار استقبال رد Google OAuth والتوجيه الذكي
-│   └── (dashboard)/
-│       └── dashboard/page.tsx     # لوحة تحكم الصنايعي وتجديد الاشتراك
+│   ├── layout.tsx                 # lang="ar" dir="rtl" + خط Cairo + Header + Footer + globals.css
+│   ├── page.tsx                   # بوابة التوجيه الجذرية لبوابة الصنايعية
+│   ├── loading.tsx / error.tsx / not-found.tsx
+│   ├── (auth)/                    # مجموعة مسارات المصادقة والاستعادة
+│   │   ├── login/page.tsx         # دخول وتسجيل الصنايعي (Google + Email + Turnstile)
+│   │   ├── forgot-password/page.tsx
+│   │   ├── reset-password/page.tsx
+│   │   └── auth/
+│   │       ├── callback/route.ts  # تبادل OAuth Code وفحص البريد والدور والتوجيه لـ /onboarding أو /dashboard
+│   │       ├── confirm/route.ts   # تأكيد code أو token_hash (signup + recovery)
+│   │       └── signout/route.ts   # POST لإنهاء الجلسة محلياً (scope: local)
+│   ├── onboarding/page.tsx        # استكمال البيانات وتصوير البطاقة (requireUnboardedTechnician)
+│   └── dashboard/page.tsx         # لوحة تحكم الصنايعي (requireOnboardedTechnician + تبويبات URL ?tab=...)
 ├── features/
-│   ├── auth/                      # actions.ts, components/LoginForm.tsx
-│   ├── onboarding/                # queries.ts, actions.ts, components/OnboardingForm.tsx, components/ImageUploader.tsx
-│   └── dashboard/                 # queries.ts, actions.ts, components/StatusCard.tsx, components/RenewalSection.tsx, components/EditProfileForm.tsx
+│   ├── auth/                      # types.ts, queries.ts, server-guard.ts, auth-actions.ts, recovery-actions.ts, action-helpers.ts, email-validation.ts, hooks/ (useGoogleSignIn, useTechSession), components/ (TechAuthForm, TechAuthFeedbackBanners, ForgotPasswordForm, ResetPasswordForm, ResendConfirmationBox, RoleConflictCard, TurnstileWidget, AuthBenefitsPanel, HeaderSignOutButton)
+│   ├── onboarding/                # types.ts, queries.ts (getOnboardingFormOptions), actions.ts (submitOnboardingAction), components/ (OnboardingForm, OnboardingContactFields, OnboardingGuideAside, IdCardUploader, IdCardPrivacyNotice)
+│   └── dashboard/                 # types.ts, queries.ts (getDashboardData), profile-actions.ts (updateProfileAction), verification-actions.ts (reuploadRejectedIdCardAction), subscription-actions.ts (submitRenewalRequestAction), visibility.ts, analytics.ts, report-links.ts, components/ (DashboardView, DashboardNavRail, OverviewTab, VisibilityStatusCard, VisibilityConditionsList, OverviewQuickActionsCard, EngagementStatsCard, EngagementKpiStrip, EngagementDailyChart, EngagementRecentDaysList, ReviewsReadOnlyList, SubscriptionPlansSection, SubscriptionTransferCard, ReceiptUploadForm, ReceiptUploadLockNotice, SubscriptionHistoryCard, ProfileEditForm, ProfileAvatarPicker, ProfileIdentitySidebar, RejectedIdReuploadForm, ShareProfileButton)
 ├── components/
-│   ├── ui/                        # Button, Input, Badge, Toast, Skeleton
-│   └── layout/                    # Header.tsx, ThemeToggle.tsx
+│   ├── ui/                        # Avatar, AvatarPicker, Badge, Button, Card, Input, Select, Skeleton, Textarea, WhatsAppIcon
+│   └── layout/                    # Header.tsx, Footer.tsx, ThemeToggle.tsx
 └── lib/
-    ├── supabase/                  # client.ts, server.ts
-    ├── storage.ts                 # buildAvatarUrl(), getSignedUrl()
-    ├── phone.ts                   # sanitizePhoneNumber(), buildWhatsAppLink()
-    ├── image.ts                   # ضغط الصور بالمتصفح Canvas (< 400KB)
-    └── utils.ts
+    ├── supabase/                  # client.ts, server.ts (كوكي معزول sb-tech-auth)
+    ├── storage.ts                 # حدود 500KB/750KB، فحص Magic Bytes، uploadGeneratedImageWithPrefix، deleteUnreferencedStorageObject، buildAvatarUrl
+    ├── image-compression.ts       # compressImageForUpload (< 400KB عبر browser-image-compression) ورفض HEIC/HEIF
+    ├── utils.ts                   # cn, normalizeArabicDigits, sanitizeEgyptianPhone, sanitizeEgyptianWhatsapp, formatEgyptianWhatsAppUrl, formatPhoneNumber, isValidUuid, getCategoryColorVar, formatArabicFullDate
+    ├── constants.ts               # getAdminContact, getClientAppUrl, getSiteUrl, getTurnstileSiteKey, VODAFONE_CASH_NUMBER, INSTAPAY_HANDLE
+    ├── cache-tags.ts              # buildTechnicianCacheTags, extractRelationSlug
+    └── revalidate-client.ts       # revalidateClientTags (Non-blocking 3s timeout)
 ```
 
 ---
@@ -584,15 +593,15 @@ erDiagram
 sequenceDiagram
     autonumber
     actor Tech as الصنايعي (الموبايل)
-    participant UI as ImageUploader (Client Component)
-    participant Action as actions.ts (Server Action)
+    participant UI as IdCardUploader / ReceiptUploadForm
+    participant Action as Server Action (actions.ts)
     participant Storage as Supabase Storage (Private)
     participant DB as PostgreSQL (technicians)
 
-    Tech->>UI: التقاط صورة البطاقة بالكاميرا
-    UI->>UI: ضغط الصورة عبر HTML Canvas (< 400KB)
+    Tech->>UI: اختيار/التقاط الصورة بكاميرا الموبايل
+    UI->>UI: رفض HEIC + ضغط الصورة (< 400KB)
     UI->>Action: إرسال FormData بالملف المضغوط
-    Action->>Action: توليد مسار فريد: {user_id}/id_{timestamp}.jpg
+    Action->>Action: فحص Magic Bytes وتوليد مسار: {user_id}/id-card-{uuid}.{ext}
     Action->>Storage: رفع الملف إلى Private Bucket (id-cards)
     Storage-->>Action: تأكيد الرفع بنجاح
     Action->>DB: تحديث/إدراج id_card_path
@@ -601,15 +610,15 @@ sequenceDiagram
         Action-->>UI: نجاح التوثيق والتحويل لـ /dashboard
     else فشل في قاعدة البيانات
         DB-->>Action: خطأ (Validation / Constraint)
-        Action->>Storage: حذف الكائن المعلق (Rollback Orphan Object)
+        Action->>Storage: حذف الكائن المعلق (deleteUnreferencedStorageObject)
         Action-->>UI: إظهار رسالة خطأ واضحة
     end
 ```
 
 #### مواصفات المخازن وسياسات الوصول:
-*   **`avatars` (Public):** لصور البروفايل الشخصية (حد أقصى 2MB). متاح للقراءة العامة بدون تشفير. الرابط العام يُبنى برمجياً عبر `${SUPABASE_URL}/storage/v1/object/public/avatars/${avatar_url}`.
-*   **`id-cards` (Private):** لصور البطاقات الشخصية (حد أقصى 5MB). يُقفل الوصول العام كلياً؛ ولا يُقرأ إلا عبر Signed URLs مؤقتة (صلاحية 5 دقائق) مقتصرة على الأدمن أو صاحب الحساب.
-*   **`receipts` (Private):** لإيصالات التحويل (حد أقصى 5MB). وصول مقيد حصرياً عبر Signed URLs للأدمن وصاحب الحساب، ومحمي من الحذف والتعديل بعد الرفع.
+*   **`avatars` (Public):** لصور البروفايل الشخصية (حد أقصى `500KB`، مسار `{user_id}/avatar-{uuid}.{ext}` عند التسجيل أو `{user_id}/{uuid}.{ext}` عند التعديل). متاح للقراءة العامة بدون تشفير. الرابط العام يُبنى برمجياً عبر `buildAvatarUrl()` (`${SUPABASE_URL}/storage/v1/object/public/avatars/${avatar_url}`).
+*   **`id-cards` (Private):** لصور البطاقات الشخصية (حد أقصى `500KB`، مسار `{user_id}/id-card-{uuid}.{ext}`). يُقفل الوصول العام كلياً؛ ولا يُقرأ إلا عبر Signed URLs مؤقتة (صلاحية 5 دقائق) مقتصرة على الأدمن أو صاحب الحساب.
+*   **`receipts` (Private):** لإيصالات التحويل (حد أقصى `750KB`، مسار `{user_id}/receipt-{uuid}.{ext}`). وصول مقيد حصرياً عبر Signed URLs للأدمن وصاحب الحساب، ومحمي من الحذف والتعديل بعد الرفع.
 
 ---
 
@@ -625,16 +634,15 @@ sequenceDiagram
 | **client-app (3000)** | `/complete-profile` | مسجل دخول | `profile_completed = false` | عرض الاسم المُعبّأ مسبقاً (قابل للتعديل) + رقم هاتف مصري اختياري (أو بطاقة تقييد/خطأ استرداد عند الحظر/فشل المزامنة) ثم التحويل إلى `next`. |
 | **client-app (3000)** | `/account` | غير مسجل | غير مؤثر | توجيه فوري عبر `proxy.ts` أو الصفحة إلى `/login?next=/account`. |
 | **client-app (3000)** | `/account` (`force-dynamic`) | مسجل دخول | لديه `client_profiles` | تعديل الاسم أو رقم الهاتف الاختياري، عرض التقييمات الشخصية (`getMyClientReviews`) أو حالة الحظر/الحذف/خطأ المزامنة، وتسجيل الخروج المحلي (`POST /auth/signout`). |
-| **technician-app (3002)** | `/login` | غير مسجل | غير مؤثر | يُعرض نموذج دخول الصنايعي (Google + Email/Password). |
-| **technician-app (3002)** | `/login` | مسجل دخول | لديه سجل في `technicians` | توجيه تلقائي فوري إلى `/dashboard`. |
-| **technician-app (3002)** | `/login` | مسجل دخول | لا يوجد سجل في `technicians` | توجيه تلقائي فوري إلى `/onboarding`. |
-| **technician-app (3002)** | `/onboarding` | غير مسجل | غير مؤثر | حماية الـ Proxy: توجيه فوري إلى `/login`. |
-| **technician-app (3002)** | `/onboarding` | مسجل دخول | لديه سجل في `technicians` | توجيه فوري إلى `/dashboard` (منع إعادة ملء النموذج). |
-| **technician-app (3002)** | `/onboarding` | مسجل دخول | لا يوجد سجل في `technicians` | يُسمح بالوصول لإكمال البيانات وتصوير البطاقة. |
-| **technician-app (3002)** | `/dashboard` | غير مسجل | غير مؤثر | حماية الـ Proxy: توجيه فوري إلى `/login`. |
-| **technician-app (3002)** | `/dashboard` | مسجل دخول | لا يوجد سجل في `technicians` | توجيه فوري إلى `/onboarding` لإكمال التسجيل أولاً. |
-| **technician-app (3002)** | `/dashboard` | مسجل دخول | لديه سجل في `technicians` | يُسمح بالوصول للوحة التحكم وعرض بطاقة الحالة وتجديد الاشتراك. |
-| **technician-app (3002)** | `/auth/callback` | أثناء استلام OAuth Code | فحص جدول `technicians` | تبادل الـ Code بجلسة؛ إذا وُجد بروفايل يوجه لـ `/dashboard`، وإلا لـ `/onboarding`. |
+| **technician-app (3002)** | `/login`, `/forgot-password`, `/reset-password` | غير مسجل (أو recovery) | غير مؤثر | يُعرض نموذج دخول/استعادة الصنايعي (`TechAuthForm` / `ForgotPasswordForm` / `ResetPasswordForm`) مع `TurnstileWidget` الاختياري ورسائل التحقق (`TechAuthFeedbackBanners`). |
+| **technician-app (3002)** | `/login` | مسجل دخول ومؤكد البريد | دور متعارض (`admin`/`client`) | عرض `RoleConflictCard` مع زر تسجيل الخروج المحلي (`POST /auth/signout`). |
+| **technician-app (3002)** | `/login` | مسجل دخول ومؤكد البريد | لديه سجل في `technicians` | توجيه تلقائي فوري إلى `/dashboard` (أو `next` الآمن). |
+| **technician-app (3002)** | `/login` | مسجل دخول ومؤكد البريد | لا يوجد سجل في `technicians` | توجيه تلقائي فوري إلى `/onboarding`. |
+| **technician-app (3002)** | `/onboarding` | غير مسجل | غير مؤثر | حماية الـ Proxy (`sb-tech-auth`): توجيه فوري إلى `/login?next=/onboarding`. |
+| **technician-app (3002)** | `/onboarding` | مسجل دخول | فحص `requireUnboardedTechnician` | يوجه غير المؤكد لـ `/login?error=unconfirmed`، والدور المتعارض لـ `RoleConflictCard`، ومن لديه سجل لـ `/dashboard`، ويُسمح لغير المكتمل بإكمال البيانات وتصوير البطاقة. |
+| **technician-app (3002)** | `/dashboard` | غير مسجل | غير مؤثر | حماية الـ Proxy (`sb-tech-auth`): توجيه فوري إلى `/login?next=/dashboard`. |
+| **technician-app (3002)** | `/dashboard` (`force-dynamic`) | مسجل دخول | فحص `requireOnboardedTechnician` | يوجه غير المؤكد لـ `/login?error=unconfirmed`، والدور المتعارض لـ `RoleConflictCard`، ومن لا يملك سجلاً لـ `/onboarding`، ويسمح لصاحب الحساب بالوصول للوحة التحكم (`DashboardView`). |
+| **technician-app (3002)** | `/auth/callback`, `/auth/confirm`, `POST /auth/signout` | تبادل OAuth / OTP | فحص البريد والدور و `technicians` | فحص `isTechnicianEmailVerified` و `verifyTechnicianExclusiveRole` (`1 Account = 1 Role` عبر `get_my_account_role()`)، والتوجيه إلى `/reset-password` أو `/onboarding` أو `/dashboard` عبر `resolveSafeOrigin`. |
 | **admin-app (3001)** | `/login` | غير مسجل | غير مؤثر | يُعرض نموذج دخول الأدمن بالبريد وكلمة المرور. |
 | **admin-app (3001)** | `/(admin)/*` (شاملاً `/messages`, `/reviews`, `/users`) | غير مسجل | غير مؤثر | حماية الـ Proxy (`src/proxy.ts`): توجيه فوري إلى `/login`. |
 | **admin-app (3001)** | `/(admin)/*` | مسجل دخول | معرفه غير مسجل في `admin_users` | إنهاء الجلسة محلياً (`signOut({ scope: 'local' })`) وتوجيهه إلى `/login` مع رسالة "غير مصرح". |
@@ -658,7 +666,7 @@ sequenceDiagram
    - **`JSON-LD` و `canonical`:** تعقيم كافة مخرجات `JSON.stringify` عبر `.replace(/</g, "\\u003c")`، وحجب `aggregateRating` في بروفايل الصنايعي عندما `reviews_count === 0`، وضبط `canonical` خالٍ من `searchParams` على `/categories/[slug]`، ومنع فهرسة `/favorites`, `/search`, `/login`, `/account`, `/complete-profile` في `robots.ts` و `metadata`.
    - **`sw.js` و `manifest.ts`:** ترويسة `Cache-Control: no-cache, no-store, must-revalidate` لـ `/sw.js` في `next.config.ts`؛ استثناء تام من كاش الـ Service Worker لطلبات `POST` و `/api/*` و `/auth/*` و `*.supabase.co` وطلبات `RSC` وصفحات الفنيين/المهن؛ كاش للأصول الثابتة فقط مع `/offline` عند تعطل التنقل؛ ووضع `InstallPromptBanner` أعلى `MobileBottomNav` وإخفاؤه في `/technicians/*` و `/login` و `/account` و `/complete-profile`.
 4. **التحقق من صحة أرقام الهواتف:**
-   - تطبيق دالة مركزية موحدة (`sanitizeEgyptianPhone` / `normalizeArabicDigits` في `client-app/src/lib/utils.ts` و `sanitizePhoneNumber` في `technician-app`) عند الإدخال: تحويل الأرقام المشرقية (`٠-٩`) للاتينية، وإزالة الفواصل والرموز، والتحقق بـ Regex للرقم المصري (`^01[0125][0-9]{8}$` أو `^1[0125][0-9]{8}$` مع توحيد التخزين بصيغة `01xxxxxxxxx`).
+   - تطبيق دوال مركزية موحدة (`sanitizeEgyptianPhone` / `normalizeArabicDigits` في `client-app/src/lib/utils.ts` و `sanitizeEgyptianPhone` لصيغة الموبايل `01[0125]xxxxxxxx` + `sanitizeEgyptianWhatsapp` لصيغة الواتساب `201[0125]xxxxxxxx` في `technician-app/src/lib/utils.ts`) عند الإدخال: تحويل الأرقام المشرقية (`٠-٩`) للاتينية، وإزالة الفواصل والرموز، والتحقق بـ Regex للرقم المصري.
    - روابط واتساب تُبنى بصيغة موحدة دولياً: `https://wa.me/201xxxxxxxxx`.
 5. **منع التمديد المزدوج للاشتراكات وحماية التخزين:**
    - فحص `pending` في `subscription_requests` قبل التمديد اليدوي + قفل `FOR UPDATE` في `approve_subscription_request`.
@@ -804,7 +812,7 @@ sequenceDiagram
 53. **`client-app/src/app/` (Thin Pages & Boundaries):**
     - `layout.tsx` (بدون `cookies()` ويلتف بـ `<ClientSessionProvider>`), `error.tsx`, `page.tsx`, `categories/page.tsx`, `categories/[slug]/page.tsx`, `technicians/[id]/page.tsx`, `favorites/page.tsx`, `search/page.tsx` (`force-dynamic` + `<Suspense>`), `(legal)/about/page.tsx` (مع Schema.org), `(legal)/terms/page.tsx`, `(legal)/privacy/page.tsx`, `not-found.tsx`, `loading.tsx`.
 54. **ربط إبطال الكاش بين التطبيقات (`Cross-App Cache Producers`):**
-    - استدعاء `revalidateClientTags` غير المانعة (Timeout 3s + `try/catch` صامت) داخل `admin-app` (`taxonomy`, `technicians`, `subscriptions`, `reviews`, `users`)، وتوثيق ربط تحديثات الصنايعي (`updateProfileDetails` في `technician-app`) لإبطال وسم `technician:<id>` عند التعديل.
+    - استدعاء `revalidateClientTags` غير المانعة (Timeout 3s + `try/catch` صامت) داخل `admin-app` (`taxonomy`, `technicians`, `subscriptions`, `reviews`, `users`)، وتوثيق ربط تحديثات الصنايعي (`updateProfileAction` في `technician-app/src/features/dashboard/profile-actions.ts`) لإبطال وسوم `technician:<id>` و `category:<slug>` و `home:featured` (و `taxonomy:categories` عند تغيّر حالة الظهور) عبر `revalidateClientTags` عند التعديل.
 
 ---
 
@@ -827,37 +835,35 @@ sequenceDiagram
 ---
 
 #### المجموعة 6: مصادقة وتسجيل وتوثيق الصنايعي (technician-app: Phase 6)
-55. **`technician-app/package.json`** (`Create`): إعداد حزم Next.js 15, React 19, TypeScript, Tailwind CSS v4, `@supabase/ssr`, `lucide-react`.
-56. **`technician-app/next.config.ts`** (`Create`): إعداد `bodySizeLimit: '6mb'` للـ Server Actions وإعداد `remotePatterns` لصور Supabase.
-57. **`technician-app/src/app/globals.css`** (`Create`): متغيرات الألوان الدلالية من `DESIGN.md`.
-58. **`technician-app/src/app/layout.tsx`** (`Create`): `lang="ar" dir="rtl"`، خط Cairo، وشريط علوي هيدر ثابت (64px) ورابط العودة للدليل العام.
-59. **`technician-app/src/proxy.ts`** (`Create`): تحديث الجلسة وحماية `/dashboard` و `/onboarding` من دخول الزوار غير المسجلين عبر `supabase.auth.getUser()`.
-60. **`technician-app/src/lib/supabase/client.ts`** و **`server.ts`** (`Create`): عملاء Supabase مع إدارة الـ Cookies.
-61. **`technician-app/src/lib/storage.ts`** (`Create`): دالة `buildAvatarUrl` للصور ودوال رفع الملفات المؤقتة الخاصة.
-62. **`technician-app/src/lib/phone.ts`** (`Create`): دالة `sanitizePhoneNumber` ودالة `buildWhatsAppLink`.
-63. **`technician-app/src/lib/image.ts`** (`Create`): دالة ضغط الصور عبر المتصفح باستخدام Canvas لتصبح أقل من 400KB.
-64. **`technician-app/src/features/auth/actions.ts`** (`Create`): `signInWithGoogle`، `signInWithEmail`، `signUpWithEmail`، و `signOut`.
-65. **`technician-app/src/features/auth/components/LoginForm.tsx`** (`Create`): واجهة تسجيل الدخول بزر جوجل البارز وتبويب البريد وكلمة المرور.
-66. **`technician-app/src/app/login/page.tsx`** (`Create`): صفحة دخول الصنايعية.
-67. **`technician-app/src/app/auth/callback/route.ts`** (`Create`): مسار استقبال رد Google OAuth والتوجيه إلى `/dashboard` أو `/onboarding`.
-68. **`technician-app/src/features/onboarding/queries.ts`** (`Create`): جلب المهن والمناطق النشطة فقط لملء قوائم الاختيار.
-69. **`technician-app/src/features/onboarding/components/ImageUploader.tsx`** (`Create`): صندوق تصوير ورفع البطاقة بكاميرا الموبايل وضغطها التلقائي.
-70. **`technician-app/src/features/onboarding/actions.ts`** (`Create`): رفع صورة البطاقة باسم `{user_id}/id_{timestamp}.jpg` وإدراج سجل الصنايعي.
-71. **`technician-app/src/features/onboarding/components/OnboardingForm.tsx`** (`Create`): نموذج استكمال البيانات وتصوير البطاقة.
-72. **`technician-app/src/app/onboarding/page.tsx`** (`Create`): صفحة إكمال البيانات للصنايعي الجديد.
+55. **`technician-app/package.json`** (`Create/Verify`): حزم Next.js `16.4.6`, React `19.3.0`, TypeScript, Tailwind CSS v4 (`@tailwindcss/turbopack`), `@supabase/supabase-js`, `@supabase/ssr`, `browser-image-compression`, `lucide-react`, وحزم `@radix-ui/*` متوافقة مع `admin-app`.
+56. **`technician-app/next.config.ts`** (`Create/Verify`): إعداد `experimental.serverActions.bodySizeLimit: '6mb'` و `images: { unoptimized: true, remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }] }` و `allowedDevOrigins` و `turbopack.rules`.
+57. **`technician-app/src/app/globals.css`, `layout.tsx`, `page.tsx`, `loading.tsx`, `error.tsx`, `not-found.tsx`** (`Create/Verify`): متغيرات الألوان الدلالية من `DESIGN.md`، `lang="ar" dir="rtl"`، خط Cairo، `Header` و `Footer` و `ThemeToggle`، ورابط العودة للدليل العام.
+58. **`technician-app/src/proxy.ts`** (`Create/Verify`): تحديث الجلسة بكوكي معزول `sb-tech-auth` وحماية `/onboarding` و `/dashboard` عبر `supabase.auth.getUser()` مع فرض ترويسات `Cache-Control: no-store`.
+59. **`technician-app/src/lib/`** (`Create/Verify`):
+    - `supabase/client.ts` و `server.ts`: عميلا Supabase بكوكي معزول `sb-tech-auth`.
+    - `storage.ts`: حدود `AVATARS_BUCKET_LIMIT_BYTES` (`500KB`) و `ID_CARDS_BUCKET_LIMIT_BYTES` (`500KB`) و `RECEIPTS_BUCKET_LIMIT_BYTES` (`750KB`)، وفحص `detectImageMimeFromBytes`، ودوال `uploadGeneratedImageWithPrefix`، `deleteUnreferencedStorageObject`، و `buildAvatarUrl`.
+    - `image-compression.ts`: `compressImageForUpload` (`< 400KB` عبر `browser-image-compression`) مع رفض صيغ `HEIC/HEIF` بالهيدر الثنائي (`isHeicFile` / `hasHeicMagicBytes`).
+    - `utils.ts`: `cn()`, `normalizeArabicDigits()`, `sanitizeEgyptianPhone()` (`01[0125]xxxxxxxx`), `sanitizeEgyptianWhatsapp()` (`201[0125]xxxxxxxx`), `formatEgyptianWhatsAppUrl()`, `formatPhoneNumber()`, `isValidUuid()`, `getCategoryColorVar()`, `formatArabicFullDate()`.
+    - `constants.ts`, `cache-tags.ts`, `revalidate-client.ts`: ثوابت الإدارة والتحويل و `getTurnstileSiteKey()` و `buildTechnicianCacheTags()` و `revalidateClientTags()`.
+60. **`technician-app/src/components/ui/` و `components/layout/`** (`Create/Verify`): مكونات الواجهة الصماء (`Avatar`, `AvatarPicker`, `Badge`, `Button`, `Card`, `Input`, `Select`, `Skeleton`, `Textarea`, `WhatsAppIcon`) ومكونات التخطيط (`Header`, `Footer`, `ThemeToggle`).
+61. **`technician-app/src/features/auth/` و `src/app/(auth)/`** (`Create/Verify`):
+    - `auth/`: `types.ts`, `queries.ts`, `server-guard.ts` (`requireVerifiedTechnicianAuth`, `requireOnboardedTechnician`, `requireUnboardedTechnician`, `requireVerifiedTechActionSession`), `auth-actions.ts`, `recovery-actions.ts`, `action-helpers.ts`, `email-validation.ts`, `hooks/` (`useGoogleSignIn`, `useTechSession`), `components/` (`TechAuthForm`, `TechAuthFeedbackBanners`, `ForgotPasswordForm`, `ResetPasswordForm`, `ResendConfirmationBox`, `RoleConflictCard`, `TurnstileWidget`, `AuthBenefitsPanel`, `HeaderSignOutButton`).
+    - `(auth)/`: `login/page.tsx`, `forgot-password/page.tsx`, `reset-password/page.tsx`, `auth/callback/route.ts`, `auth/confirm/route.ts`, `auth/signout/route.ts` (مع فحص `is_email_verified()` و `1 Account = 1 Role` عبر `get_my_account_role()` و `TurnstileWidget` الاختياري عبر `NEXT_PUBLIC_TURNSTILE_SITE_KEY`).
+62. **`technician-app/src/features/onboarding/` و `src/app/onboarding/page.tsx`** (`Create/Verify`):
+    - `queries.ts` (`getOnboardingFormOptions`), `actions.ts` (`submitOnboardingAction` لرفع البطاقة `{user_id}/id-card-{uuid}.{ext}` والصورة الشخصية الاختيارية `{user_id}/avatar-{uuid}.{ext}` وإدراج سجل الصنايعي مع التراجع عن الملفات عند الفشل).
+    - `components/`: `OnboardingForm.tsx`, `OnboardingContactFields.tsx`, `OnboardingGuideAside.tsx`, `IdCardUploader.tsx`, `IdCardPrivacyNotice.tsx` (بالإضافة لـ `AvatarPicker` الاختياري).
 
 ---
 
 #### المجموعة 7: لوحة تحكم الصنايعي وتجديد الاشتراك (technician-app: Phase 7)
-73. **`technician-app/src/features/dashboard/queries.ts`** (`Create`): دوال `fetchMyTechnicianProfile()` و `fetchMySubscriptionRequests()`.
-74. **`technician-app/src/features/dashboard/actions.ts`** (`Create`): 
-    - `updateProfileDetails`: تعديل الهاتف والواتساب والمنطقة والنبذة والصورة الشخصية.
-    - `resubmitRejectedIdCard`: إعادة رفع صورة بطاقة جديدة بمسار زمني فريد لتصفير حالة الرفض بالـ Trigger.
-    - `submitRenewalReceipt`: رفع صورة إشعار التحويل وتسجيل طلب التجديد.
-75. **`technician-app/src/features/dashboard/components/StatusCard.tsx`** (`Create`): بطاقة حالة الحساب (قيد المراجعة / مرفوض مع زر إعادة الرفع / نشط مع عداد الأيام / منتهي الاشتراك).
-76. **`technician-app/src/features/dashboard/components/RenewalSection.tsx`** (`Create`): كارت بيانات التحويل (فودافون كاش وإنستاباي) وزر واتساب الإدارة ونموذج رفع الإيصال وجدول الطلبات السابقة.
-77. **`technician-app/src/features/dashboard/components/EditProfileForm.tsx`** (`Create`): نموذج تعديل البيانات المسموح بها للصنايعي.
-78. **`technician-app/src/app/(dashboard)/dashboard/page.tsx`** (`Create`): صفحة رقيقة تجمع مكونات لوحة الصنايعي.
+63. **`technician-app/src/features/dashboard/` المنطق والاستعلامات** (`Create/Verify`):
+    - `queries.ts` (`getDashboardData`): جلب ملف الصنايعي والمهن والمناطق والباقات وسجل طلبات الاشتراك وإحصائيات التفاعل لآخر 30 يوماً (`technician_daily_stats`) والتقييمات المنشورة (`public_technician_reviews`) بأعمدة صريحة.
+    - `profile-actions.ts` (`updateProfileAction`): تعديل البيانات المسموح بها والصورة الشخصية وإبطال كاش `client-app` عبر `revalidateClientTags(buildTechnicianCacheTags(...))`.
+    - `verification-actions.ts` (`reuploadRejectedIdCardAction`): إعادة رفع صورة بطاقة مرفوضة بمسار `{user_id}/id-card-{uuid}.{ext}` مع حذف الملف المرفوض السابق.
+    - `subscription-actions.ts` (`submitRenewalRequestAction`): رفع إيصال التحويل بمسار `{user_id}/receipt-{uuid}.{ext}` للباقة المختارة (`1m/3m/6m/1y`) مع احترام قيد `idx_one_pending_per_technician`.
+    - `visibility.ts`, `analytics.ts`, `report-links.ts`: فحص شروط الظهور الخمسة (`computeVisibilityStatus`), سلسلة الـ 30 يوماً بتوقيت القاهرة وقاعدة `< 5` الهجينة (`buildEngagementSummary`), وروابط الإبلاغ عن التقييمات عبر واتساب (`buildReviewReportWhatsAppUrl`).
+64. **`technician-app/src/features/dashboard/components/`** (`Create/Verify`): `DashboardView.tsx`, `DashboardNavRail.tsx`, `OverviewTab.tsx`, `VisibilityStatusCard.tsx`, `VisibilityConditionsList.tsx`, `OverviewQuickActionsCard.tsx`, `EngagementStatsCard.tsx`, `EngagementKpiStrip.tsx`, `EngagementDailyChart.tsx`, `EngagementRecentDaysList.tsx`, `ReviewsReadOnlyList.tsx`, `SubscriptionPlansSection.tsx`, `SubscriptionTransferCard.tsx`, `ReceiptUploadForm.tsx`, `ReceiptUploadLockNotice.tsx`, `SubscriptionHistoryCard.tsx`, `ProfileEditForm.tsx`, `ProfileAvatarPicker.tsx`, `ProfileIdentitySidebar.tsx`, `RejectedIdReuploadForm.tsx`, `ShareProfileButton.tsx`.
+65. **`technician-app/src/app/dashboard/page.tsx`** (`Create/Verify`): صفحة رقيقة (`force-dynamic`) تتحقق عبر `requireOnboardedTechnician()` وتمرر `getDashboardData` وتبويب الرابط (`?tab=`) إلى `DashboardView`.
 
 ---
 
@@ -888,8 +894,8 @@ sequenceDiagram
       2. اختبار تطهير أرقام الهواتف: التحقق بوحدات الاختبار من تحويل الأرقام المشرقية (`٠-٩` -> `0-9`) وحذف الصفر البادئ وبناء رابط واتساب دولي صحيح.
       3. اختبار الصورة والنبذة الفارغة (Null/Fallback): التأكد من عرض أيقونة الفني التلقائية عند غياب `avatar_url` ونص افتراضي للنبذة بدون كسر تخطيط الكارت.
       4. حدود الأخطاء (Error Boundary): التأكد من عرض صفحة `not-found.tsx` عند طلب فني غير موجود بالمعرف `[id]`، وصفحة الخطأ اللطيف `error.tsx` عند انقطاع الاتصال.
-*   **المرحلة 6 (Technician Auth & Onboarding):** تسجيل حساب صنايعي عبر جوجل أو البريد، ملء نموذج التسجيل وتصوير البطاقة، والتأكد من ضغط الصورة ورفعها بالمسار الزمني وتحويله لـ `/dashboard`.
-*   **المرحلة 7 (Technician Dashboard):** التحقق من عداد الأيام، تجربة زر واتساب الإدارة، وتجربة رفع الإيصال والتأكد من حجب النموذج بـ pending، وتجربة تعديل بيانات الهاتف والنبذة.
+*   **المرحلة 6 (Technician Auth & Onboarding):** تسجيل حساب صنايعي عبر جوجل أو البريد (مع التحقق من رفض `admin`/`client` بـ `RoleConflictCard` و `TurnstileWidget` عند تفعيله)، ملء نموذج التسجيل مع الصورة الشخصية الاختيارية (`AvatarPicker`) وتصوير البطاقة (`IdCardUploader`)، والتأكد من رفض `HEIC` وضغط الصورة `< 400KB` ورفعها بمسار `{user_id}/id-card-{uuid}.{ext}` والتحويل لـ `/dashboard`.
+*   **المرحلة 7 (Technician Dashboard):** التحقق من بطاقة الظهور ذات الـ 5 شروط وعدّاد الأيام، إحصائيات التفاعل وقاعدة `< 5` الهجينة، التقييمات للقراءة فقط ورابط الإبلاغ عبر واتساب، اختيار إحدى الباقات الأربع (`1m/3m/6m/1y`) ورفع الإيصال بمسار `{user_id}/receipt-{uuid}.{ext}` مع قفل `ReceiptUploadLockNotice`، وتجربة تعديل البيانات وتحديث كاش `client-app` عبر `revalidateClientTags`.
 
 ---
 
