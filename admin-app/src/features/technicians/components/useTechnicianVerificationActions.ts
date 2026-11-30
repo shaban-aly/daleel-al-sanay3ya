@@ -39,7 +39,6 @@ export function useTechnicianVerificationActions({
       if (res.success) {
         const newEndsAt = res.data?.subscription_ends_at || null;
         const { daysRemaining, isActive } = computeSubscriptionState(newEndsAt);
-        const grantedTrial = !tech.subscription_ends_at && Boolean(newEndsAt);
         setTechnicians((prev) =>
           prev.map((item) =>
             item.id === tech.id
@@ -56,9 +55,7 @@ export function useTechnicianVerificationActions({
         );
         setFeedback({
           type: "success",
-          message: grantedTrial
-            ? `تم اعتماد الصنايعي (${tech.full_name}) بنجاح ومنحه 30 يوماً فترة تجريبية مجانية.`
-            : `تم اعتماد الصنايعي (${tech.full_name}) بنجاح.`,
+          message: `تم اعتماد بطاقة الصنايعي (${tech.full_name}) بنجاح.`,
         });
         onSuccessCallback?.();
         return { ok: true };

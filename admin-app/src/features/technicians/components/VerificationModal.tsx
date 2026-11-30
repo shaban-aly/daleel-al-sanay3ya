@@ -140,13 +140,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
                 className="w-full sm:w-auto"
                 icon={<CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />}
               >
-                {isApproved ? (
-                  "تحديث الاعتماد"
-                ) : (
-                  <>
-                    قبول واعتماد (<span dir="ltr" className="tabular-nums">30</span> يوم تجريبي)
-                  </>
-                )}
+                {isApproved ? "تحديث الاعتماد" : "قبول واعتماد البطاقة"}
               </Button>
             </div>
           )}

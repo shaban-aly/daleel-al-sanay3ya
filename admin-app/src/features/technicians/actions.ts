@@ -20,7 +20,7 @@ import type { TechnicianActionResult } from "./types";
 const MAX_REASON_LENGTH = 500;
 
 /**
- * قبول واعتماد بطاقة الصنايعي مع منح 30 يوماً فترة تجريبية مجانية لأول مرة (ذرياً عبر RPC)
+ * قبول واعتماد بطاقة الصنايعي بدون فترة تجريبية مجانية (يبقى `subscription_ends_at` فارغاً حتى تفعيل الاشتراك المدفوع، ذرياً عبر RPC)
  */
 export async function approveTechnicianAction(
   id: string
@@ -38,7 +38,7 @@ export async function approveTechnicianAction(
 
     const { data, error } = await access.supabase.rpc("approve_technician", {
       p_technician_id: validId,
-      p_trial_days: 30,
+      p_trial_days: 0,
     });
 
     if (error) {
