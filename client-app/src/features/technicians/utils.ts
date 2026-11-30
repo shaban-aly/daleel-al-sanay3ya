@@ -14,7 +14,7 @@ export function buildTechnicianContactLinks(
   name: string
 ): TechnicianContactLinks {
   const cleanName = name.trim();
-  const greeting = cleanName ? `يا هندسة ${cleanName}` : "يا هندسة";
+  const greeting = cleanName ? `يا أستاذ: ${cleanName}` : "يا أستاذ";
   const waMessage = `السلام عليكم ${greeting}، شفت رقمك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
 
   return {
