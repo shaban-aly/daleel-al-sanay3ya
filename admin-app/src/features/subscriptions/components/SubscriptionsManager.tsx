@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Check } from "lucide-react";
+import { Pagination } from "@/components/ui";
 import { useModalError, useUrlState } from "@/lib/hooks";
 import { SubscriptionsTable } from "./SubscriptionsTable";
 import { SubscriptionsToolbar } from "./SubscriptionsToolbar";
@@ -12,6 +13,8 @@ import {
   approveSubscriptionRequestAction,
   rejectSubscriptionRequestAction,
 } from "../actions";
+
+const PAGE_SIZE = 15;
 
 export interface SubscriptionsManagerProps {
   initialRequests: SubscriptionRequestItem[];
@@ -24,6 +27,7 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
   const {
     getParam,
     setParam,
+    setParams,
     openModal,
     closeModal,
     activeModal,
@@ -42,7 +46,8 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
   ) as SubscriptionTabType;
 
   const urlQ = getParam("q");
-  const [searchQuery, setSearchQuery] = React.useState(urlQ);
+  const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
+  const searchQuery = draftQuery ?? urlQ;
   const [isProcessing, setIsProcessing] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{
     type: "success" | "error";
@@ -63,21 +68,17 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
     setRequests(initialRequests);
   }
 
-  // مزامنة حالة البحث مع الرابط (URL State)
-  const [prevUrlQ, setPrevUrlQ] = React.useState(urlQ);
-  if (urlQ !== prevUrlQ) {
-    setPrevUrlQ(urlQ);
-    setSearchQuery(urlQ);
-  }
-
   React.useEffect(() => {
+    if (draftQuery === null) return;
     const timer = setTimeout(() => {
-      if (searchQuery !== urlQ) {
-        setParam("q", searchQuery.trim() || null);
+      const trimmed = draftQuery.trim() || null;
+      if (trimmed !== (urlQ || null)) {
+        setParams({ q: trimmed, page: null });
       }
+      setDraftQuery(null);
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery, urlQ, setParam]);
+  }, [draftQuery, urlQ, setParams]);
 
   React.useEffect(() => {
     if (!feedback) return;
@@ -111,6 +112,18 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
       );
     });
   }, [requests, activeTab, searchQuery]);
+
+  const totalPages = Math.ceil(filteredRequests.length / PAGE_SIZE);
+  const rawPage = Number(getParam("page", "1"));
+  const currentPage =
+    Number.isFinite(rawPage) && rawPage >= 1
+      ? Math.min(Math.floor(rawPage), Math.max(1, totalPages))
+      : 1;
+
+  const paginatedRequests = React.useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredRequests.slice(start, start + PAGE_SIZE);
+  }, [filteredRequests, currentPage]);
 
   const handleCloseModal = React.useCallback(() => {
     setModalError(null);
@@ -200,7 +213,7 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
       {/* رسالة التنبيه إن وجدت */}
       {feedback && (
         <div
-          role="alert"
+          role={feedback.type === "error" ? "alert" : "status"}
           aria-live="polite"
           className={`p-4 rounded-xl text-sm font-semibold flex items-center justify-between gap-3 border ${
             feedback.type === "success"
@@ -229,19 +242,30 @@ export const SubscriptionsManager: React.FC<SubscriptionsManagerProps> = ({
       {/* التبويبات وأدوات البحث */}
       <SubscriptionsToolbar
         activeTab={activeTab}
-        onTabChange={(tab) => setParam("tab", tab === "all" ? null : tab)}
+        onTabChange={(tab) =>
+          setParams({ tab: tab === "all" ? null : tab, page: null })
+        }
         counts={counts}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={setDraftQuery}
       />
 
       {/* جدول وبطاقات الطلبات */}
       <SubscriptionsTable
-        requests={filteredRequests}
+        requests={paginatedRequests}
         onViewReceipt={(req) => {
           setModalError(null);
           openModal("receipt", req.id);
         }}
+      />
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={filteredRequests.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={(p) => setParam("page", p > 1 ? String(p) : null)}
+        showFirstLast={true}
       />
 
       {/* مودال معاينة الإيصال */}

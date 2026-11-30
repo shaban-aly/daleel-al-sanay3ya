@@ -80,8 +80,8 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
         <div className="flex flex-col gap-3 w-full">
           {confirmPurge && !user.is_deleted && (
             <div className="flex flex-col gap-3 bg-danger/10 border border-danger/30 rounded-xl p-3.5">
-              <div className="flex items-start gap-2 text-xs font-bold text-danger leading-relaxed">
-                <AlertTriangle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="flex items-start gap-2 text-xs font-bold text-foreground leading-relaxed">
+                <AlertTriangle className="size-4 text-danger shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   تأكيد نهائي: سيتم إخفاء وحذف بيانات هذا العميل (الاسم والهاتف) وحظر الحساب نهائياً وحذف جميع تقييماته للصنايعية وإعادة حساب متوسط التقييمات. هل تريد المتابعة؟
                 </span>
@@ -170,9 +170,9 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
         {modalError && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-danger bg-danger/15 p-3 text-xs font-bold text-danger"
+            className="flex items-start gap-2 rounded-xl border border-danger bg-danger/15 p-3 text-xs font-bold text-foreground"
           >
-            <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertCircle className="size-4 text-danger shrink-0 mt-0.5" aria-hidden="true" />
             <span>{modalError}</span>
           </div>
         )}

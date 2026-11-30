@@ -150,9 +150,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         {modalError && (
           <div
             role="alert"
-            className="p-3 rounded-xl border bg-danger/10 border-danger/30 text-danger text-xs font-semibold flex items-center gap-2"
+            className="p-3 rounded-xl border bg-danger/10 border-danger/30 text-foreground text-xs font-semibold flex items-center gap-2"
           >
-            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+            <AlertCircle className="size-4 text-danger shrink-0" aria-hidden="true" />
             <span>{modalError}</span>
           </div>
         )}

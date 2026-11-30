@@ -118,7 +118,7 @@ export const ReviewsTable: React.FC<ReviewsTableProps> = ({
                         {review.reviewer_name}
                       </span>
                       {review.reviewer_is_banned && (
-                        <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-danger/15 text-danger border border-danger/30">
+                        <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-danger text-on-danger">
                           محظور
                         </span>
                       )}
@@ -157,7 +157,7 @@ export const ReviewsTable: React.FC<ReviewsTableProps> = ({
                         disabled={isBusy}
                         onClick={() => onQuickToggle(review.id, nextStatus)}
                         className={cn(
-                          "min-h-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-opacity cursor-pointer disabled:opacity-50",
+                          "min-h-11 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-opacity cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                           review.status === "published"
                             ? "bg-elevated text-foreground border-border-strong hover:bg-popover"
                             : "bg-action text-on-action border-transparent hover:opacity-90"
@@ -179,7 +179,7 @@ export const ReviewsTable: React.FC<ReviewsTableProps> = ({
                       <button
                         type="button"
                         onClick={() => onViewReview(review)}
-                        className="min-h-10 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-accent text-on-accent hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        className="min-h-11 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-accent text-on-accent hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
                         <Eye className="size-3.5 shrink-0" aria-hidden="true" />
                         <span>التفاصيل</span>
@@ -233,7 +233,7 @@ export const ReviewsTable: React.FC<ReviewsTableProps> = ({
                     {review.reviewer_name}
                   </span>
                   {review.reviewer_is_banned && (
-                    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-danger/15 text-danger">
+                    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-danger text-on-danger">
                       محظور
                     </span>
                   )}
@@ -251,14 +251,29 @@ export const ReviewsTable: React.FC<ReviewsTableProps> = ({
                   type="button"
                   disabled={isBusy}
                   onClick={() => onQuickToggle(review.id, nextStatus)}
-                  className="min-h-11 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-elevated text-foreground border border-border-strong hover:bg-popover cursor-pointer disabled:opacity-50"
+                  className={cn(
+                    "min-h-11 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-opacity cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    review.status === "published"
+                      ? "bg-elevated text-foreground border-border-strong hover:bg-popover"
+                      : "bg-action text-on-action border-transparent hover:opacity-90"
+                  )}
                 >
-                  {review.status === "published" ? "إخفاء" : "إظهار"}
+                  {review.status === "published" ? (
+                    <>
+                      <EyeOff className="size-4 shrink-0" aria-hidden="true" />
+                      <span>إخفاء</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+                      <span>إظهار</span>
+                    </>
+                  )}
                 </button>
                 <button
                   type="button"
                   onClick={() => onViewReview(review)}
-                  className="min-h-11 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-accent text-on-accent hover:opacity-90 cursor-pointer"
+                  className="min-h-11 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-accent text-on-accent hover:opacity-90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Eye className="size-4 shrink-0" aria-hidden="true" />
                   <span>التفاصيل</span>

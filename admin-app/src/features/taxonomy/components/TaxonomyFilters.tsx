@@ -33,15 +33,15 @@ export const TaxonomyFilters: React.FC<TaxonomyFiltersProps> = ({
           }
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="text-sm min-h-11"
+          className="text-base md:text-sm min-h-11"
         />
       </div>
 
-      <div className="flex items-center gap-2 w-full sm:w-auto">
+      <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
         <button
           type="button"
           onClick={() => onStatusFilterChange("all")}
-          className={`min-h-11 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+          className={`min-h-11 whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
             statusFilter === "all"
               ? "bg-accent text-on-accent border-accent"
               : "bg-elevated text-muted-foreground border-border hover:bg-popover"
@@ -52,7 +52,7 @@ export const TaxonomyFilters: React.FC<TaxonomyFiltersProps> = ({
         <button
           type="button"
           onClick={() => onStatusFilterChange("active")}
-          className={`min-h-11 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+          className={`min-h-11 whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
             statusFilter === "active"
               ? "bg-action text-on-action border-action"
               : "bg-elevated text-muted-foreground border-border hover:bg-popover"
@@ -63,7 +63,7 @@ export const TaxonomyFilters: React.FC<TaxonomyFiltersProps> = ({
         <button
           type="button"
           onClick={() => onStatusFilterChange("inactive")}
-          className={`min-h-11 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+          className={`min-h-11 whitespace-nowrap px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
             statusFilter === "inactive"
               ? "bg-warning text-on-warning border-warning"
               : "bg-elevated text-muted-foreground border-border hover:bg-popover"

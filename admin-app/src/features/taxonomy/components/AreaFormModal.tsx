@@ -152,16 +152,31 @@ export const AreaFormModal: React.FC<AreaFormModalProps> = ({
         />
 
         <Input
-          label="الرابط اللطيف (Slug)"
+          label={
+            <>
+              الرابط اللطيف (<span dir="ltr">Slug</span>)
+            </>
+          }
+          dir="ltr"
           placeholder="يُترك فارغاً للتوليد التلقائي من الاسم"
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
-          helperText="يُستخدم في روابط التصفية والبحث (مثال: nasr-city)"
+          helperText={
+            <>
+              يُستخدم في روابط التصفية والبحث (مثال:{" "}
+              <span dir="ltr">nasr-city</span>)
+            </>
+          }
         />
 
         <Input
           type="number"
-          label="ترتيب العرض (sort_order)"
+          dir="ltr"
+          label={
+            <>
+              ترتيب العرض (<span dir="ltr">sort_order</span>)
+            </>
+          }
           placeholder="0"
           value={sortOrder}
           onChange={(e) => setSortOrder(Number(e.target.value))}

@@ -78,7 +78,7 @@ export const SubscriptionsToolbar: React.FC<SubscriptionsToolbarProps> = ({
           placeholder="بحث بالاسم أو الهاتف أو المهنة…"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="text-xs min-h-11"
+          className="text-base md:text-sm min-h-11"
         />
       </div>
     </div>

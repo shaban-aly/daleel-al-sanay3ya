@@ -38,9 +38,9 @@ export const LoginForm: React.FC = () => {
       {displayError && (
         <div
           role="alert"
-          className="mb-5 p-3.5 rounded-xl bg-danger/10 border border-danger text-danger text-sm font-semibold flex items-start gap-2.5"
+          className="mb-5 p-3.5 rounded-xl bg-danger/15 border border-danger text-foreground text-sm font-semibold flex items-start gap-2.5"
         >
-          <AlertCircle className="size-5 shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertCircle className="size-5 text-danger shrink-0 mt-0.5" aria-hidden="true" />
           <span className="leading-relaxed">{displayError}</span>
         </div>
       )}
@@ -67,6 +67,7 @@ export const LoginForm: React.FC = () => {
           placeholder="••••••••"
           autoComplete="current-password"
           required
+          dir="ltr"
           disabled={isPending}
         />
 

@@ -62,7 +62,7 @@ export const ReceiptImagePreview: React.FC<ReceiptImagePreviewProps> = ({
       {isLoadingImage && (
         <div className="flex flex-col items-center gap-2 text-muted-foreground py-8">
           <Loader2
-            className="size-8 animate-spin text-accent"
+            className="size-8 animate-spin motion-reduce:animate-none text-accent"
             aria-hidden="true"
           />
           <p className="text-xs">جاري تحميل صورة الإيصال بأمان...</p>
@@ -70,8 +70,8 @@ export const ReceiptImagePreview: React.FC<ReceiptImagePreviewProps> = ({
       )}
 
       {imageError && !isLoadingImage && (
-        <div className="flex flex-col items-center gap-2 text-danger py-6 text-center">
-          <AlertCircle className="size-8" aria-hidden="true" />
+        <div className="flex flex-col items-center gap-2 bg-danger/10 border border-danger/30 rounded-xl px-4 py-3 text-foreground text-center">
+          <AlertCircle className="size-8 text-danger" aria-hidden="true" />
           <p className="text-xs font-bold">{imageError}</p>
         </div>
       )}

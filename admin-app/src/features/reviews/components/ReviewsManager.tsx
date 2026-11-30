@@ -207,7 +207,7 @@ export const ReviewsManager: React.FC<ReviewsManagerProps> = ({
     <div className="space-y-5">
       {feedback && (
         <div
-          role="alert"
+          role={feedback.type === "error" ? "alert" : "status"}
           aria-live="polite"
           className={`p-4 rounded-xl text-sm font-semibold flex items-center justify-between gap-3 border ${
             feedback.type === "success" ? "bg-action/15 border-action text-foreground" : "bg-danger/15 border-danger text-foreground"

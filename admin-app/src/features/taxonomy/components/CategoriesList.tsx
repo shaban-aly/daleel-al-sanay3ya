@@ -9,6 +9,7 @@ import {
   getCategoryIconComponent,
 } from "../types";
 import { toggleCategoryActive } from "../actions";
+import { CategoryMobileCards } from "./CategoryMobileCards";
 
 export interface CategoriesListProps {
   categories: Category[];
@@ -61,116 +62,138 @@ export const CategoriesList: React.FC<CategoriesListProps> = ({
   }
 
   return (
-    <div className="bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-start text-sm border-collapse min-w-[680px]">
-          <thead>
-            <tr className="border-b border-border bg-elevated text-muted-foreground text-xs font-bold">
-              <th scope="col" className="py-3.5 px-4">المهنة</th>
-              <th scope="col" className="py-3.5 px-4">الرابط اللطيف (Slug)</th>
-              <th scope="col" className="py-3.5 px-4 text-center">الترتيب</th>
-              <th scope="col" className="py-3.5 px-4 text-center">الحالة</th>
-              <th scope="col" className="py-3.5 px-4 text-end">الإجراءات</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {categories.map((cat) => {
-              const IconComp = getCategoryIconComponent(cat.icon);
-              const catColorIndex = (((cat.sort_order % 12) + 12) % 12) + 1;
+    <div className="space-y-4">
+      <div className="hidden md:block bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-start text-sm border-collapse min-w-[680px]">
+            <thead>
+              <tr className="border-b border-border bg-elevated text-muted-foreground text-xs font-bold">
+                <th scope="col" className="py-3.5 px-4">المهنة</th>
+                <th scope="col" className="py-3.5 px-4">
+                  الرابط اللطيف (<span dir="ltr">Slug</span>)
+                </th>
+                <th scope="col" className="py-3.5 px-4 text-center">الترتيب</th>
+                <th scope="col" className="py-3.5 px-4 text-center">الحالة</th>
+                <th scope="col" className="py-3.5 px-4 text-end">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {categories.map((cat) => {
+                const IconComp = getCategoryIconComponent(cat.icon);
+                const catColorIndex = (((cat.sort_order % 12) + 12) % 12) + 1;
 
-              return (
-                <tr
-                  key={cat.id}
-                  className="hover:bg-elevated/40 transition-colors"
-                >
-                  {/* الأيقونة والاسم */}
-                  <td className="py-3.5 px-4">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="size-9 rounded-xl flex items-center justify-center shrink-0 text-on-accent shadow-xs"
-                        style={{
-                          backgroundColor: `var(--cat-${catColorIndex})`,
-                        }}
-                      >
-                        <IconComp className="size-4" aria-hidden="true" />
-                      </div>
-                      <div className="space-y-0.5">
-                        <p className="font-bold text-foreground">{cat.name}</p>
-                        {cat.technician_title && (
-                          <p className="text-xs text-muted-foreground font-medium">
-                            {cat.technician_title}
+                return (
+                  <tr
+                    key={cat.id}
+                    className="hover:bg-elevated/40 transition-colors"
+                  >
+                    {/* الأيقونة والاسم */}
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="size-9 rounded-xl bg-elevated text-foreground border-2 flex items-center justify-center shrink-0 shadow-xs"
+                          style={{
+                            borderColor: `var(--cat-${catColorIndex})`,
+                          }}
+                        >
+                          <IconComp className="size-4" aria-hidden="true" />
+                        </div>
+                        <div className="space-y-0.5">
+                          <p className="font-bold text-foreground">{cat.name}</p>
+                          {cat.technician_title && (
+                            <p className="text-xs text-muted-foreground font-medium">
+                              {cat.technician_title}
+                            </p>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            رمز الأيقونة:{" "}
+                            {cat.icon ? (
+                              <span dir="ltr">{cat.icon}</span>
+                            ) : (
+                              "تلقائي"
+                            )}
                           </p>
-                        )}
-                        <p className="text-xs text-muted-foreground">
-                          رمز الأيقونة: {cat.icon || "تلقائي"}
-                        </p>
+                        </div>
                       </div>
-                    </div>
-                  </td>
+                    </td>
 
-                  {/* Slug */}
-                  <td className="py-3.5 px-4">
-                    <code className="text-xs font-mono bg-elevated border border-border px-2 py-1 rounded-md text-foreground">
-                      {cat.slug}
-                    </code>
-                  </td>
-
-                  {/* الترتيب */}
-                  <td className="py-3.5 px-4 text-center font-semibold text-muted-foreground">
-                    <span dir="ltr" className="tabular-nums">
-                      {cat.sort_order}
-                    </span>
-                  </td>
-
-                  {/* الحالة */}
-                  <td className="py-3.5 px-4 text-center">
-                    {cat.is_active ? (
-                      <Badge variant="approved">نشط</Badge>
-                    ) : (
-                      <Badge variant="expired">معطل</Badge>
-                    )}
-                  </td>
-
-                  {/* الإجراءات */}
-                  <td className="py-3.5 px-4 text-end">
-                    <div className="inline-flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleToggle(cat)}
-                        disabled={isPending}
-                        aria-label={
-                          cat.is_active
-                            ? `تعطيل مهنة ${cat.name}`
-                            : `تفعيل مهنة ${cat.name}`
-                        }
-                        title={cat.is_active ? "تعطيل المهنة" : "تفعيل المهنة"}
-                        className={`min-h-11 min-w-11 p-2.5 inline-flex items-center justify-center rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-                          cat.is_active
-                            ? "bg-elevated text-danger border-border hover:bg-danger/10"
-                            : "bg-action/10 text-action border-action/30 hover:bg-action/20"
-                        }`}
+                    {/* Slug */}
+                    <td className="py-3.5 px-4">
+                      <code
+                        dir="ltr"
+                        className="text-xs font-mono bg-elevated border border-border px-2 py-1 rounded-md text-foreground inline-block"
                       >
-                        <Power className="size-4 shrink-0" aria-hidden="true" />
-                      </button>
+                        {cat.slug}
+                      </code>
+                    </td>
 
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => onEdit(cat)}
-                        disabled={isPending}
-                        className="min-h-11 px-3.5 py-2.5 text-xs"
-                        icon={<Edit2 className="size-3.5" aria-hidden="true" />}
-                      >
-                        تعديل
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    {/* الترتيب */}
+                    <td className="py-3.5 px-4 text-center font-semibold text-muted-foreground">
+                      <span dir="ltr" className="tabular-nums">
+                        {cat.sort_order}
+                      </span>
+                    </td>
+
+                    {/* الحالة */}
+                    <td className="py-3.5 px-4 text-center">
+                      {cat.is_active ? (
+                        <Badge variant="approved">نشط</Badge>
+                      ) : (
+                        <Badge variant="expired">معطل</Badge>
+                      )}
+                    </td>
+
+                    {/* الإجراءات */}
+                    <td className="py-3.5 px-4 text-end">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggle(cat)}
+                          disabled={isPending}
+                          aria-label={
+                            cat.is_active
+                              ? `تعطيل مهنة ${cat.name}`
+                              : `تفعيل مهنة ${cat.name}`
+                          }
+                          title={cat.is_active ? "تعطيل المهنة" : "تفعيل المهنة"}
+                          className={`min-h-11 min-w-11 p-2.5 inline-flex items-center justify-center rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+                            cat.is_active
+                              ? "bg-elevated text-foreground border-border hover:bg-danger/10"
+                              : "bg-action text-on-action border-transparent hover:opacity-90"
+                          }`}
+                        >
+                          <Power
+                            className={`size-4 shrink-0 ${cat.is_active ? "text-danger" : ""}`}
+                            aria-hidden="true"
+                          />
+                        </button>
+
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => onEdit(cat)}
+                          disabled={isPending}
+                          className="min-h-11 px-3.5 py-2.5 text-xs"
+                          icon={<Edit2 className="size-3.5" aria-hidden="true" />}
+                        >
+                          تعديل
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
+
+      <CategoryMobileCards
+        categories={categories}
+        isPending={isPending}
+        onToggle={handleToggle}
+        onEdit={onEdit}
+      />
     </div>
   );
 };

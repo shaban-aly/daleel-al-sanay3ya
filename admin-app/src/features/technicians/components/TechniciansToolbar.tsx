@@ -97,6 +97,7 @@ export const TechniciansToolbar: React.FC<TechniciansToolbarProps> = ({
         />
 
         <Button
+          type="button"
           variant="primary"
           onClick={onOpenAddModal}
           icon={<UserPlus className="size-4 shrink-0" aria-hidden="true" />}
@@ -114,7 +115,7 @@ export const TechniciansToolbar: React.FC<TechniciansToolbarProps> = ({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="بحث بالاسم، الهاتف، المهنة…"
             aria-label="البحث في قائمة الصنايعية"
-            className="text-xs min-h-11"
+            className="text-base md:text-xs min-h-11"
           />
         </div>
 
@@ -152,6 +153,7 @@ export const TechniciansToolbar: React.FC<TechniciansToolbarProps> = ({
 
         <div className="sm:col-span-2 lg:col-span-2">
           <Button
+            type="button"
             variant="secondary"
             onClick={onClearFilters}
             disabled={!hasActiveFilters}
@@ -183,7 +185,7 @@ export const TechniciansToolbar: React.FC<TechniciansToolbarProps> = ({
                 type="button"
                 onClick={chip.onRemove}
                 aria-label={chip.ariaLabel}
-                className="min-h-9 inline-flex items-center gap-1.5 rounded-lg bg-elevated border border-border-strong px-2.5 py-1 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="min-h-11 inline-flex items-center gap-1.5 rounded-lg bg-elevated border border-border-strong px-3 py-1.5 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span>{chip.label}</span>
                 <X className="size-3.5 shrink-0" aria-hidden="true" />

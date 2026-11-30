@@ -15,9 +15,9 @@
   --on-danger: #ffffff;
   --card: #ffffff;
   --border: #c9d0e4;
-  /* سلم الأسطح: الإضافة أعلى من الكارت في الوضع الفاتح تُحمَل بالظلال؛
+  /* سلم الأسطح: في الوضع الفاتح يميز --elevated درجة باردة خفيفة (#f8faff) عن --card و --popover (#ffffff) مع الظلال؛
      في الوضع الغامق تُحمَل بدرجات إضاءة متصاعدة. */
-  --elevated: #ffffff;
+  --elevated: #f8faff;
   --popover: #ffffff;
   --border-strong: #b8c1dc;
   /* ألوان الرسوم البيانية — منفصلة عن accent/action حتى تبقى مرئية بتباين

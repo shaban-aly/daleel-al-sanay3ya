@@ -102,7 +102,7 @@ export const OverviewQuickLinks: React.FC<OverviewQuickLinksProps> = ({
                   </span>
                 )}
                 <ArrowUpRight
-                  className="size-4 text-accent rtl:-scale-x-100 transition-transform duration-200 group-hover:-translate-y-0.5 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5"
+                  className="size-4 text-accent rtl:-scale-x-100 transition-transform duration-200 motion-reduce:transform-none group-hover:-translate-y-0.5 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5"
                   aria-hidden="true"
                 />
               </div>

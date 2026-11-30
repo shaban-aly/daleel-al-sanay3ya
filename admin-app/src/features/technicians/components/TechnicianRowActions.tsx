@@ -94,10 +94,13 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
         className={`${btnBase} ${
           tech.is_verified
             ? "bg-accent text-on-accent border-accent hover:opacity-90"
-            : "bg-elevated hover:bg-popover border-border text-muted-foreground hover:text-accent"
+            : "bg-elevated hover:bg-popover border-border text-foreground hover:border-accent"
         }`}
       >
-        <BadgeCheck className="size-4 shrink-0" aria-hidden="true" />
+        <BadgeCheck
+          className={`size-4 shrink-0 ${tech.is_verified ? "" : "text-accent"}`}
+          aria-hidden="true"
+        />
         {showLabels && <span>{tech.is_verified ? "موثق ✓" : "توثيق"}</span>}
       </button>
 
@@ -108,9 +111,9 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
         disabled={isProcessing}
         aria-label={`فحص ومعاينة بطاقة الصنايعي ${tech.full_name}`}
         title="فحص ومعاينة البطاقة"
-        className={`${btnBase} bg-elevated hover:bg-popover border-border text-accent hover:border-accent`}
+        className={`${btnBase} bg-elevated hover:bg-popover border-border text-foreground hover:border-accent`}
       >
-        <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+        <ShieldCheck className="size-4 shrink-0 text-accent" aria-hidden="true" />
         {showLabels && <span>البطاقة</span>}
       </button>
 
@@ -121,9 +124,9 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
         disabled={isProcessing}
         aria-label={`إحصائيات تفاعل الصنايعي ${tech.full_name}`}
         title="إحصائيات المشاهدات والتواصل"
-        className={`${btnBase} bg-elevated hover:bg-popover border-border text-chart-1 hover:border-chart-1`}
+        className={`${btnBase} bg-elevated hover:bg-popover border-border text-foreground hover:border-chart-1`}
       >
-        <BarChart3 className="size-4 shrink-0" aria-hidden="true" />
+        <BarChart3 className="size-4 shrink-0 text-chart-1" aria-hidden="true" />
         {showLabels && <span>الإحصائيات</span>}
       </button>
 
@@ -134,9 +137,9 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
         disabled={isProcessing}
         aria-label={`تمديد اشتراك الصنايعي ${tech.full_name}`}
         title="تمديد الاشتراك"
-        className={`${btnBase} bg-elevated hover:bg-popover border-border text-action hover:border-action`}
+        className={`${btnBase} bg-elevated hover:bg-popover border-border text-foreground hover:border-action`}
       >
-        <CalendarPlus className="size-4 shrink-0" aria-hidden="true" />
+        <CalendarPlus className="size-4 shrink-0 text-action" aria-hidden="true" />
         {showLabels && <span>تمديد</span>}
       </button>
 
@@ -155,11 +158,14 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
           }
           className={`${btnBase} ${
             remindedToday
-              ? "bg-action/15 border-action/40 text-action"
-              : "bg-warning/15 border-warning/40 text-warning hover:bg-warning/25"
+              ? "bg-action/15 border-action/40 text-foreground hover:bg-action/25"
+              : "bg-warning text-on-warning border-warning hover:opacity-90"
           }`}
         >
-          <BellRing className="size-4 shrink-0" aria-hidden="true" />
+          <BellRing
+            className={`size-4 shrink-0 ${remindedToday ? "text-action" : ""}`}
+            aria-hidden="true"
+          />
           {showLabels && (
             <span>{remindedToday ? "تم التذكير" : "تذكير واتساب"}</span>
           )}
@@ -179,11 +185,16 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
         title={tech.is_active ? "تعطيل الحساب" : "تنشيط الحساب"}
         className={`${btnBase} ${
           tech.is_active
-            ? "bg-elevated hover:bg-popover border-border text-muted-foreground hover:text-danger"
-            : "bg-action/10 border-action/30 text-action hover:bg-action/20"
+            ? "bg-elevated hover:bg-popover border-border text-foreground hover:border-danger"
+            : "bg-action/15 border-action/40 text-foreground hover:bg-action/25"
         }`}
       >
-        <Power className="size-4 shrink-0" aria-hidden="true" />
+        <Power
+          className={`size-4 shrink-0 ${
+            tech.is_active ? "text-muted-foreground" : "text-action"
+          }`}
+          aria-hidden="true"
+        />
         {showLabels && <span>{tech.is_active ? "تعطيل" : "تنشيط"}</span>}
       </button>
 
@@ -195,9 +206,9 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
           disabled={isProcessing}
           aria-label={`حذف السجل الإداري للصنايعي ${tech.full_name}`}
           title="حذف نهائي (سجل مُضاف إدارياً)"
-          className={`${btnBase} bg-elevated hover:bg-danger/15 border-border text-danger hover:border-danger/40`}
+          className={`${btnBase} bg-elevated hover:bg-danger/15 border-border text-foreground hover:border-danger/40`}
         >
-          <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+          <Trash2 className="size-4 shrink-0 text-danger" aria-hidden="true" />
           {showLabels && <span>حذف نهائي</span>}
         </button>
       )}

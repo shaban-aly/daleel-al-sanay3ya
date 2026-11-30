@@ -91,7 +91,7 @@ export const ServiceRequestDetailsModal: React.FC<
         <div className="flex flex-col gap-3 w-full">
           {confirmDelete && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2 bg-danger/10 border border-danger/30 rounded-xl p-3">
-              <span className="text-xs font-bold text-danger">
+              <span className="text-xs font-bold text-foreground">
                 هل أنت متأكد من حذف هذا الطلب نهائياً؟
               </span>
               <div className="flex items-center gap-2 w-full sm:w-auto">

@@ -93,7 +93,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
               {/* ترويسة الكارت: الأيقونة والشارة */}
               <div className="flex items-start justify-between gap-2 mb-3 sm:mb-4">
                 <div
-                  className={`size-9 sm:size-11 rounded-lg sm:rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${card.iconBoxClass}`}
+                  className={`size-9 sm:size-11 rounded-lg sm:rounded-xl border flex items-center justify-center shrink-0 transition-transform motion-reduce:transform-none group-hover:scale-105 ${card.iconBoxClass}`}
                 >
                   <Icon className="size-4 sm:size-5" aria-hidden="true" />
                 </div>
@@ -106,7 +106,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
 
               {/* الأرقام والخطوط الإحصائية */}
               <div className="space-y-0.5 sm:space-y-1">
-                <p className="text-xs sm:text-sm font-semibold text-muted-foreground line-clamp-1">
+                <p className="text-xs sm:text-sm font-semibold text-muted-foreground leading-snug">
                   {card.title}
                 </p>
                 <p className="text-2xl sm:text-3xl font-extrabold text-foreground">
@@ -122,7 +122,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
               {/* أسفل الكارت: مؤشر الانتقال التفاعلي وسهم النقر المتجاوب */}
               <div className="pt-2.5 sm:pt-4 mt-2.5 sm:mt-4 border-t border-border flex items-center justify-between text-[11px] sm:text-xs font-semibold text-accent">
                 <span className="transition-colors group-hover:underline">عرض التفاصيل</span>
-                <ArrowUpRight className="size-3.5 sm:size-4 rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-y-[-2px] rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" aria-hidden="true" />
+                <ArrowUpRight className="size-3.5 sm:size-4 rtl:-scale-x-100 transition-transform duration-200 motion-reduce:transform-none group-hover:translate-y-[-2px] rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" aria-hidden="true" />
               </div>
             </Link>
           );

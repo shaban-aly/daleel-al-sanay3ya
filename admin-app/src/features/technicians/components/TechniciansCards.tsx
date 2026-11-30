@@ -95,7 +95,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                       </span>
                     )}
                     {isDuplicatePhone && (
-                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-warning/15 text-warning border border-warning/30">
+                      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-warning text-on-warning">
                         <AlertTriangle
                           className="size-2.5 shrink-0"
                           aria-hidden="true"
@@ -135,7 +135,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
                   tech.is_active
-                    ? "bg-action/10 text-action border-action/20"
+                    ? "bg-action text-on-action border-transparent"
                     : "bg-elevated text-muted-foreground border-border-strong"
                 }`}
               >
@@ -143,10 +143,10 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center justify-between gap-2 text-xs text-foreground">
               <a
                 href={telUrl || `tel:${tech.phone}`}
-                className="min-h-10 px-2 rounded-lg font-mono tabular-nums inline-flex items-center gap-1.5 hover:text-accent hover:bg-elevated transition-colors"
+                className="min-h-11 px-2.5 rounded-lg font-mono tabular-nums inline-flex items-center gap-1.5 text-foreground hover:text-accent hover:bg-elevated transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 dir="ltr"
               >
                 <Phone className="size-3.5 text-accent shrink-0" aria-hidden="true" />
@@ -157,8 +157,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-10 px-2 rounded-lg text-action hover:underline hover:bg-elevated inline-flex items-center gap-1.5 font-mono transition-colors"
-                  dir="ltr"
+                  className="min-h-11 px-3 rounded-lg bg-action text-on-action hover:opacity-90 inline-flex items-center gap-1.5 font-semibold transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>واتساب</span>
@@ -185,7 +184,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
 
               <span className="inline-flex items-center gap-2">
                 {!isExpanded && contextBadge && (
-                  <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-warning/15 text-warning border border-warning/30">
+                  <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-warning text-on-warning">
                     {contextBadge}
                   </span>
                 )}

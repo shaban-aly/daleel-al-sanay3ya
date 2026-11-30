@@ -122,7 +122,7 @@ export const ReviewsToolbar: React.FC<ReviewsToolbarProps> = ({
             placeholder="بحث بالعميل أو الصنايعي أو التعليق…"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="text-xs min-h-11"
+            className="text-base md:text-xs min-h-11"
           />
         </div>
       </div>

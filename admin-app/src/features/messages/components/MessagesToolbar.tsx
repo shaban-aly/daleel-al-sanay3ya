@@ -81,7 +81,7 @@ export const MessagesToolbar: React.FC<MessagesToolbarProps> = ({
           placeholder="بحث بالاسم أو الهاتف أو الموضوع…"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="text-xs min-h-11"
+          className="text-base md:text-xs min-h-11"
         />
       </div>
     </div>

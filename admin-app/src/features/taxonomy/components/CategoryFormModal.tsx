@@ -173,17 +173,18 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
         />
 
         <Input
-          label="الرابط اللطيف (Slug)"
+          label={<>الرابط اللطيف (<span dir="ltr">Slug</span>)</>}
+          dir="ltr"
           placeholder="يُترك فارغاً للتوليد التلقائي من الاسم"
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
-          helperText="يُستخدم في روابط التصفية والبحث (مثال: plumbing)"
+          helperText={<>يُستخدم في روابط التصفية والبحث (مثال: <span dir="ltr">plumbing</span>)</>}
         />
 
         <div className="space-y-1.5">
-          <label id="category-icon-label" className="block text-sm font-semibold text-foreground">
+          <span id="category-icon-label" className="block text-sm font-semibold text-foreground">
             أيقونة المهنة
-          </label>
+          </span>
           <div
             role="group"
             aria-labelledby="category-icon-label"
@@ -198,7 +199,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
                   type="button"
                   onClick={() => setIcon(item.id)}
                   aria-pressed={isSelected}
-                  className={`min-h-10 flex items-center gap-2 p-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+                  className={`min-h-11 flex items-center gap-2 p-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
                     isSelected
                       ? "bg-accent text-on-accent border-accent"
                       : "bg-card text-foreground border-border hover:bg-popover"
@@ -211,12 +212,14 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
             })}
           </div>
           <p className="text-xs text-muted-foreground">
-            يمكنك أيضاً كتابة اسم مخصص لأيقونة من مكتبة Lucide أدناه
+            يمكنك أيضاً كتابة اسم مخصص لأيقونة من مكتبة{" "}
+            <span dir="ltr">Lucide</span> أدناه
           </p>
           <Input
             id="category-custom-icon"
+            dir="ltr"
             aria-label="اسم أيقونة المهنة المخصص"
-            placeholder="اسم الأيقونة (مثل: wrench, zap, hammer)"
+            placeholder="wrench, zap, hammer"
             value={icon}
             onChange={(e) => setIcon(e.target.value)}
           />
@@ -247,7 +250,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
               placeholder="مثال: سباكين، فنيي تكييف، كهربائية"
               value={pluralTitle}
               onChange={(e) => setPluralTitle(e.target.value)}
-              helperText="يُعرض في عناوين القوائم والـ SEO"
+              helperText={<>يُعرض في عناوين القوائم والـ <span dir="ltr">SEO</span></>}
             />
 
             <Input
@@ -270,7 +273,8 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
 
         <Input
           type="number"
-          label="ترتيب العرض (sort_order)"
+          dir="ltr"
+          label={<>ترتيب العرض (<span dir="ltr">sort_order</span>)</>}
           placeholder="0"
           value={sortOrder}
           onChange={(e) => setSortOrder(Number(e.target.value))}

@@ -69,9 +69,9 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
           onClick={handleSignOut}
           disabled={isLoggingOut}
           aria-busy={isLoggingOut}
-          className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-danger hover:bg-popover border border-transparent hover:border-border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          className="group w-full min-h-11 flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-danger/10 border border-danger/30 text-foreground hover:bg-danger hover:text-on-danger transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
-          <LogOut className="size-4 shrink-0" aria-hidden="true" />
+          <LogOut className="size-4 text-danger group-hover:text-on-danger shrink-0 transition-colors" aria-hidden="true" />
           <span className="whitespace-nowrap">{isLoggingOut ? "جاري الخروج…" : "تسجيل الخروج"}</span>
         </button>
       ) : (
@@ -82,9 +82,9 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
           aria-busy={isLoggingOut}
           title="تسجيل الخروج"
           aria-label="تسجيل الخروج"
-          className="size-11 min-w-11 min-h-11 mx-auto flex items-center justify-center rounded-xl text-danger hover:bg-popover border border-transparent hover:border-border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          className="group size-11 min-w-11 min-h-11 mx-auto flex items-center justify-center rounded-xl bg-danger/10 border border-danger/30 text-foreground hover:bg-danger hover:text-on-danger transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
-          <LogOut className="size-5 shrink-0" aria-hidden="true" />
+          <LogOut className="size-5 text-danger group-hover:text-on-danger shrink-0 transition-colors" aria-hidden="true" />
         </button>
       )}
     </div>

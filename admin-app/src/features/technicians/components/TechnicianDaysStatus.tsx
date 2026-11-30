@@ -22,7 +22,7 @@ export const TechnicianDaysStatus: React.FC<TechnicianDaysStatusProps> = ({
   }
   if (sub.status === "expiring") {
     return (
-      <span className="text-warning font-bold">
+      <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold bg-warning text-on-warning">
         متبقي{" "}
         <span dir="ltr" className="tabular-nums font-mono">
           {sub.days}

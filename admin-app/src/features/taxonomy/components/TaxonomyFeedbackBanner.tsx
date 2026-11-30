@@ -15,7 +15,7 @@ export const TaxonomyFeedbackBanner: React.FC<TaxonomyFeedbackBannerProps> = ({
 
   return (
     <div
-      role="alert"
+      role={feedback.type === "error" ? "alert" : "status"}
       aria-live="polite"
       className={`flex items-center gap-3 p-4 rounded-xl border transition-all ${
         feedback.type === "success"

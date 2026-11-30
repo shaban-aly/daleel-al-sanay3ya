@@ -8,7 +8,7 @@
 
 import * as React from "react";
 import * as RadixSelect from "@radix-ui/react-select";
-import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // ─── Root re-exports ────────────────────────────────────────────────────────
@@ -67,8 +67,12 @@ export const SelectTrigger = React.forwardRef<
       </RadixSelect.Trigger>
 
       {error && (
-        <p role="alert" className="text-xs font-semibold text-danger leading-relaxed">
-          {error}
+        <p
+          role="alert"
+          className="rounded-lg bg-danger/10 border border-danger/30 px-2.5 py-1.5 text-xs font-semibold text-foreground flex items-center gap-1.5 leading-relaxed"
+        >
+          <AlertCircle className="size-3.5 text-danger shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </p>
       )}
       {!error && helperText && (
@@ -157,7 +161,7 @@ export const SelectItem = React.forwardRef<
     {/* أيقونة التأكيد في الـ End (RTL) */}
     <span className="absolute end-3 flex size-4 items-center justify-center">
       <RadixSelect.ItemIndicator>
-        <Check className="size-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+        <Check className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
       </RadixSelect.ItemIndicator>
     </span>
 

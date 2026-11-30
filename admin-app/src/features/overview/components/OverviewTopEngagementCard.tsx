@@ -16,13 +16,13 @@ export const OverviewTopEngagementCard: React.FC<
     <div className="h-full flex flex-col justify-between bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-4 sm:p-5">
       <div className="space-y-3">
         {/* الترويسة */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div className="size-8 rounded-lg bg-chart-1/15 text-chart-1 border border-chart-1/25 flex items-center justify-center shrink-0">
               <TrendingUp className="size-4" aria-hidden="true" />
             </div>
-            <div className="flex items-center gap-1.5 min-w-0">
-              <h2 className="text-sm sm:text-base font-bold text-foreground truncate">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-foreground">
                 الأعلى زيارة وتواصلاً
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-elevated text-chart-label border border-border shrink-0">

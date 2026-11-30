@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Plus, Layers, MapPin } from "lucide-react";
-import { Button, Tabs, TabsList, TabsTrigger } from "@/components/ui";
+import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui";
 import { useUrlState } from "@/lib/hooks";
 import {
   Category,
@@ -133,12 +133,13 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
     <div className="space-y-6">
       <TaxonomyFeedbackBanner feedback={feedback} />
 
-      {/* الشريط العلوي للتحكم: التبويبات وزر الإضافة الرئيسي */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <Tabs
-          value={activeTab}
-          onValueChange={(val) => handleTabChange(val as "categories" | "areas")}
-        >
+      {/* الشريط العلوي للتحكم: التبويبات وزر الإضافة الرئيسي والمحتوى */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(val) => handleTabChange(val as "categories" | "areas")}
+        className="w-full space-y-6"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <TabsList aria-label="أقسام التصنيف">
             <TabsTrigger value="categories" className="flex items-center gap-2.5">
               <Layers className="size-4 shrink-0" aria-hidden="true" />
@@ -156,47 +157,47 @@ export const TaxonomyManager: React.FC<TaxonomyManagerProps> = ({
               </span>
             </TabsTrigger>
           </TabsList>
-        </Tabs>
 
-        <div>
-          <Button
-            type="button"
-            variant="primary"
-            icon={<Plus className="size-4" />}
-            onClick={() => openModal("add")}
-          >
-            {activeTab === "categories" ? "إضافة مهنة جديدة" : "إضافة منطقة جديدة"}
-          </Button>
+          <div>
+            <Button
+              type="button"
+              variant="primary"
+              icon={<Plus className="size-4" />}
+              onClick={() => openModal("add")}
+            >
+              {activeTab === "categories" ? "إضافة مهنة جديدة" : "إضافة منطقة جديدة"}
+            </Button>
+          </div>
         </div>
-      </div>
 
-      {/* شريط الفلاتر والبحث */}
-      <TaxonomyFilters
-        activeTab={activeTab}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        statusFilter={statusFilter}
-        onStatusFilterChange={handleStatusFilterChange}
-      />
+        {/* شريط الفلاتر والبحث */}
+        <TaxonomyFilters
+          activeTab={activeTab}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          statusFilter={statusFilter}
+          onStatusFilterChange={handleStatusFilterChange}
+        />
 
-      {/* المحتوى حسب التبويب النشط */}
-      <div id={`panel-${activeTab}`} role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
-        {activeTab === "categories" ? (
+        {/* المحتوى حسب التبويب النشط */}
+        <TabsContent value="categories">
           <CategoriesList
             categories={filteredCategories}
             isSearchingOrFiltered={isSearchingOrFiltered}
             onEdit={(cat) => openModal("edit", cat.id)}
             onFeedback={setFeedback}
           />
-        ) : (
+        </TabsContent>
+
+        <TabsContent value="areas">
           <AreasList
             areas={filteredAreas}
             isSearchingOrFiltered={isSearchingOrFiltered}
             onEdit={(area) => openModal("edit", area.id)}
             onFeedback={setFeedback}
           />
-        )}
-      </div>
+        </TabsContent>
+      </Tabs>
 
       <CategoryFormModal
         isOpen={isAddCategoryOpen || Boolean(editingCategory)}

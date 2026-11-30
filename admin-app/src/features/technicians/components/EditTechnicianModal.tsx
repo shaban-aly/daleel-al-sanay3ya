@@ -123,9 +123,9 @@ export const EditTechnicianModal: React.FC<EditTechnicianModalProps> = ({
         {form.error && (
           <div
             role="alert"
-            className="p-3 rounded-xl border bg-danger/10 border-danger/30 text-danger text-xs font-semibold flex items-center gap-2"
+            className="p-3 rounded-xl border bg-danger/10 border-danger/30 text-foreground text-xs font-semibold flex items-center gap-2"
           >
-            <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+            <AlertCircle className="size-4 text-danger shrink-0" aria-hidden="true" />
             <span>{form.error}</span>
           </div>
         )}
@@ -197,7 +197,7 @@ export const EditTechnicianModal: React.FC<EditTechnicianModalProps> = ({
           placeholder="خبرات الصنايعي أو الخدمات التي يقدمها…"
           rows={2}
           disabled={busy}
-          className="min-h-20 text-xs resize-none"
+          className="min-h-20 text-base md:text-sm resize-none"
         />
       </form>
     </Modal>

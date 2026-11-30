@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, Calendar, Eye } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { AlertCircle, Calendar, Eye, MessageCircle, Phone } from "lucide-react";
+import { cn, formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
 import type { ContactMessageItem } from "../types";
 import { formatMessageDate, MESSAGE_STATUS_META } from "./message-config";
 
@@ -133,6 +133,10 @@ export const MessagesTable: React.FC<MessagesTableProps> = ({
       <div className="grid grid-cols-1 gap-3 md:hidden">
         {messages.map((msg) => {
           const statusMeta = MESSAGE_STATUS_META[msg.status];
+          const telUrl = formatTelUrl(msg.phone);
+          const replyPrompt = `مرحباً ${msg.sender_name}، بخصوص رسالتك في دليل الصنايعية (${msg.subject}): `;
+          const whatsappUrl = formatEgyptianWhatsAppUrl(msg.phone, replyPrompt);
+
           return (
             <div
               key={msg.id}
@@ -173,14 +177,36 @@ export const MessagesTable: React.FC<MessagesTableProps> = ({
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onViewMessage(msg)}
-                className="w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl text-xs font-bold bg-accent text-on-accent hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Eye className="size-4 shrink-0" aria-hidden="true" />
-                <span>معاينة والرد</span>
-              </button>
+              <div className="flex items-center gap-2">
+                {telUrl && (
+                  <a
+                    href={telUrl}
+                    aria-label={`اتصال بـ ${msg.sender_name}`}
+                    className="min-h-11 min-w-11 px-3 inline-flex items-center justify-center rounded-xl bg-elevated text-foreground border border-border-strong hover:bg-popover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <Phone className="size-4 shrink-0" aria-hidden="true" />
+                  </a>
+                )}
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`واتساب ${msg.sender_name}`}
+                    className="min-h-11 min-w-11 px-3 inline-flex items-center justify-center rounded-xl bg-action text-on-action hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onViewMessage(msg)}
+                  className="flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl text-xs font-bold bg-accent text-on-accent hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <Eye className="size-4 shrink-0" aria-hidden="true" />
+                  <span>معاينة والرد</span>
+                </button>
+              </div>
             </div>
           );
         })}

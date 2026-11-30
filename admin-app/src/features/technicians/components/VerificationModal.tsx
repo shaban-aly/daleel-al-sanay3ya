@@ -112,16 +112,9 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
       description={`مراجعة مستندات الصنايعي: ${technician.full_name}`}
       footer={
         <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 w-full">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={onClose}
-            disabled={isProcessing}
-            className="w-full sm:w-auto"
-          >
+          <Button type="button" variant="secondary" onClick={onClose} disabled={isProcessing} className="w-full sm:w-auto">
             إغلاق
           </Button>
-
           {!isRejectFormOpen && (
             <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2 w-full sm:w-auto flex-wrap">
               <Button
@@ -143,7 +136,7 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
                 className="w-full sm:w-auto"
                 icon={<CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />}
               >
-                {isApproved ? "تحديث الاعتماد" : "قبول واعتماد (30 يوم تجريبي)"}
+                {isApproved ? "تحديث الاعتماد" : (<>قبول واعتماد (<span dir="ltr" className="tabular-nums">30</span> يوم تجريبي)</>)}
               </Button>
             </div>
           )}
@@ -211,13 +204,16 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
               type="button"
               onClick={() => onToggleVerified(technician)}
               disabled={isProcessing}
-              className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
+              className={`mt-2 min-h-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 technician.is_verified
-                  ? "bg-elevated border-border text-muted-foreground hover:text-danger"
-                  : "bg-accent/15 border-accent/30 text-accent hover:bg-accent/25"
+                  ? "bg-elevated border-border text-foreground hover:border-danger"
+                  : "bg-accent/15 border-accent/40 text-foreground hover:bg-accent/25"
               }`}
             >
-              <BadgeCheck className="size-3.5 shrink-0" aria-hidden="true" />
+              <BadgeCheck
+                className={`size-3.5 shrink-0 ${technician.is_verified ? "text-muted-foreground" : "text-accent"}`}
+                aria-hidden="true"
+              />
               <span>{technician.is_verified ? "إزالة شارة موثق" : "منح شارة موثق يدوياً"}</span>
             </button>
           </div>
@@ -240,8 +236,14 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           <div>
             <span className="text-muted-foreground block mb-0.5">رقم الواتساب:</span>
             {whatsappUrl ? (
-              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="font-mono tabular-nums text-action font-medium flex items-center gap-1 hover:underline" dir="ltr">
-                <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono tabular-nums text-foreground font-medium flex items-center gap-1 underline decoration-action hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded w-fit"
+                dir="ltr"
+              >
+                <MessageSquare className="size-3.5 text-action shrink-0" aria-hidden="true" />
                 <span>{technician.whatsapp}</span>
               </a>
             ) : (
@@ -258,30 +260,20 @@ export const VerificationModal: React.FC<VerificationModalProps> = ({
           <div className="bg-elevated border border-danger/40 rounded-xl p-3 text-xs flex items-start gap-2.5">
             <AlertCircle className="size-4 text-danger shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <strong className="text-danger block mb-0.5">سبب الرفض الحالي:</strong>
-              <p className="text-foreground leading-relaxed">
-                {technician.rejection_reason}
-              </p>
+              <strong className="text-foreground block mb-0.5">سبب الرفض الحالي:</strong>
+              <p className="text-foreground leading-relaxed">{technician.rejection_reason}</p>
             </div>
           </div>
         )}
 
         {/* صندوق صورة البطاقة أو رسالة التوثيق الإداري */}
-        <IdCardPreviewPanel
-          fullName={technician.full_name}
-          hasIdCard={hasIdCard}
-          isLoadingImage={isLoadingImage}
-          imageUrl={imageUrl}
-          imageError={imageError}
-        />
+        <IdCardPreviewPanel fullName={technician.full_name} hasIdCard={hasIdCard} isLoadingImage={isLoadingImage} imageUrl={imageUrl} imageError={imageError} />
 
         {/* نموذج إدخال سبب الرفض المنفصل */}
         {isRejectFormOpen && (
           <RejectionForm
             onCancel={() => setIsRejectFormOpen(false)}
-            onConfirm={async (reason) => {
-              await onReject(technician, reason);
-            }}
+            onConfirm={async (reason) => { await onReject(technician, reason); }}
             isProcessing={isProcessing}
           />
         )}

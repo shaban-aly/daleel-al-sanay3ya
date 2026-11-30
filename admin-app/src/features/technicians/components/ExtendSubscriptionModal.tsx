@@ -58,6 +58,7 @@ export const ExtendSubscriptionModal: React.FC<
   modalError,
   onClearError,
 }) => {
+  const durationLabelId = React.useId();
   const [selectedDays, setSelectedDays] = React.useState<number>(30);
 
   const [prevResetKey, setPrevResetKey] = React.useState<string | null>(null);
@@ -224,10 +225,14 @@ export const ExtendSubscriptionModal: React.FC<
 
         {/* خيارات مدة التمديد */}
         <div className="space-y-2">
-          <label className="block text-xs font-bold text-foreground">
+          <p id={durationLabelId} className="block text-xs font-bold text-foreground">
             اختر مدة التمديد:
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          </p>
+          <div
+            role="group"
+            aria-labelledby={durationLabelId}
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+          >
             {DURATION_OPTIONS.map((opt) => {
               const isSelected = selectedDays === opt.days;
               return (

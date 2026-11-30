@@ -41,8 +41,8 @@ export const ConfirmDeleteUnclaimedModal: React.FC<
       onClose={isProcessing ? () => {} : onClose}
       maxWidth="md"
       title={
-        <div className="flex items-center gap-2 text-danger">
-          <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-2 text-foreground">
+          <AlertTriangle className="size-5 text-danger shrink-0" aria-hidden="true" />
           <span>تأكيد الحذف النهائي للصنايعي</span>
         </div>
       }
@@ -99,8 +99,9 @@ export const ConfirmDeleteUnclaimedModal: React.FC<
         )}
 
         <div className="bg-danger/10 border border-danger/30 rounded-xl p-3.5 text-xs space-y-1.5">
-          <p className="font-bold text-danger">
-            تحذير: هذا الإجراء نهائي ولا يمكن التراجع عنه!
+          <p className="font-bold text-foreground flex items-center gap-1.5">
+            <AlertTriangle className="size-4 text-danger shrink-0" aria-hidden="true" />
+            <span>تحذير: هذا الإجراء نهائي ولا يمكن التراجع عنه!</span>
           </p>
           <p className="text-foreground leading-relaxed">
             سيتم حذف ملف الصنايعي <strong>{technician.full_name}</strong>{" "}
@@ -123,7 +124,9 @@ export const ConfirmDeleteUnclaimedModal: React.FC<
             <strong
               dir="ltr"
               className={`tabular-nums font-mono ${
-                remainingDays > 0 ? "text-warning" : "text-muted-foreground"
+                remainingDays > 0
+                  ? "inline-flex items-center rounded-full px-2 py-0.5 bg-warning text-on-warning"
+                  : "text-muted-foreground"
               }`}
             >
               {remainingDays} يوم

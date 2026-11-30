@@ -33,7 +33,7 @@ export function PageButton({
 }: PageButtonProps) {
   const baseClasses = cn(
     "inline-flex items-center justify-center rounded-xl font-semibold select-none",
-    "min-w-9 min-h-9 sm:min-w-11 sm:min-h-11 px-2.5 sm:px-3 text-xs sm:text-sm",
+    "min-w-11 min-h-11 px-2.5 sm:px-3 text-xs sm:text-sm",
     "transition-[background-color,border-color,color,box-shadow,transform] duration-150",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
     className

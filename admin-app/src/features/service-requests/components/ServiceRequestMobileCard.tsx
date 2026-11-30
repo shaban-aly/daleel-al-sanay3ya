@@ -102,7 +102,7 @@ export const ServiceRequestMobileCard: React.FC<
           <a
             href={telUrl}
             aria-label={`اتصال بـ ${request.client_name}`}
-            className="min-h-11 px-3 inline-flex items-center justify-center rounded-xl bg-elevated text-foreground border border-border-strong hover:bg-popover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="min-h-11 min-w-11 px-3 inline-flex items-center justify-center rounded-xl bg-elevated text-foreground border border-border-strong hover:bg-popover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Phone className="size-4 shrink-0" aria-hidden="true" />
           </a>
@@ -113,7 +113,7 @@ export const ServiceRequestMobileCard: React.FC<
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`واتساب ${request.client_name}`}
-            className="min-h-11 px-3 inline-flex items-center justify-center rounded-xl bg-action text-on-action hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="min-h-11 min-w-11 px-3 inline-flex items-center justify-center rounded-xl bg-action text-on-action hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
           </a>

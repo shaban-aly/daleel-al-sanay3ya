@@ -1,4 +1,5 @@
 import * as React from "react";
+import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -8,9 +9,9 @@ import { cn } from "@/lib/utils";
 
 export interface TextareaProps
   extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
-  label?: string;
+  label?: React.ReactNode;
   error?: string;
-  helperText?: string;
+  helperText?: React.ReactNode;
 }
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
@@ -59,9 +60,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           <p
             id={`${textareaId}-error`}
             role="alert"
-            className="text-xs font-semibold text-danger leading-relaxed"
+            className="rounded-lg bg-danger/10 border border-danger/30 px-2.5 py-1.5 text-xs font-semibold text-foreground flex items-center gap-1.5 leading-relaxed"
           >
-            {error}
+            <AlertCircle className="size-3.5 text-danger shrink-0" aria-hidden="true" />
+            <span>{error}</span>
           </p>
         )}
         {!error && helperText && (

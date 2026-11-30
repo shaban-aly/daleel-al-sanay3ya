@@ -1,11 +1,12 @@
 import * as React from "react";
+import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface InputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {
-  label?: string;
+  label?: React.ReactNode;
   error?: string;
-  helperText?: string;
+  helperText?: React.ReactNode;
   /** أيقونة تظهر في بداية الحقل (اليمين في RTL واليسار في LTR) */
   icon?: React.ReactNode;
 }
@@ -94,9 +95,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <p
             id={`${inputId}-error`}
             role="alert"
-            className="text-xs font-semibold text-danger leading-relaxed"
+            className="rounded-lg bg-danger/10 border border-danger/30 px-2.5 py-1.5 text-xs font-semibold text-foreground flex items-center gap-1.5 leading-relaxed"
           >
-            {error}
+            <AlertCircle className="size-3.5 text-danger shrink-0" aria-hidden="true" />
+            <span>{error}</span>
           </p>
         )}
 

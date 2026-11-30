@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, Calendar, Eye, MessageSquareQuote } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { AlertCircle, Calendar, Eye, MessageSquareQuote, Phone } from "lucide-react";
+import { cn, formatTelUrl } from "@/lib/utils";
 import type { AdminClientUser } from "../types";
 import {
   formatUserDate,
@@ -146,7 +146,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                     <button
                       type="button"
                       onClick={() => onViewUser(user)}
-                      className="min-h-10 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-accent text-on-accent hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      className="min-h-11 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-accent text-on-accent hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       <Eye className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>إدارة الحساب</span>
@@ -192,6 +192,22 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                 </span>
               </div>
 
+              <div className="flex items-center justify-between text-xs pt-2 border-t border-border gap-2">
+                <span className="text-muted-foreground">الهاتف:</span>
+                {user.phone ? (
+                  <a
+                    href={formatTelUrl(user.phone) || `tel:${user.phone}`}
+                    dir="ltr"
+                    className="min-h-11 px-2 -my-2 inline-flex items-center gap-1.5 font-mono tabular-nums font-semibold text-foreground hover:text-accent rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <Phone className="size-3.5 text-accent shrink-0" aria-hidden="true" />
+                    <span>{user.phone}</span>
+                  </a>
+                ) : (
+                  <span className="text-muted-foreground">غير مسجل</span>
+                )}
+              </div>
+
               <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border gap-2 flex-wrap">
                 <span>
                   {user.auth_provider === "google" ? (
@@ -215,7 +231,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
               <button
                 type="button"
                 onClick={() => onViewUser(user)}
-                className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-accent text-on-accent hover:opacity-90 cursor-pointer"
+                className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-accent text-on-accent hover:opacity-90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <Eye className="size-4 shrink-0" aria-hidden="true" />
                 <span>إدارة الحساب</span>

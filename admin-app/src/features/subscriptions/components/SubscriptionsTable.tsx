@@ -1,15 +1,12 @@
 "use client";
 
 import * as React from "react";
-import {
-  Eye,
-  AlertCircle,
-  Calendar,
-} from "lucide-react";
+import { Eye, AlertCircle } from "lucide-react";
 import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
 import { formatEgyptianWhatsAppUrl } from "@/lib/utils";
 import type { SubscriptionRequestItem } from "../types";
 import { getSubscriptionPlanLabel } from "../utils";
+import { SubscriptionMobileCard } from "./SubscriptionMobileCard";
 
 export interface SubscriptionsTableProps {
   requests: SubscriptionRequestItem[];
@@ -76,18 +73,17 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
                   {/* بيانات الصنايعي */}
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="size-10 rounded-full bg-accent/15 text-accent font-bold flex items-center justify-center shrink-0 text-sm overflow-hidden border border-border">
-                        {req.full_avatar_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                      <Avatar className="size-10 border border-border shrink-0">
+                        {req.full_avatar_url && (
+                          <AvatarImage
                             src={req.full_avatar_url}
                             alt={req.technician_name}
-                            className="size-full object-cover"
                           />
-                        ) : (
-                          req.technician_name.slice(0, 1)
                         )}
-                      </div>
+                        <AvatarFallback className="bg-accent/15 text-accent">
+                          {req.technician_name.slice(0, 1)}
+                        </AvatarFallback>
+                      </Avatar>
                       <div>
                         <div className="font-bold text-foreground">
                           {req.technician_name}
@@ -101,7 +97,7 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
                                 href={whatsappUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-action hover:underline font-semibold"
+                                className="bg-action text-on-action px-2 py-0.5 rounded-md font-semibold hover:opacity-90 transition-opacity"
                               >
                                 واتساب
                               </a>
@@ -130,7 +126,7 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
                     <div className="text-muted-foreground mt-0.5">
                       {req.expected_amount_egp !== null ? (
                         <>
-                          <span dir="ltr" className="tabular-nums font-mono font-bold text-action">
+                          <span dir="ltr" className="tabular-nums font-mono font-bold text-foreground">
                             {req.expected_amount_egp.toLocaleString("en-US")}
                           </span>{" "}
                           ج.م
@@ -173,9 +169,15 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
                       </div>
                     )}
                     {req.admin_note && (
-                      <div className="text-danger truncate mt-0.5" title={req.admin_note}>
-                        <span className="font-semibold">إدارة: </span>
-                        {req.admin_note}
+                      <div
+                        className="bg-danger/10 border border-danger/30 rounded-lg px-2 py-1 text-foreground flex items-center gap-1 mt-1"
+                        title={req.admin_note}
+                      >
+                        <AlertCircle className="size-3.5 text-danger shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          <span className="font-semibold">إدارة: </span>
+                          {req.admin_note}
+                        </span>
                       </div>
                     )}
                     {!req.note && !req.admin_note && (
@@ -205,88 +207,12 @@ export const SubscriptionsTable: React.FC<SubscriptionsTableProps> = ({
       {/* 2) كروت الموبايل */}
       <div className="grid grid-cols-1 gap-3 md:hidden">
         {requests.map((req) => (
-          <div
+          <SubscriptionMobileCard
             key={req.id}
-            className="bg-card border border-border rounded-xl p-4 space-y-3 shadow-xs"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-3">
-                <Avatar className="size-10 border border-border">
-                  {req.full_avatar_url && (
-                    <AvatarImage
-                      src={req.full_avatar_url}
-                      alt={req.technician_name}
-                    />
-                  )}
-                  <AvatarFallback className="bg-accent/15 text-accent">
-                    {req.technician_name.slice(0, 1)}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="font-bold text-foreground">
-                    {req.technician_name}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {req.category_name} — {req.area_name}
-                  </div>
-                </div>
-              </div>
-              {req.status === "pending" && (
-                <Badge variant="pending">قيد المراجعة</Badge>
-              )}
-              {req.status === "approved" && (
-                <Badge variant="approved">تم القبول</Badge>
-              )}
-              {req.status === "rejected" && (
-                <Badge variant="rejected">مرفوض</Badge>
-              )}
-            </div>
-
-            <div className="text-xs text-muted-foreground flex items-center justify-between pt-1 border-t border-border">
-              <span dir="ltr" className="tabular-nums font-mono">{req.technician_phone}</span>
-              <span className="flex items-center gap-1">
-                <Calendar className="size-3" aria-hidden="true" />
-                <span dir="ltr" className="tabular-nums font-mono">{formatDate(req.created_at)}</span>
-              </span>
-            </div>
-
-            <div className="text-xs flex items-center justify-between bg-elevated px-2.5 py-1.5 rounded-lg border border-border">
-              <span className="font-semibold text-foreground">
-                {getSubscriptionPlanLabel(req.plan_code, req.requested_days)}
-              </span>
-              {req.expected_amount_egp !== null && (
-                <span className="font-bold text-action">
-                  <span dir="ltr" className="tabular-nums font-mono">
-                    {req.expected_amount_egp.toLocaleString("en-US")}
-                  </span>{" "}
-                  ج.م
-                </span>
-              )}
-            </div>
-
-            {req.note && (
-              <div className="text-xs bg-elevated p-2 rounded-lg text-foreground border border-border-strong">
-                <span className="font-semibold text-muted-foreground">ملاحظة الصنايعي: </span>
-                {req.note}
-              </div>
-            )}
-
-            {req.admin_note && (
-              <div className="text-xs bg-elevated p-2 rounded-lg text-danger border border-danger/30">
-                <span className="font-semibold">ملاحظة الإدارة: </span>
-                {req.admin_note}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => onViewReceipt(req)}
-              className="w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl text-xs font-bold bg-accent text-on-accent hover:opacity-90 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <Eye className="size-4" aria-hidden="true" />
-              <span>معاينة الإيصال واتخاذ القرار</span>
-            </button>
-          </div>
+            request={req}
+            formattedDate={formatDate(req.created_at)}
+            onViewReceipt={onViewReceipt}
+          />
         ))}
       </div>
     </div>

@@ -1,5 +1,7 @@
 export { SubscriptionsTable } from "./SubscriptionsTable";
 export type { SubscriptionsTableProps } from "./SubscriptionsTable";
+export { SubscriptionMobileCard } from "./SubscriptionMobileCard";
+export type { SubscriptionMobileCardProps } from "./SubscriptionMobileCard";
 export { SubscriptionsToolbar } from "./SubscriptionsToolbar";
 export type { SubscriptionsToolbarProps } from "./SubscriptionsToolbar";
 export { ReceiptPlanSummary } from "./ReceiptPlanSummary";

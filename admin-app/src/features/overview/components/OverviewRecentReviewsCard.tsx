@@ -57,7 +57,7 @@ export const OverviewRecentReviewsCard: React.FC<
                   </p>
                   <div className="shrink-0 flex items-center gap-1.5">
                     {review.status === "hidden" && (
-                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-warning/15 text-warning border border-warning/30">
+                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-warning text-on-warning">
                         مخفي
                       </span>
                     )}

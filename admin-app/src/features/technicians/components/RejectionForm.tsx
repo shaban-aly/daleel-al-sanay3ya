@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Button } from "@/components/ui";
+import { Button, Textarea } from "@/components/ui";
 import { XCircle } from "lucide-react";
 
 export interface RejectionFormProps {
@@ -32,8 +32,8 @@ export const RejectionForm: React.FC<RejectionFormProps> = ({
   return (
     <div className="bg-card border border-border-strong rounded-xl p-4 space-y-3">
       <div className="flex items-center justify-between pb-2 border-b border-border">
-        <span className="text-xs font-bold text-danger flex items-center gap-1.5">
-          <XCircle className="size-4 shrink-0" aria-hidden="true" />
+        <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+          <XCircle className="size-4 text-danger shrink-0" aria-hidden="true" />
           <span>يرجى توضيح سبب الرفض للصنايعي:</span>
         </span>
         <button
@@ -58,14 +58,15 @@ export const RejectionForm: React.FC<RejectionFormProps> = ({
         ))}
       </div>
 
-      <textarea
+      <Textarea
         id="rejection-reason"
         aria-label="سبب الرفض"
         value={rejectionReason}
         onChange={(e) => setRejectionReason(e.target.value)}
         placeholder="اكتب سبب الرفض هنا بوضوح ليتمكن الصنايعي من معالجته…"
         rows={3}
-        className="w-full text-xs p-3 rounded-xl bg-elevated border border-border text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent placeholder:text-muted-foreground resize-none"
+        maxLength={500}
+        className="text-base md:text-sm resize-none"
         disabled={isProcessing}
       />
 

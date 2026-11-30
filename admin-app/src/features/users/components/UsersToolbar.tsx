@@ -138,7 +138,7 @@ export const UsersToolbar: React.FC<UsersToolbarProps> = ({
             placeholder="بحث بالاسم أو البريد أو الهاتف…"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="text-xs min-h-11"
+            className="text-base md:text-xs min-h-11"
           />
         </div>
       </div>

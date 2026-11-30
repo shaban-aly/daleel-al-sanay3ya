@@ -17,11 +17,12 @@ export const TechnicianFeedbackBanner: React.FC<TechnicianFeedbackBannerProps> =
 
   return (
     <div
-      role="alert"
+      role={feedback.type === "error" ? "alert" : "status"}
+      aria-live="polite"
       className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs md:text-sm font-medium transition-all ${
         feedback.type === "success"
           ? "bg-action/10 border-action/30 text-foreground"
-          : "bg-danger/10 border-danger/30 text-danger"
+          : "bg-danger/10 border-danger/30 text-foreground"
       }`}
     >
       <div className="flex items-center gap-2">

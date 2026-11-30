@@ -64,7 +64,7 @@ export const ConfirmAdminReviewDeleteModal: React.FC<
       }
     >
       <div className="rounded-xl border border-danger/30 bg-danger/10 p-3.5 text-sm text-foreground leading-relaxed">
-        <p className="font-semibold text-danger">
+        <p className="font-semibold text-foreground">
           هل أنت متأكد من حذف هذا التقييم نهائياً؟ سيتم إعادة حساب متوسط تقييم
           الصنايعي تلقائياً، ولا يمكن التراجع عن هذا الإجراء.
         </p>

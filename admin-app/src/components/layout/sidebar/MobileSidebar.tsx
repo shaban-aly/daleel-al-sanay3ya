@@ -77,9 +77,9 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
                   <ShieldCheck className="size-6" aria-hidden="true" />
                 </div>
                 <div className="overflow-hidden whitespace-nowrap">
-                  <h1 className="text-base font-bold leading-tight text-foreground truncate">
+                  <p className="text-base font-bold leading-tight text-foreground truncate">
                     دليل الصنايعية
-                  </h1>
+                  </p>
                   <p className="text-xs text-muted-foreground font-medium truncate">
                     لوحة الإدارة
                   </p>
@@ -87,7 +87,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
               </div>
 
               <SheetClose
-                className="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-popover border border-transparent hover:border-border transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                className="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-popover border border-transparent hover:border-border transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
                 aria-label="إغلاق القائمة"
               >
                 <X className="size-5" aria-hidden="true" />

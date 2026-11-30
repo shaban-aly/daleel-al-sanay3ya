@@ -47,9 +47,9 @@ export const AvatarUploadField: React.FC<AvatarUploadFieldProps> = ({
 
   return (
     <div className="space-y-1.5 text-start">
-      <label className="block text-sm font-semibold text-foreground select-none">
+      <p className="block text-sm font-semibold text-foreground select-none">
         الصورة الشخصية (اختيارية)
-      </label>
+      </p>
       <div className="flex items-center gap-3">
         {avatarPreview ? (
           <div className="relative size-16 rounded-full border border-border overflow-hidden bg-elevated shrink-0">
@@ -94,7 +94,7 @@ export const AvatarUploadField: React.FC<AvatarUploadFieldProps> = ({
                 fileInputRef.current?.click();
               }
             }}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-elevated hover:bg-popover border border-border-strong text-foreground cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="min-h-11 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-elevated hover:bg-popover border border-border-strong text-foreground cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <UploadCloud className="size-4 text-accent" aria-hidden="true" />
             <span>{avatarPreview ? "تغيير الصورة" : "رفع صورة بروفايل"}</span>

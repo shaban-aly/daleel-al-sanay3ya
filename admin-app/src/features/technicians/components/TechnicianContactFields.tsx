@@ -22,6 +22,8 @@ export const TechnicianContactFields: React.FC<TechnicianContactFieldsProps> = (
   onToggleSameAsPhone,
   disabled = false,
 }) => {
+  const whatsappId = React.useId();
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Input
@@ -37,7 +39,10 @@ export const TechnicianContactFields: React.FC<TechnicianContactFieldsProps> = (
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="block text-sm font-semibold text-foreground select-none">
+          <label
+            htmlFor={whatsappId}
+            className="block text-sm font-semibold text-foreground select-none"
+          >
             رقم الواتساب *
           </label>
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
@@ -51,6 +56,7 @@ export const TechnicianContactFields: React.FC<TechnicianContactFieldsProps> = (
           </label>
         </div>
         <Input
+          id={whatsappId}
           type="tel"
           dir="ltr"
           value={whatsapp}

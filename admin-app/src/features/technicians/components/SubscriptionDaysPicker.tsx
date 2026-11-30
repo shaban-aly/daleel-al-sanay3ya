@@ -58,13 +58,14 @@ export const SubscriptionDaysPicker: React.FC<SubscriptionDaysPickerProps> = ({
         <Input
           id="custom-subscription-days"
           type="number"
+          dir="ltr"
           min={0}
           max={365}
           placeholder="أو أدخل عدد الأيام يدوياً (مثال: 180)…"
           value={customDays}
           onChange={(e) => onCustomDaysChange(e.target.value)}
           disabled={disabled}
-          className="text-xs min-h-10"
+          className="text-base md:text-xs min-h-11"
         />
       </div>
     </div>

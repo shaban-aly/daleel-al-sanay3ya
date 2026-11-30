@@ -80,7 +80,9 @@ export const SheetContent = React.forwardRef<
     >
       {!hideCloseButton && (
         <div className="flex items-center justify-between pb-4 border-b border-border mb-4 shrink-0">
-          <RadixDialog.Title className="text-base font-bold text-foreground sr-only" />
+          <RadixDialog.Title className="text-base font-bold text-foreground sr-only">
+            القائمة
+          </RadixDialog.Title>
           <RadixDialog.Close
             className={cn(
               "p-1.5 min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg ms-auto",

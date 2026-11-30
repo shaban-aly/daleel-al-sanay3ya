@@ -180,8 +180,8 @@ export const ReviewDetailsModal: React.FC<ReviewDetailsModalProps> = ({
       >
         <div className="space-y-4 min-w-0">
           {modalError && (
-            <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger bg-danger/15 p-3 text-xs font-bold text-danger">
-              <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger bg-danger/15 p-3 text-xs font-bold text-foreground">
+              <AlertCircle className="size-4 text-danger shrink-0 mt-0.5" aria-hidden="true" />
               <span>{modalError}</span>
             </div>
           )}
@@ -217,7 +217,7 @@ export const ReviewDetailsModal: React.FC<ReviewDetailsModalProps> = ({
                 <span>المقيّم:</span>
                 <span className="font-bold text-foreground break-words">{review.reviewer_name}</span>
                 {review.reviewer_is_banned && (
-                  <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-danger/15 text-danger">
+                  <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-danger text-on-danger">
                     محظور
                   </span>
                 )}

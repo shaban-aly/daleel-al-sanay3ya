@@ -71,10 +71,11 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
         </p>
         {hasActiveFilters && onClearFilters && (
           <Button
+            type="button"
             variant="secondary"
             onClick={onClearFilters}
             icon={<RotateCcw className="size-4 shrink-0" aria-hidden="true" />}
-            className="min-h-10 text-xs px-4 mx-auto"
+            className="min-h-11 text-xs px-4 mx-auto"
           >
             مسح الفلاتر
           </Button>
@@ -136,7 +137,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                             </span>
                           )}
                           {isDuplicatePhone && (
-                            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold bg-warning/15 text-warning border border-warning/30">
+                            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold bg-warning text-on-warning">
                               <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
                               <span>رقم مكرر</span>
                             </span>
@@ -145,7 +146,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                           <a
                             href={telUrl || `tel:${tech.phone}`}
-                            className="font-mono tabular-nums flex items-center gap-1 hover:text-accent"
+                            className="font-mono tabular-nums flex items-center gap-1 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
                             dir="ltr"
                           >
                             <Phone className="size-3 shrink-0" aria-hidden="true" />
@@ -153,13 +154,13 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                           </a>
                           {whatsappUrl && (
                             <>
-                              <span>•</span>
+                              <span aria-hidden="true">•</span>
                               <a
                                 href={whatsappUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-action hover:underline flex items-center gap-1 font-mono"
-                                dir="ltr"
+                                aria-label={`محادثة واتساب مع ${tech.full_name}`}
+                                className="inline-flex items-center gap-1 bg-action text-on-action px-2 py-0.5 rounded-md font-semibold hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                                 title="محادثة واتساب"
                               >
                                 <MessageSquare className="size-3 shrink-0" aria-hidden="true" />
@@ -191,7 +192,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                       </div>
                       {tech.verification_status === "rejected" && tech.rejection_reason && (
                         <span
-                          className="text-[11px] text-danger max-w-[160px] truncate block"
+                          className="text-[11px] bg-danger/15 border border-danger/30 text-foreground px-2 py-0.5 rounded-full max-w-[160px] truncate block"
                           title={tech.rejection_reason}
                         >
                           {tech.rejection_reason}
@@ -215,7 +216,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${
                         tech.is_active
-                          ? "bg-action/10 text-action border-action/20"
+                          ? "bg-action text-on-action border-transparent"
                           : "bg-elevated text-muted-foreground border-border-strong"
                       }`}
                     >

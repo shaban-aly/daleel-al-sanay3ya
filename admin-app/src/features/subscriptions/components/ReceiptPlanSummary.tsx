@@ -58,7 +58,7 @@ export const ReceiptPlanSummary: React.FC<ReceiptPlanSummaryProps> = ({
           {expectedAmountEgp !== null && (
             <span className="text-muted-foreground">
               المبلغ المتوقع:{" "}
-              <strong dir="ltr" className="text-action tabular-nums font-mono">
+              <strong dir="ltr" className="font-bold text-foreground tabular-nums font-mono">
                 {expectedAmountEgp.toLocaleString("en-US")}
               </strong>{" "}
               <span className="font-bold text-foreground">ج.م</span>
@@ -106,7 +106,7 @@ export const ReceiptPlanSummary: React.FC<ReceiptPlanSummaryProps> = ({
                     isSelected
                       ? "bg-accent text-on-accent border-accent"
                       : isRequestedDefault
-                      ? "bg-action/10 text-action border-action/40"
+                      ? "bg-action/15 text-foreground border-action hover:bg-action/25"
                       : "bg-card text-foreground border-border hover:bg-popover"
                   }`}
                 >

@@ -58,7 +58,9 @@ export const CategoryPreviewCard: React.FC<CategoryPreviewCardProps> = ({
         <div className="rounded-lg border border-border bg-card p-2.5 space-y-1.5">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
             <BookOpen className="size-3.5 text-accent shrink-0" aria-hidden="true" />
-            <span>عنوان القسم (SEO)</span>
+            <span>
+              عنوان القسم (<span dir="ltr">SEO</span>)
+            </span>
           </div>
           <p className="text-xs font-bold text-foreground truncate">
             دليل {displayedPluralTitle} في القاهرة

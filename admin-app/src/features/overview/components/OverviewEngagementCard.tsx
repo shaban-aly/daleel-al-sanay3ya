@@ -90,7 +90,7 @@ export const OverviewEngagementCard: React.FC<OverviewEngagementCardProps> = ({
       >
         <div className="flex items-start justify-between gap-2 mb-3">
           <div
-            className={`size-10 sm:size-11 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
+            className={`size-10 sm:size-11 rounded-xl border flex items-center justify-center shrink-0 transition-transform motion-reduce:transform-none group-hover:scale-105 ${
               hasExpiring
                 ? "bg-warning/15 text-warning border-warning/25"
                 : "bg-elevated text-muted-foreground border-border-strong"
@@ -130,7 +130,7 @@ export const OverviewEngagementCard: React.FC<OverviewEngagementCardProps> = ({
         <div className="pt-3 mt-3 border-t border-border flex items-center justify-between text-xs font-semibold text-accent">
           <span className="group-hover:underline">إرسال تذكير التجديد</span>
           <ArrowUpRight
-            className="size-4 rtl:-scale-x-100 transition-transform duration-200 group-hover:translate-y-[-2px] rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5"
+            className="size-4 rtl:-scale-x-100 transition-transform duration-200 motion-reduce:transform-none group-hover:translate-y-[-2px] rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5"
             aria-hidden="true"
           />
         </div>
