@@ -2,8 +2,6 @@
 
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { Send } from "lucide-react";
-import { Button } from "@/components/ui";
 import type { SearchAreaItem, SearchCategoryItem } from "@/features/search/types";
 import { submitServiceRequestAction } from "../actions";
 import {
@@ -17,6 +15,9 @@ import { resolveInitialArea, resolveInitialCategory } from "../utils";
 import { validateServiceRequestInput } from "../validation";
 import { RequestFormFields } from "./RequestFormFields";
 import { RequestSuccessCard } from "./RequestSuccessCard";
+import { RequestFormSubmitSection } from "./RequestFormSubmitSection";
+
+const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
 
 interface RequestTechnicianFormProps {
   categories: SearchCategoryItem[];
@@ -84,6 +85,9 @@ function RequestTechnicianFormInner({
     React.useState<PreferredTimeOption>("asap");
   const [description, setDescription] = React.useState(initialDescription);
   const [website, setWebsite] = React.useState("");
+  const [captchaToken, setCaptchaToken] = React.useState("");
+  const [captchaResetKey, setCaptchaResetKey] = React.useState(0);
+  const [captchaError, setCaptchaError] = React.useState<string | null>(null);
 
   const [fieldErrors, setFieldErrors] =
     React.useState<ServiceRequestFieldErrors>({});
@@ -110,6 +114,9 @@ function RequestTechnicianFormInner({
     setPreferredTime("asap");
     setDescription(initialDescription);
     setWebsite("");
+    setCaptchaToken("");
+    setCaptchaResetKey((prev) => prev + 1);
+    setCaptchaError(null);
     setFieldErrors({});
     setFormError(null);
     setSubmittedSummary(null);
@@ -119,6 +126,7 @@ function RequestTechnicianFormInner({
     e.preventDefault();
     if (isSubmitting) return;
     setFormError(null);
+    setCaptchaError(null);
 
     const input = {
       clientName,
@@ -130,12 +138,18 @@ function RequestTechnicianFormInner({
       preferredTime,
       description,
       website,
+      captchaToken,
     };
 
     const { data, fieldErrors: clientErrors, isValid } =
       validateServiceRequestInput(input);
     if (!isValid) {
       setFieldErrors(clientErrors);
+      return;
+    }
+
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setCaptchaError("يرجى إتمام التحقق الأمني أولاً.");
       return;
     }
 
@@ -168,8 +182,12 @@ function RequestTechnicianFormInner({
       setFormError(
         result.error || "تعذر إرسال الطلب حالياً. يرجى المحاولة مرة أخرى."
       );
+      setCaptchaToken("");
+      setCaptchaResetKey((prev) => prev + 1);
     } catch {
       setFormError("حدث خطأ في الاتصال. يرجى المحاولة مرة أخرى بعد قليل.");
+      setCaptchaToken("");
+      setCaptchaResetKey((prev) => prev + 1);
     } finally {
       setIsSubmitting(false);
     }
@@ -181,16 +199,18 @@ function RequestTechnicianFormInner({
     );
   }
 
+  const makeSetter = <T,>(setter: React.Dispatch<React.SetStateAction<T>>, field: keyof ServiceRequestFieldErrors) => (value: T) => {
+    setter(value);
+    clearError(field);
+  };
+
   return (
     <section
       aria-labelledby="request-form-title"
       className="rounded-[var(--radius-card)] border border-border bg-card p-5 sm:p-7 shadow-[var(--card-shadow)] space-y-5 text-start"
     >
       <div className="space-y-1">
-        <h2
-          id="request-form-title"
-          className="text-lg font-bold text-foreground"
-        >
+        <h2 id="request-form-title" className="text-lg font-bold text-foreground">
           سجّل طلبك السريع
         </h2>
         <p className="text-xs sm:text-sm text-muted-foreground">
@@ -200,26 +220,14 @@ function RequestTechnicianFormInner({
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {formError && (
-          <div
-            role="alert"
-            className="rounded-xl border border-danger bg-danger/10 px-4 py-3 text-xs sm:text-sm font-semibold text-danger leading-relaxed"
-          >
+          <div role="alert" className="rounded-xl border border-danger bg-danger/10 px-4 py-3 text-xs sm:text-sm font-semibold text-danger leading-relaxed">
             {formError}
           </div>
         )}
 
-        {/* حقل فخ مخفي لمنع الإرسال الآلي */}
         <div className="hidden" aria-hidden="true">
           <label htmlFor={honeypotId}>الموقع الإلكتروني</label>
-          <input
-            id={honeypotId}
-            name="website"
-            type="text"
-            tabIndex={-1}
-            autoComplete="off"
-            value={website}
-            onChange={(e) => setWebsite(e.target.value)}
-          />
+          <input id={honeypotId} name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
         </div>
 
         <RequestFormFields
@@ -234,14 +242,8 @@ function RequestTechnicianFormInner({
           description={description}
           fieldErrors={fieldErrors}
           isSubmitting={isSubmitting}
-          onClientNameChange={(value) => {
-            setClientName(value);
-            clearError("clientName");
-          }}
-          onClientPhoneChange={(value) => {
-            setClientPhone(value);
-            clearError("clientPhone");
-          }}
+          onClientNameChange={makeSetter(setClientName, "clientName")}
+          onClientPhoneChange={makeSetter(setClientPhone, "clientPhone")}
           onCategoryChange={(value) => {
             setSelectedCategory(value);
             if (value !== OTHER_CATEGORY_VALUE) {
@@ -250,34 +252,23 @@ function RequestTechnicianFormInner({
             }
             clearError("categoryId");
           }}
-          onCustomCategoryChange={(value) => {
-            setCustomCategory(value);
-            clearError("customCategory");
-          }}
-          onAreaChange={(value) => {
-            setAreaId(value);
-            clearError("areaId");
-          }}
-          onPreferredTimeChange={(value) => {
-            setPreferredTime(value);
-            clearError("preferredTime");
-          }}
-          onDescriptionChange={(value) => {
-            setDescription(value);
-            clearError("description");
-          }}
+          onCustomCategoryChange={makeSetter(setCustomCategory, "customCategory")}
+          onAreaChange={makeSetter(setAreaId, "areaId")}
+          onPreferredTimeChange={makeSetter(setPreferredTime, "preferredTime")}
+          onDescriptionChange={makeSetter(setDescription, "description")}
         />
 
-        <Button
-          type="submit"
-          variant="primary"
-          isLoading={isSubmitting}
-          loadingText="جاري تسجيل الطلب..."
-          className="w-full"
-          icon={<Send className="size-4" strokeWidth={2} />}
-        >
-          إرسال طلب الفني
-        </Button>
+        <RequestFormSubmitSection
+          turnstileSiteKey={TURNSTILE_SITE_KEY}
+          captchaToken={captchaToken}
+          captchaResetKey={captchaResetKey}
+          captchaError={captchaError}
+          isSubmitting={isSubmitting}
+          onCaptchaTokenChange={(token) => {
+            setCaptchaToken(token);
+            if (token && captchaError) setCaptchaError(null);
+          }}
+        />
       </form>
     </section>
   );

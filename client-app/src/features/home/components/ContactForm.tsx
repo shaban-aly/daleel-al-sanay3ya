@@ -15,6 +15,9 @@ import {
 import { submitContactMessageAction } from "../actions";
 import { CONTACT_SUBJECT_OPTIONS, type ContactFieldErrors } from "../types";
 import { MAX_CONTACT_MESSAGE_LENGTH, validateContactInput } from "../validation";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
+
+const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
 
 export function ContactForm() {
   const messageId = React.useId();
@@ -26,6 +29,9 @@ export function ContactForm() {
   const [subject, setSubject] = React.useState<string>(CONTACT_SUBJECT_OPTIONS[0]);
   const [message, setMessage] = React.useState("");
   const [website, setWebsite] = React.useState("");
+  const [captchaToken, setCaptchaToken] = React.useState("");
+  const [captchaResetKey, setCaptchaResetKey] = React.useState(0);
+  const [captchaError, setCaptchaError] = React.useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = React.useState<ContactFieldErrors>({});
   const [formError, setFormError] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -42,6 +48,9 @@ export function ContactForm() {
     setSubject(CONTACT_SUBJECT_OPTIONS[0]);
     setMessage("");
     setWebsite("");
+    setCaptchaToken("");
+    setCaptchaResetKey((prev) => prev + 1);
+    setCaptchaError(null);
     setFieldErrors({});
     setFormError(null);
     setIsSubmitted(false);
@@ -51,6 +60,7 @@ export function ContactForm() {
     e.preventDefault();
     if (isSubmitting) return;
     setFormError(null);
+    setCaptchaError(null);
 
     const { fieldErrors: clientErrors, isValid } = validateContactInput({
       senderName,
@@ -63,6 +73,11 @@ export function ContactForm() {
       return;
     }
 
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setCaptchaError("يرجى إتمام التحقق الأمني أولاً.");
+      return;
+    }
+
     setFieldErrors({});
     setIsSubmitting(true);
     try {
@@ -72,6 +87,7 @@ export function ContactForm() {
         subject,
         message,
         website,
+        captchaToken,
       });
 
       if (result.success) {
@@ -81,8 +97,12 @@ export function ContactForm() {
 
       if (result.fieldErrors) setFieldErrors(result.fieldErrors);
       setFormError(result.error || "تعذر إرسال الرسالة، يرجى المحاولة مرة أخرى.");
+      setCaptchaToken("");
+      setCaptchaResetKey((prev) => prev + 1);
     } catch {
       setFormError("حدث خطأ في الاتصال. يرجى المحاولة مرة أخرى بعد قليل.");
+      setCaptchaToken("");
+      setCaptchaResetKey((prev) => prev + 1);
     } finally {
       setIsSubmitting(false);
     }
@@ -218,6 +238,18 @@ export function ContactForm() {
           }}
         />
       </div>
+
+      {TURNSTILE_SITE_KEY && (
+        <TurnstileWidget
+          siteKey={TURNSTILE_SITE_KEY}
+          onTokenChange={(token) => {
+            setCaptchaToken(token);
+            if (token && captchaError) setCaptchaError(null);
+          }}
+          resetKey={captchaResetKey}
+          error={captchaError || undefined}
+        />
+      )}
 
       <Button
         type="submit"

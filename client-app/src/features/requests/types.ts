@@ -27,6 +27,7 @@ export interface ServiceRequestFormInput {
   preferredTime: PreferredTimeOption;
   description: string;
   website?: string;
+  captchaToken?: string;
 }
 
 export interface ServiceRequestFieldErrors {

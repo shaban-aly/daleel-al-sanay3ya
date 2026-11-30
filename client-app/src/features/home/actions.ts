@@ -1,6 +1,7 @@
 "use server";
 
 import { createPublicClient } from "@/lib/supabase/public";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import type { ContactFormInput, ContactSubmitResult } from "./types";
 import { validateContactInput } from "./validation";
 
@@ -20,6 +21,11 @@ export async function submitContactMessageAction(
       error: "يرجى مراجعة البيانات المدخلة وتصحيح الأخطاء الظاهرة.",
       fieldErrors,
     };
+  }
+
+  const verifyResult = await verifyTurnstileToken(input.captchaToken);
+  if (!verifyResult.ok) {
+    return { success: false, error: verifyResult.error };
   }
 
   try {

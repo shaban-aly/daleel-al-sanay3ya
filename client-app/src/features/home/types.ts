@@ -19,6 +19,7 @@ export interface ContactFormInput {
   subject: string;
   message: string;
   website?: string;
+  captchaToken?: string;
 }
 
 export interface ContactFieldErrors {

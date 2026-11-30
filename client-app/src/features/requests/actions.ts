@@ -1,6 +1,7 @@
 "use server";
 
 import { createPublicClient } from "@/lib/supabase/public";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import type {
   ServiceRequestFormInput,
   ServiceRequestSubmitResult,
@@ -31,6 +32,11 @@ export async function submitServiceRequestAction(
       error: "يرجى مراجعة البيانات المدخلة وتصحيح الحقول المطلوبة.",
       fieldErrors,
     };
+  }
+
+  const verifyResult = await verifyTurnstileToken(input.captchaToken);
+  if (!verifyResult.ok) {
+    return { success: false, error: verifyResult.error };
   }
 
   try {
