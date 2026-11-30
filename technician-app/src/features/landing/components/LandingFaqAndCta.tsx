@@ -6,7 +6,7 @@ const FAQ_ITEMS = [
   {
     question: `هل لازم أدفع ${formatMetricNumber(500)} جنيه دلوقتي؟`,
     answer:
-      "لا تماماً. التسجيل ومراجعة وش البطاقة مجاناً — لا تدفع أي مبلغ إلا بعد موافقة الإدارة على حسابك. بعد الاعتماد تختار الباقة المناسبة وتحوّل المبلغ عبر فودافون كاش أو إنستاباي للظهور في الدليل.",
+      "لا تماماً. التسجيل ومراجعة وجه البطاقة مجاناً — لا تدفع أي مبلغ إلا بعد موافقة الإدارة على حسابك. بعد الاعتماد تختار الباقة المناسبة وتحوّل المبلغ عبر فودافون كاش أو إنستاباي للظهور في الدليل.",
   },
   {
     question: "هل فيه عمولة على الشغل؟",
@@ -16,7 +16,7 @@ const FAQ_ITEMS = [
   {
     question: "ليه صورة البطاقة ومين بيشوفها؟",
     answer:
-      "صورة وش البطاقة بتتطلب مرة واحدة وقت التسجيل لتأكيد الهوية الحقيقية ومنع الحسابات الوهمية. الصورة مشفرة ومقفولة للإدارة فقط ومستحيل تظهر للعملاء أو لأي شخص.",
+      "صورة وجه البطاقة بتتطلب مرة واحدة وقت التسجيل لتأكيد الهوية الحقيقية ومنع الحسابات الوهمية. الصورة مشفرة ومقفولة للإدارة فقط ومستحيل تظهر للعملاء أو لأي شخص.",
   },
   {
     question: "إزاي أفعّل أو أجدد اشتراكي؟",
@@ -43,33 +43,33 @@ export function LandingFaqAndCta() {
       >
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5">
           <div className="space-y-1.5 text-start">
-          <h2
-            id="faq-heading"
-            className="text-xl sm:text-2xl font-bold text-foreground"
-          >
-            أسئلة بتتكرر قبل التسجيل
-          </h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            إجابات سريعة وواضحة عن كل التفاصيل اللي بتهمك قبل ما تبدأ.
-          </p>
-        </div>
+            <h2
+              id="faq-heading"
+              className="text-xl sm:text-2xl font-bold text-foreground"
+            >
+              أسئلة بتتكرر قبل التسجيل
+            </h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              إجابات سريعة وواضحة عن كل التفاصيل اللي بتهمك قبل ما تبدأ.
+            </p>
+          </div>
 
-        <div className="rounded-card border border-border bg-card divide-y divide-border overflow-hidden">
-          {FAQ_ITEMS.map((item) => (
-            <details key={item.question} className="group">
-              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-start text-sm sm:text-base font-bold text-foreground select-none transition-colors hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
-                <span>{item.question}</span>
-                <ChevronDown
-                  className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              </summary>
-              <div className="px-4 sm:px-5 pb-4 pt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed text-start border-t border-border/60 bg-elevated/30">
-                {item.answer}
-              </div>
-            </details>
-          ))}
+          <div className="rounded-card border border-border bg-card divide-y divide-border overflow-hidden">
+            {FAQ_ITEMS.map((item) => (
+              <details key={item.question} className="group">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-start text-sm sm:text-base font-bold text-foreground select-none transition-colors hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+                  <span>{item.question}</span>
+                  <ChevronDown
+                    className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                </summary>
+                <div className="px-4 sm:px-5 pb-4 pt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed text-start border-t border-border/60 bg-elevated/30">
+                  {item.answer}
+                </div>
+              </details>
+            ))}
           </div>
         </div>
       </section>

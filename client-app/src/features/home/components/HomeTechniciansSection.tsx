@@ -32,7 +32,7 @@ export function HomeTechniciansSection({
             أحدث الصنايعية <span className="text-accent">المعتمدين</span> بالسويس
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            فنيون تم التحقق من هوياتهم الشخصية لضمان تواصل مباشر وآمن
+            صنايعية تم التحقق من هوياتهم الشخصية لضمان تواصل مباشر وآمن
           </p>
         </div>
 

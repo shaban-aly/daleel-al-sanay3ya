@@ -51,7 +51,7 @@ export function LandingHero({ clientAppUrl }: LandingHeroProps) {
               </li>
               <li className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="size-4 shrink-0 text-action-text" strokeWidth={2} aria-hidden="true" />
-                <span>مراجعة وش البطاقة مجاناً</span>
+                <span>مراجعة واعتماد الحساب مجاناً</span>
               </li>
               <li className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="size-4 shrink-0 text-action-text" strokeWidth={2} aria-hidden="true" />

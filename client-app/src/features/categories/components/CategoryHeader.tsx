@@ -34,11 +34,11 @@ export function CategoryHeader({
             <LayoutGrid className="size-5" aria-hidden="true" />
           </div>
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">
-            التصنيفات والمهن الحرفية بالسويس
+            التصنيفات والمهن بالسويس
           </h1>
         </div>
         <p className="max-w-2xl text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          تصفح جميع التخصصات المتاحة في دليل الصنايعية وتواصل مباشرة مع أمهر الفنيين المعتمدين بالسويس.
+          تصفح جميع التخصصات المتاحة في دليل الصنايعية وتواصل مباشرة مع أمهر الصنايعية المعتمدين بالسويس.
         </p>
       </div>
 

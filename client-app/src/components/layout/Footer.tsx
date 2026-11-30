@@ -172,7 +172,7 @@ export async function Footer() {
         {/* شريط حقوق النشر السفلي */}
         <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
           <p>
-            © <span className="tabular-nums">{currentYear}</span> {APP_NAME} — جميع الفنيين معتمدون
+            © <span className="tabular-nums">{currentYear}</span> {APP_NAME} — جميع الصنايعية معتمدون
           </p>
           <p className="text-xs">
             الدليل العام المباشر لمحافظة السويس

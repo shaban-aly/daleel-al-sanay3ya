@@ -144,7 +144,7 @@ export function HomeHero({ stats }: HomeHeroProps) {
             <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-action text-on-action">
               <ShieldCheck className="size-3.5" aria-hidden="true" />
             </span>
-            <span>فنيون معتمدون وتم التحقق منهم</span>
+            <span>صنايعية معتمدون وتم التحقق منهم</span>
           </div>
           <span className="hidden sm:inline text-border" aria-hidden="true">•</span>
           <div className="flex items-center gap-1.5">

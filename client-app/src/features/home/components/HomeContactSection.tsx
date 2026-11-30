@@ -98,7 +98,7 @@ export async function HomeContactSection() {
             </div>
 
             <p className="text-xs text-muted-foreground leading-relaxed pt-3 border-t border-border">
-              المنصة مجانية 100% لأهل السويس، وتهدف لتسهيل الوصول المباشر بين العميل والفني بدون أي وسيط أو عمولة.
+              المنصة مجانية 100% لأهل السويس، وتهدف لتسهيل الوصول المباشر بين العميل والصنايعي بدون أي وسيط أو عمولة.
             </p>
           </div>
 

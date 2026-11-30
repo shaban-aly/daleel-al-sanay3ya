@@ -219,7 +219,7 @@ export function RequestFormFields({
           name="description"
           rows={3}
           maxLength={MAX_REQUEST_DESCRIPTION_LENGTH}
-          placeholder="اكتب تفاصيل العطل أو الشغل المطلوب لتسهيل الترشيح..."
+          placeholder="اكتب تفاصيل العطل أو الشغل المطلوب..."
           value={description}
           disabled={isSubmitting}
           error={fieldErrors.description}

@@ -222,7 +222,7 @@ function RequestTechnicianFormInner({
           سجّل طلبك السريع
         </h2>
         <p className="text-xs sm:text-sm text-muted-foreground">
-          املأ البيانات الأساسية التالية وسيتم إعطاؤك رقماً مرجعياً فورياً لمتابعة الطلب.
+          املأ البيانات الأساسية التالية وسيتم التواصل معك فوراً.
         </p>
       </div>
 

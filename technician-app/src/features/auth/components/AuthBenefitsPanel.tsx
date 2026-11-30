@@ -20,7 +20,7 @@ const READINESS_ITEMS: ChecklistItem[] = [
   {
     id: "id-card",
     icon: IdCard,
-    title: "صورة واضحة لوش البطاقة الشخصية فقط",
+    title: "صورة واضحة لوجه البطاقة الشخصية فقط",
     description:
       "سرية ومشفرة للمراجعة اليدوية وتأكيد الهوية، ولا تظهر للعملاء نهائياً.",
     tone: "accent",
