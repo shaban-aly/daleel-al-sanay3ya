@@ -18,8 +18,10 @@ import {
   DEFAULT_OG_IMAGE,
   DEFAULT_OG_IMAGE_WIDTH,
   DEFAULT_OG_IMAGE_HEIGHT,
+  getAdminContact,
   getSiteUrl,
 } from "@/lib/constants";
+import { getPublicAppSettings } from "@/lib/settings";
 import "./globals.css";
 
 const cairo = Cairo({
@@ -73,12 +75,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
+  const publicSettings = await getPublicAppSettings();
+  const adminContact = getAdminContact({
+    phone: publicSettings.admin_phone,
+    whatsapp: publicSettings.admin_whatsapp,
+  });
 
   return (
     <html
@@ -103,7 +110,7 @@ export default function RootLayout({
           </main>
           <Footer />
           <MobileBottomNav />
-          <FloatingWhatsAppButton />
+          <FloatingWhatsAppButton whatsappLink={adminContact.whatsappLink} />
           <ScrollToTopButton />
           <SearchModal />
           <FavoritesSync />

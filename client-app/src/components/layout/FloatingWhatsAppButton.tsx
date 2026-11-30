@@ -4,9 +4,15 @@ import { usePathname } from "next/navigation";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { getAdminContact } from "@/lib/constants";
 
-export function FloatingWhatsAppButton() {
+interface FloatingWhatsAppButtonProps {
+  whatsappLink?: string;
+}
+
+export function FloatingWhatsAppButton({
+  whatsappLink,
+}: FloatingWhatsAppButtonProps) {
   const pathname = usePathname();
-  const adminContact = getAdminContact();
+  const resolvedWhatsappLink = whatsappLink || getAdminContact().whatsappLink;
 
   // إخفاء زر واتساب الإدارة في صفحة بروفايل الفني وصفحة طلب فني لمنع التشتيت
   if (
@@ -19,7 +25,7 @@ export function FloatingWhatsAppButton() {
   return (
     <div className="fixed bottom-20 lg:bottom-6 end-4 sm:end-6 z-40">
       <a
-        href={adminContact.whatsappLink}
+        href={resolvedWhatsappLink}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="تواصل مع إدارة دليل الصنايعية عبر واتساب"

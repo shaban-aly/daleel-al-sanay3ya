@@ -1,3 +1,5 @@
+import { formatEgyptianWhatsAppUrl, formatTelUrl } from "./utils";
+
 /**
  * الثوابت المركزية لتطبيق الدليل العام للعملاء
  */
@@ -21,6 +23,9 @@ export const ADMIN_PHONE_NUMBER = "01019979315";
 // رقم الواتساب بالصيغة الدولية بدون '+'
 export const ADMIN_WHATSAPP_NUMBER = "201019979315";
 
+// عدد الأيام الافتراضي لتنبيه قرب انتهاء الاشتراك
+export const DEFAULT_EXPIRING_SOON_DAYS = 5;
+
 export interface AdminContactInfo {
   phone: string;
   whatsapp: string;
@@ -30,14 +35,24 @@ export interface AdminContactInfo {
 
 /**
  * جلب بيانات التواصل المركزية مع إدارة دليل الصنايعية
+ * مع دعم تمرير القيم الديناميكية من إعدادات المنصة العامة
  */
-export function getAdminContact(): AdminContactInfo {
-  const defaultMessage = "السلام عليكم، محتاج مساعدة أو استفسار بخصوص دليل الصنايعية بالسويس.";
+export function getAdminContact(overrides?: {
+  phone?: string | null;
+  whatsapp?: string | null;
+}): AdminContactInfo {
+  const defaultMessage =
+    "السلام عليكم، محتاج مساعدة أو استفسار بخصوص دليل الصنايعية بالسويس.";
+  const phone = overrides?.phone?.trim() || ADMIN_PHONE_NUMBER;
+  const whatsapp = overrides?.whatsapp?.trim() || ADMIN_WHATSAPP_NUMBER;
+
   return {
-    phone: ADMIN_PHONE_NUMBER,
-    whatsapp: ADMIN_WHATSAPP_NUMBER,
-    whatsappLink: `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(defaultMessage)}`,
-    phoneLink: `tel:${ADMIN_PHONE_NUMBER}`,
+    phone,
+    whatsapp,
+    whatsappLink:
+      formatEgyptianWhatsAppUrl(whatsapp, defaultMessage) ||
+      `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(defaultMessage)}`,
+    phoneLink: formatTelUrl(phone) || `tel:${ADMIN_PHONE_NUMBER}`,
   };
 }
 

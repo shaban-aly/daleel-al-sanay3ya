@@ -2,11 +2,16 @@ import Link from "next/link";
 import { Headphones, MessageSquareText, Phone, Wrench } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { getAdminContact } from "@/lib/constants";
+import { getPublicAppSettings } from "@/lib/settings";
 import { formatPhoneNumber } from "@/lib/utils";
 import { ContactForm } from "./ContactForm";
 
-export function HomeContactSection() {
-  const adminContact = getAdminContact();
+export async function HomeContactSection() {
+  const publicSettings = await getPublicAppSettings();
+  const adminContact = getAdminContact({
+    phone: publicSettings.admin_phone,
+    whatsapp: publicSettings.admin_whatsapp,
+  });
   const formattedPhone = formatPhoneNumber(adminContact.phone);
 
   return (

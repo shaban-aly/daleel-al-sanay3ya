@@ -9,19 +9,24 @@ import {
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import type { LegalDoc } from "../data";
 import { getAdminContact } from "@/lib/constants";
+import { getPublicAppSettings } from "@/lib/settings";
 import { formatPhoneNumber } from "@/lib/utils";
 
 interface LegalPageProps {
   doc: LegalDoc;
 }
 
-export function LegalPage({ doc }: LegalPageProps) {
+export async function LegalPage({ doc }: LegalPageProps) {
   const isPrivacy = doc.slug === "privacy";
   const companionLink = isPrivacy
     ? { href: "/terms", label: "الشروط والأحكام" }
     : { href: "/privacy", label: "سياسة الخصوصية" };
 
-  const adminContact = getAdminContact();
+  const publicSettings = await getPublicAppSettings();
+  const adminContact = getAdminContact({
+    phone: publicSettings.admin_phone,
+    whatsapp: publicSettings.admin_whatsapp,
+  });
 
   return (
     <div className="min-h-screen">

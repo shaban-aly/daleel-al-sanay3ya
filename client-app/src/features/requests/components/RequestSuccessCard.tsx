@@ -11,6 +11,7 @@ import type { ServiceRequestWhatsAppSummary } from "../types";
 interface RequestSuccessCardProps {
   summary: ServiceRequestWhatsAppSummary;
   onReset: () => void;
+  adminWhatsapp?: string;
 }
 
 function buildWhatsAppConfirmationMessage(
@@ -39,9 +40,10 @@ function buildWhatsAppConfirmationMessage(
 export function RequestSuccessCard({
   summary,
   onReset,
+  adminWhatsapp,
 }: RequestSuccessCardProps) {
   const whatsappUrl = formatEgyptianWhatsAppUrl(
-    ADMIN_WHATSAPP_NUMBER,
+    adminWhatsapp?.trim() || ADMIN_WHATSAPP_NUMBER,
     buildWhatsAppConfirmationMessage(summary)
   );
 

@@ -22,11 +22,13 @@ const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").tr
 interface RequestTechnicianFormProps {
   categories: SearchCategoryItem[];
   areas: SearchAreaItem[];
+  adminWhatsapp?: string;
 }
 
 export function RequestTechnicianForm({
   categories,
   areas,
+  adminWhatsapp,
 }: RequestTechnicianFormProps) {
   const searchParams = useSearchParams();
   const categoryParam = searchParams.get("category");
@@ -39,6 +41,7 @@ export function RequestTechnicianForm({
       key={formKey}
       categories={categories}
       areas={areas}
+      adminWhatsapp={adminWhatsapp}
       categoryParam={categoryParam}
       areaParam={areaParam}
       queryParam={queryParam}
@@ -55,6 +58,7 @@ interface RequestTechnicianFormInnerProps extends RequestTechnicianFormProps {
 function RequestTechnicianFormInner({
   categories,
   areas,
+  adminWhatsapp,
   categoryParam,
   areaParam,
   queryParam,
@@ -195,7 +199,11 @@ function RequestTechnicianFormInner({
 
   if (submittedSummary) {
     return (
-      <RequestSuccessCard summary={submittedSummary} onReset={handleReset} />
+      <RequestSuccessCard
+        summary={submittedSummary}
+        onReset={handleReset}
+        adminWhatsapp={adminWhatsapp}
+      />
     );
   }
 

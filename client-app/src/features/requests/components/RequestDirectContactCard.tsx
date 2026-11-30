@@ -1,10 +1,15 @@
 import { Headphones, Phone, ShieldCheck } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { getAdminContact } from "@/lib/constants";
+import { getPublicAppSettings } from "@/lib/settings";
 import { formatEgyptianWhatsAppUrl, formatPhoneNumber } from "@/lib/utils";
 
-export function RequestDirectContactCard() {
-  const adminContact = getAdminContact();
+export async function RequestDirectContactCard() {
+  const publicSettings = await getPublicAppSettings();
+  const adminContact = getAdminContact({
+    phone: publicSettings.admin_phone,
+    whatsapp: publicSettings.admin_whatsapp,
+  });
   const formattedPhone = formatPhoneNumber(adminContact.phone);
   const requestWhatsAppUrl = formatEgyptianWhatsAppUrl(
     adminContact.whatsapp,

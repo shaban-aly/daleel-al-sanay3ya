@@ -6,6 +6,7 @@ import {
   RequestTechnicianForm,
 } from "@/features/requests";
 import { APP_NAME } from "@/lib/constants";
+import { getPublicAppSettings } from "@/lib/settings";
 
 const REQUEST_PAGE_TITLE = `اطلب فني عبر المنصة | ${APP_NAME}`;
 const REQUEST_PAGE_DESCRIPTION =
@@ -50,13 +51,20 @@ function RequestFormFallback() {
 }
 
 export default async function RequestTechnicianPage() {
-  const { categories, areas } = await getRequestFormOptions();
+  const [{ categories, areas }, publicSettings] = await Promise.all([
+    getRequestFormOptions(),
+    getPublicAppSettings(),
+  ]);
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-10 space-y-6">
       <RequestDirectContactCard />
       <Suspense fallback={<RequestFormFallback />}>
-        <RequestTechnicianForm categories={categories} areas={areas} />
+        <RequestTechnicianForm
+          categories={categories}
+          areas={areas}
+          adminWhatsapp={publicSettings.admin_whatsapp}
+        />
       </Suspense>
     </div>
   );

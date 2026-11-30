@@ -7,6 +7,7 @@ const ALLOWED_STATIC_TAGS = new Set([
   "taxonomy:categories",
   "taxonomy:areas",
   "home:featured",
+  "settings:public",
 ]);
 
 /**

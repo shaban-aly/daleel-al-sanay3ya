@@ -10,11 +10,16 @@ import {
   DEVELOPER_NAME,
   DEVELOPER_WEBSITE_URL,
 } from "@/lib/constants";
+import { getPublicAppSettings } from "@/lib/settings";
 import { formatPhoneNumber } from "@/lib/utils";
 
-export function Footer() {
+export async function Footer() {
   const currentYear = new Date().getFullYear();
-  const adminContact = getAdminContact();
+  const publicSettings = await getPublicAppSettings();
+  const adminContact = getAdminContact({
+    phone: publicSettings.admin_phone,
+    whatsapp: publicSettings.admin_whatsapp,
+  });
   const portalUrl = getTechnicianPortalUrl();
 
   return (
