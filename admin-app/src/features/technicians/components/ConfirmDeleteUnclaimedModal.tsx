@@ -26,8 +26,9 @@ export const ConfirmDeleteUnclaimedModal: React.FC<
   modalError,
   onClearError,
 }) => {
-  if (!technician || technician.user_id !== null) return null;
+  if (!technician) return null;
 
+  const isClaimedAccount = technician.user_id !== null;
   const remainingDays =
     technician.is_subscription_active &&
     technician.days_remaining !== null &&
@@ -47,7 +48,11 @@ export const ConfirmDeleteUnclaimedModal: React.FC<
           <span>تأكيد الحذف النهائي للصنايعي</span>
         </div>
       }
-      description={`حذف نهائي للسجل المضاف إدارياً: ${technician.full_name}`}
+      description={
+        isClaimedAccount
+          ? `حذف نهائي لحساب الصنايعي: ${technician.full_name}`
+          : `حذف نهائي للسجل المضاف إدارياً: ${technician.full_name}`
+      }
       footer={
         <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 w-full">
           <Button
@@ -105,9 +110,20 @@ export const ConfirmDeleteUnclaimedModal: React.FC<
             <span>تحذير: هذا الإجراء نهائي ولا يمكن التراجع عنه!</span>
           </p>
           <p className="text-foreground leading-relaxed">
-            سيتم حذف ملف الصنايعي <strong>{technician.full_name}</strong>{" "}
-            نهائياً من قاعدة البيانات مع إزالة صورته الشخصية وجميع تقييماته
-            وإحصائياته المرتبطة.
+            {isClaimedAccount ? (
+              <>
+                سيتم حذف ملف الصنايعي <strong>{technician.full_name}</strong>{" "}
+                نهائياً من قاعدة البيانات مع إزالة صورته الشخصية، صورة البطاقة
+                الشخصية، صور إيصالات الاشتراك، وجميع تقييماته وطلبات الاشتراك
+                وإحصائياته المرتبطة.
+              </>
+            ) : (
+              <>
+                سيتم حذف ملف الصنايعي <strong>{technician.full_name}</strong>{" "}
+                نهائياً من قاعدة البيانات مع إزالة صورته الشخصية وجميع تقييماته
+                وإحصائياته المرتبطة.
+              </>
+            )}
           </p>
         </div>
 

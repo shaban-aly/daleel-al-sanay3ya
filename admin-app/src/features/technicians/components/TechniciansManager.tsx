@@ -51,10 +51,11 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
     handleApprove,
     handleReject,
     handleExtendSubscription,
+    handleCancelSubscription,
     handleToggleActive,
     handleToggleVerified,
     handleMarkExpiryReminded,
-    handleDeleteUnclaimed,
+    handleDeleteTechnician,
     handleUpdateTechnician,
   } = useTechnicianActions(initialTechnicians, categories, areas);
 
@@ -157,10 +158,13 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
         onOpenVerification={(tech) => filters.openModal("verify", tech.id)}
         onOpenEngagement={(tech) => filters.openModal("engagement", tech.id)}
         onOpenExtend={(tech) => filters.openModal("extend", tech.id)}
+        onOpenCancelSubscription={(tech) =>
+          filters.openModal("cancel-sub", tech.id)
+        }
         onToggleActive={handleToggleActive}
         onToggleVerified={handleToggleVerified}
         onMarkExpiryReminded={handleMarkExpiryReminded}
-        onOpenDeleteUnclaimed={(tech) => filters.openModal("delete", tech.id)}
+        onOpenDelete={(tech) => filters.openModal("delete", tech.id)}
         isProcessing={isProcessing}
       />
 
@@ -203,9 +207,18 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
             setModalError
           );
         }}
-        onDeleteUnclaimed={(tech) => {
+        onCancelSubscription={(tech, adminNote) => {
           setModalError(null);
-          return handleDeleteUnclaimed(
+          return handleCancelSubscription(
+            tech,
+            adminNote,
+            handleModalActionSuccess,
+            setModalError
+          );
+        }}
+        onDeleteTechnician={(tech) => {
+          setModalError(null);
+          return handleDeleteTechnician(
             tech,
             handleModalActionSuccess,
             setModalError

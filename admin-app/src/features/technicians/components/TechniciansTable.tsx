@@ -35,10 +35,11 @@ export interface TechniciansTableProps {
   onOpenVerification: (tech: TechnicianListItem) => void;
   onOpenEngagement: (tech: TechnicianListItem) => void;
   onOpenExtend: (tech: TechnicianListItem) => void;
+  onOpenCancelSubscription: (tech: TechnicianListItem) => void;
   onToggleActive: (tech: TechnicianListItem) => void;
   onToggleVerified: (tech: TechnicianListItem) => void;
   onMarkExpiryReminded: (tech: TechnicianListItem) => void;
-  onOpenDeleteUnclaimed: (tech: TechnicianListItem) => void;
+  onOpenDelete: (tech: TechnicianListItem) => void;
   isProcessing: boolean;
 }
 
@@ -51,10 +52,11 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
   onOpenVerification,
   onOpenEngagement,
   onOpenExtend,
+  onOpenCancelSubscription,
   onToggleActive,
   onToggleVerified,
   onMarkExpiryReminded,
-  onOpenDeleteUnclaimed,
+  onOpenDelete,
   isProcessing,
 }) => {
   if (technicians.length === 0) {
@@ -244,10 +246,11 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                       onOpenVerification={onOpenVerification}
                       onOpenEngagement={onOpenEngagement}
                       onOpenExtend={onOpenExtend}
+                      onOpenCancelSubscription={onOpenCancelSubscription}
                       onToggleActive={onToggleActive}
                       onToggleVerified={onToggleVerified}
                       onMarkExpiryReminded={onMarkExpiryReminded}
-                      onOpenDeleteUnclaimed={onOpenDeleteUnclaimed}
+                      onOpenDelete={onOpenDelete}
                       isProcessing={isProcessing}
                     />
                   </td>
@@ -265,10 +268,11 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
         onOpenVerification={onOpenVerification}
         onOpenEngagement={onOpenEngagement}
         onOpenExtend={onOpenExtend}
+        onOpenCancelSubscription={onOpenCancelSubscription}
         onToggleActive={onToggleActive}
         onToggleVerified={onToggleVerified}
         onMarkExpiryReminded={onMarkExpiryReminded}
-        onOpenDeleteUnclaimed={onOpenDeleteUnclaimed}
+        onOpenDelete={onOpenDelete}
         isProcessing={isProcessing}
       />
     </div>

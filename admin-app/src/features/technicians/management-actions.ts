@@ -136,20 +136,39 @@ type AdminSupabaseClient = Extract<
   { ok: true }
 >["supabase"];
 
+async function removePathsFromStorage(
+  supabase: AdminSupabaseClient,
+  bucket: "avatars" | "id-cards" | "receipts",
+  paths: Array<string | null | undefined>,
+  logLabel: string
+): Promise<void> {
+  const validPaths = Array.from(
+    new Set(
+      paths
+        .map((path) => sanitizeStoragePath(path))
+        .filter((path): path is string => Boolean(path))
+    )
+  );
+  if (validPaths.length === 0) return;
+
+  try {
+    const { error: removeError } = await supabase.storage
+      .from(bucket)
+      .remove(validPaths);
+    if (removeError) {
+      console.error(logLabel, removeError.message);
+    }
+  } catch (err) {
+    console.error(logLabel, err);
+  }
+}
+
 async function removeAvatarFromStorage(
   supabase: AdminSupabaseClient,
   path: string | null | undefined,
   logLabel: string
 ): Promise<void> {
-  const safePath = sanitizeStoragePath(path);
-  if (!safePath) return;
-
-  const { error: removeError } = await supabase.storage
-    .from("avatars")
-    .remove([safePath]);
-  if (removeError) {
-    console.error(logLabel, removeError.message);
-  }
+  await removePathsFromStorage(supabase, "avatars", [path], logLabel);
 }
 
 async function cleanupUnreferencedAdminAvatar(
@@ -637,10 +656,10 @@ export async function cleanupOrphanedAdminAvatarAction(
 }
 
 /**
- * حذف نهائي محمي لسجل صنايعي مضاف إدارياً فقط (user_id IS NULL)
- * ينظف الصورة الشخصية من avatars ويبطل وسوم كاش الدليل العام بدقة
+ * حذف نهائي محمي لسجل أي صنايعي عبر admin_delete_technician
+ * ينظف الصورة الشخصية والبطاقة والإيصالات من Storage ويبطل وسوم كاش الدليل العام بدقة
  */
-export async function deleteUnclaimedTechnicianAction(
+export async function deleteTechnicianAction(
   technicianId: string
 ): Promise<TechnicianActionResult<void>> {
   try {
@@ -655,14 +674,14 @@ export async function deleteUnclaimedTechnicianAction(
     }
 
     const { data, error } = await access.supabase.rpc(
-      "admin_delete_unclaimed_technician",
+      "admin_delete_technician",
       {
         p_technician_id: validId,
       }
     );
 
     if (error) {
-      console.error("Error deleting unclaimed technician:", error.message);
+      console.error("Error deleting technician:", error.message);
       return {
         success: false,
         error: mapMutationError(error, "فشل حذف حساب الصنايعي"),
@@ -671,37 +690,146 @@ export async function deleteUnclaimedTechnicianAction(
 
     const payload = (data && typeof data === "object" ? data : {}) as {
       avatar_url?: unknown;
+      id_card_path?: unknown;
+      receipt_paths?: unknown;
       category_slug?: unknown;
       was_publicly_visible?: unknown;
     };
 
-    const rawAvatarPath =
+    const avatarPath =
       typeof payload.avatar_url === "string" ? payload.avatar_url : null;
-    await removeAvatarFromStorage(
-      access.supabase,
-      rawAvatarPath,
-      "Failed to remove deleted technician avatar from storage:"
-    );
+    const idCardPath =
+      typeof payload.id_card_path === "string" ? payload.id_card_path : null;
+    const receiptPaths = Array.isArray(payload.receipt_paths)
+      ? payload.receipt_paths.filter(
+          (item): item is string => typeof item === "string"
+        )
+      : [];
+
+    await Promise.all([
+      removePathsFromStorage(
+        access.supabase,
+        "avatars",
+        [avatarPath],
+        "Failed to remove deleted technician avatar from storage:"
+      ),
+      removePathsFromStorage(
+        access.supabase,
+        "id-cards",
+        [idCardPath],
+        "Failed to remove deleted technician ID card from storage:"
+      ),
+      removePathsFromStorage(
+        access.supabase,
+        "receipts",
+        receiptPaths,
+        "Failed to remove deleted technician receipts from storage:"
+      ),
+    ]);
 
     revalidatePath("/technicians");
-    revalidatePath("/");
     revalidatePath("/subscriptions");
     revalidatePath("/reviews");
+    revalidatePath("/");
 
-    const categorySlug =
-      typeof payload.category_slug === "string" ? payload.category_slug : null;
-    const tags = buildTechnicianCacheTags(validId, categorySlug, {
-      includeListings: true,
-      includeCategoriesTaxonomy: Boolean(payload.was_publicly_visible),
-    });
-    await revalidateClientTags(tags);
+    if (Boolean(payload.was_publicly_visible)) {
+      const categorySlug =
+        typeof payload.category_slug === "string" ? payload.category_slug : null;
+      const tags = buildTechnicianCacheTags(validId, categorySlug, {
+        includeListings: true,
+        includeCategoriesTaxonomy: true,
+      });
+      await revalidateClientTags(tags);
+    }
 
     return { success: true };
   } catch (err) {
-    console.error("Exception in deleteUnclaimedTechnicianAction:", err);
+    console.error("Exception in deleteTechnicianAction:", err);
     return {
       success: false,
       error: "حدث خطأ غير متوقع أثناء حذف حساب الصنايعي",
+    };
+  }
+}
+
+export const deleteUnclaimedTechnicianAction = deleteTechnicianAction;
+
+/**
+ * إلغاء اشتراك الصنايعي يدوياً وإغلاق أي طلبات تجديد معلقة
+ */
+export async function cancelTechnicianSubscriptionAction(
+  technicianId: string,
+  adminNote?: string
+): Promise<TechnicianActionResult<{ subscription_ends_at: string }>> {
+  try {
+    const validId = parseValidUuid(technicianId);
+    if (!validId) {
+      return { success: false, error: "معرف الصنايعي غير صالح" };
+    }
+
+    const trimmedNote = adminNote?.trim() || null;
+    if (trimmedNote && trimmedNote.length > 1000) {
+      return {
+        success: false,
+        error: "ملاحظة الإدارة يجب ألا تتجاوز 1000 حرف",
+      };
+    }
+
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    const { data, error } = await access.supabase.rpc(
+      "admin_cancel_technician_subscription",
+      {
+        p_technician_id: validId,
+        p_admin_note: trimmedNote,
+      }
+    );
+
+    if (error) {
+      console.error("Error cancelling technician subscription:", error.message);
+      return {
+        success: false,
+        error: mapMutationError(error, "فشل إلغاء اشتراك الصنايعي"),
+      };
+    }
+
+    const payload = (data && typeof data === "object" ? data : {}) as {
+      subscription_ends_at?: unknown;
+      category_slug?: unknown;
+      was_publicly_visible?: unknown;
+    };
+
+    const subscriptionEndsAt =
+      typeof payload.subscription_ends_at === "string"
+        ? payload.subscription_ends_at
+        : new Date().toISOString();
+
+    revalidatePath("/technicians");
+    revalidatePath("/subscriptions");
+    revalidatePath("/");
+
+    if (Boolean(payload.was_publicly_visible)) {
+      const categorySlug =
+        typeof payload.category_slug === "string" ? payload.category_slug : null;
+      const tags = buildTechnicianCacheTags(validId, categorySlug, {
+        includeListings: true,
+        includeCategoriesTaxonomy: true,
+      });
+      await revalidateClientTags(tags);
+    }
+
+    return {
+      success: true,
+      data: { subscription_ends_at: subscriptionEndsAt },
+    };
+  } catch (err) {
+    console.error("Exception in cancelTechnicianSubscriptionAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء إلغاء اشتراك الصنايعي",
     };
   }
 }

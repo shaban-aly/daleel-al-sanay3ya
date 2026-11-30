@@ -7,6 +7,7 @@ export * from "./VerificationModal";
 export * from "./ExtendSubscriptionModal";
 export * from "./TechnicianEngagementModal";
 export * from "./ConfirmDeleteUnclaimedModal";
+export * from "./ConfirmCancelSubscriptionModal";
 export * from "./ExpiringWarningBanner";
 export * from "./AddTechnicianModal";
 export * from "./EditTechnicianModal";

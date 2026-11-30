@@ -8,6 +8,7 @@ import {
   MessageSquare,
   ClipboardList,
   Star,
+  Settings,
 } from "lucide-react";
 
 export interface NavItem {
@@ -57,5 +58,10 @@ export const navItems: NavItem[] = [
     label: "العملاء",
     href: "/users",
     icon: UserCheck,
+  },
+  {
+    label: "الإعدادات والباقات",
+    href: "/settings",
+    icon: Settings,
   },
 ];

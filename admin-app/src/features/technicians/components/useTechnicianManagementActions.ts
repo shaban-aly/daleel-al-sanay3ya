@@ -8,7 +8,8 @@ import { computeSubscriptionState } from "../utils";
 import type { EditTechnicianPayload } from "./EditTechnicianModal";
 import { toggleTechnicianActiveAction } from "../actions";
 import {
-  deleteUnclaimedTechnicianAction,
+  cancelTechnicianSubscriptionAction,
+  deleteTechnicianAction,
   manualExtendSubscriptionAction,
   updateTechnicianByAdminAction,
 } from "../management-actions";
@@ -115,7 +116,7 @@ export function useTechnicianManagementActions({
     }
   };
 
-  const handleDeleteUnclaimed = async (
+  const handleDeleteTechnician = async (
     tech: TechnicianListItem,
     onSuccessCallback?: () => void,
     onErrorCallback?: (error: string) => void
@@ -123,12 +124,12 @@ export function useTechnicianManagementActions({
     setIsProcessing(true);
     setFeedback(null);
     try {
-      const res = await deleteUnclaimedTechnicianAction(tech.id);
+      const res = await deleteTechnicianAction(tech.id);
       if (res.success) {
         setTechnicians((prev) => prev.filter((item) => item.id !== tech.id));
         setFeedback({
           type: "success",
-          message: `تم حذف السجل الإداري للصنايعي (${tech.full_name}) نهائياً.`,
+          message: `تم حذف حساب الصنايعي (${tech.full_name}) نهائياً.`,
         });
         onSuccessCallback?.();
         return { ok: true };
@@ -137,6 +138,52 @@ export function useTechnicianManagementActions({
     } catch {
       return reportError(
         "حدث خطأ غير متوقع أثناء حذف حساب الصنايعي",
+        onErrorCallback
+      );
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleCancelSubscription = async (
+    tech: TechnicianListItem,
+    adminNote?: string,
+    onSuccessCallback?: () => void,
+    onErrorCallback?: (error: string) => void
+  ): Promise<{ ok: boolean; error?: string }> => {
+    setIsProcessing(true);
+    setFeedback(null);
+    try {
+      const res = await cancelTechnicianSubscriptionAction(tech.id, adminNote);
+      if (res.success && res.data) {
+        const endedAt = res.data.subscription_ends_at;
+        setTechnicians((prev) =>
+          prev.map((item) =>
+            item.id === tech.id
+              ? {
+                  ...item,
+                  subscription_ends_at: endedAt,
+                  days_remaining: 0,
+                  is_subscription_active: false,
+                  has_pending_receipt: false,
+                }
+              : item
+          )
+        );
+        setFeedback({
+          type: "success",
+          message: `تم إلغاء اشتراك الصنايعي (${tech.full_name}) بنجاح.`,
+        });
+        onSuccessCallback?.();
+        return { ok: true };
+      }
+      return reportError(
+        (!res.success ? res.error : null) || "فشل إلغاء اشتراك الصنايعي",
+        onErrorCallback
+      );
+    } catch {
+      return reportError(
+        "حدث خطأ غير متوقع أثناء إلغاء اشتراك الصنايعي",
         onErrorCallback
       );
     } finally {
@@ -217,8 +264,9 @@ export function useTechnicianManagementActions({
 
   return {
     handleExtendSubscription,
+    handleCancelSubscription,
     handleToggleActive,
-    handleDeleteUnclaimed,
+    handleDeleteTechnician,
     handleUpdateTechnician,
   };
 }

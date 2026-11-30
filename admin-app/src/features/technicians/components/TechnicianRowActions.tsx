@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   BarChart3,
   CalendarPlus,
+  CalendarX,
   Pencil,
   Power,
   BellRing,
@@ -25,10 +26,11 @@ export interface TechnicianRowActionsProps {
   onOpenVerification: (tech: TechnicianListItem) => void;
   onOpenEngagement: (tech: TechnicianListItem) => void;
   onOpenExtend: (tech: TechnicianListItem) => void;
+  onOpenCancelSubscription: (tech: TechnicianListItem) => void;
   onToggleActive: (tech: TechnicianListItem) => void;
   onToggleVerified: (tech: TechnicianListItem) => void;
   onMarkExpiryReminded: (tech: TechnicianListItem) => void;
-  onOpenDeleteUnclaimed: (tech: TechnicianListItem) => void;
+  onOpenDelete: (tech: TechnicianListItem) => void;
   isProcessing: boolean;
 }
 
@@ -39,10 +41,11 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
   onOpenVerification,
   onOpenEngagement,
   onOpenExtend,
+  onOpenCancelSubscription,
   onToggleActive,
   onToggleVerified,
   onMarkExpiryReminded,
-  onOpenDeleteUnclaimed,
+  onOpenDelete,
   isProcessing,
 }) => {
   const showExpiryReminder = isTechnicianExpiringSoon(tech);
@@ -51,6 +54,7 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
     ? formatExpiryReminderWhatsAppUrl(tech)
     : "";
   const isUnclaimed = tech.user_id === null;
+  const hasActiveSubscription = tech.is_subscription_active;
 
   const btnBase =
     layout === "table"
@@ -143,6 +147,21 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
         {showLabels && <span>تمديد</span>}
       </button>
 
+      {/* 4b) إلغاء الاشتراك النشط */}
+      {hasActiveSubscription && (
+        <button
+          type="button"
+          onClick={() => onOpenCancelSubscription(tech)}
+          disabled={isProcessing}
+          aria-label={`إلغاء اشتراك الصنايعي ${tech.full_name}`}
+          title="إلغاء الاشتراك"
+          className={`${btnBase} bg-elevated hover:bg-danger/15 border-border text-foreground hover:border-danger/40`}
+        >
+          <CalendarX className="size-4 shrink-0 text-danger" aria-hidden="true" />
+          {showLabels && <span>إلغاء الاشتراك</span>}
+        </button>
+      )}
+
       {/* 5) تذكير انتهاء الاشتراك عبر واتساب */}
       {showExpiryReminder && reminderUrl && (
         <a
@@ -198,20 +217,18 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
         {showLabels && <span>{tech.is_active ? "تعطيل" : "تنشيط"}</span>}
       </button>
 
-      {/* 7) حذف نهائي للسجلات المضافة إدارياً فقط (user_id === null) */}
-      {isUnclaimed && (
-        <button
-          type="button"
-          onClick={() => onOpenDeleteUnclaimed(tech)}
-          disabled={isProcessing}
-          aria-label={`حذف السجل الإداري للصنايعي ${tech.full_name}`}
-          title="حذف نهائي (سجل مُضاف إدارياً)"
-          className={`${btnBase} bg-elevated hover:bg-danger/15 border-border text-foreground hover:border-danger/40`}
-        >
-          <Trash2 className="size-4 shrink-0 text-danger" aria-hidden="true" />
-          {showLabels && <span>حذف نهائي</span>}
-        </button>
-      )}
+      {/* 7) حذف نهائي للصنايعي */}
+      <button
+        type="button"
+        onClick={() => onOpenDelete(tech)}
+        disabled={isProcessing}
+        aria-label={`حذف الصنايعي ${tech.full_name} نهائياً`}
+        title={isUnclaimed ? "حذف نهائي (سجل مُضاف إدارياً)" : "حذف نهائي"}
+        className={`${btnBase} bg-elevated hover:bg-danger/15 border-border text-foreground hover:border-danger/40`}
+      >
+        <Trash2 className="size-4 shrink-0 text-danger" aria-hidden="true" />
+        {showLabels && <span>حذف نهائي</span>}
+      </button>
     </div>
   );
 };

@@ -5,6 +5,7 @@ import { VerificationModal } from "./VerificationModal";
 import { ExtendSubscriptionModal } from "./ExtendSubscriptionModal";
 import { TechnicianEngagementModal } from "./TechnicianEngagementModal";
 import { ConfirmDeleteUnclaimedModal } from "./ConfirmDeleteUnclaimedModal";
+import { ConfirmCancelSubscriptionModal } from "./ConfirmCancelSubscriptionModal";
 import { AddTechnicianModal } from "./AddTechnicianModal";
 import {
   EditTechnicianModal,
@@ -32,7 +33,11 @@ export interface TechniciansModalsProps {
     tech: TechnicianListItem,
     days: number
   ) => Promise<{ ok: boolean; error?: string }>;
-  onDeleteUnclaimed: (
+  onCancelSubscription: (
+    tech: TechnicianListItem,
+    adminNote?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  onDeleteTechnician: (
     tech: TechnicianListItem
   ) => Promise<{ ok: boolean; error?: string }>;
   onTechnicianAdded: (newTech: { id: string; fullName: string }) => void;
@@ -55,16 +60,17 @@ export const TechniciansModals: React.FC<TechniciansModalsProps> = ({
   onReject,
   onToggleVerified,
   onExtendSubscription,
-  onDeleteUnclaimed,
+  onCancelSubscription,
+  onDeleteTechnician,
   onTechnicianAdded,
   onUpdateTechnician,
 }) => {
   const verificationModalTech = activeModal === "verify" ? activeTech : null;
   const editModalTech = activeModal === "edit" ? activeTech : null;
   const extendModalTech = activeModal === "extend" ? activeTech : null;
+  const cancelSubModalTech = activeModal === "cancel-sub" ? activeTech : null;
   const engagementModalTech = activeModal === "engagement" ? activeTech : null;
-  const deleteModalTech =
-    activeModal === "delete" && activeTech?.user_id === null ? activeTech : null;
+  const deleteModalTech = activeModal === "delete" ? activeTech : null;
 
   const activeCategories = React.useMemo(
     () => categories.filter((c) => c.is_active),
@@ -126,7 +132,18 @@ export const TechniciansModals: React.FC<TechniciansModalsProps> = ({
         isOpen={activeModal === "delete" && Boolean(deleteModalTech)}
         onClose={onClose}
         technician={deleteModalTech}
-        onConfirmDelete={onDeleteUnclaimed}
+        onConfirmDelete={onDeleteTechnician}
+        isProcessing={isProcessing}
+        modalError={modalError}
+        onClearError={onClearError}
+      />
+
+      <ConfirmCancelSubscriptionModal
+        key={cancelSubModalTech?.id ?? "cancel-sub"}
+        isOpen={activeModal === "cancel-sub" && Boolean(cancelSubModalTech)}
+        onClose={onClose}
+        technician={cancelSubModalTech}
+        onConfirmCancel={onCancelSubscription}
         isProcessing={isProcessing}
         modalError={modalError}
         onClearError={onClearError}
