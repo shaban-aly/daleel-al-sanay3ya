@@ -136,10 +136,18 @@ function cleanupRateLimitMaps(now: number) {
   }
 
   if (ipWindowMap.size > MAX_MAP_ENTRIES) {
-    ipWindowMap.clear();
+    while (ipWindowMap.size > MAX_MAP_ENTRIES) {
+      const oldestKey = ipWindowMap.keys().next().value;
+      if (oldestKey === undefined) break;
+      ipWindowMap.delete(oldestKey);
+    }
   }
   if (dedupeMap.size > MAX_MAP_ENTRIES) {
-    dedupeMap.clear();
+    while (dedupeMap.size > MAX_MAP_ENTRIES) {
+      const oldestKey = dedupeMap.keys().next().value;
+      if (oldestKey === undefined) break;
+      dedupeMap.delete(oldestKey);
+    }
   }
 }
 
@@ -165,7 +173,10 @@ function recordTrackingAttempt(ip: string, dedupeKey: string, now: number) {
   const existing = ipWindowMap.get(ip) ?? [];
   const active = existing.filter((ts) => now - ts < IP_WINDOW_MS);
   active.push(now);
+  ipWindowMap.delete(ip);
   ipWindowMap.set(ip, active);
+
+  dedupeMap.delete(dedupeKey);
   dedupeMap.set(dedupeKey, now);
 }
 
@@ -200,7 +211,11 @@ export async function POST(request: NextRequest) {
 
   let body: unknown;
   try {
-    body = await request.json();
+    const rawText = await request.text();
+    if (rawText.length > 1024) {
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+    }
+    body = JSON.parse(rawText);
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
