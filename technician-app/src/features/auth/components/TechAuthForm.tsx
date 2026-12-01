@@ -6,9 +6,12 @@ import { useRouter } from "next/navigation";
 import { Lock, Mail } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 import { getTurnstileSiteKey } from "@/lib/constants";
+import { useInAppBrowser } from "@/lib/hooks/useInAppBrowser";
 import { signInWithPasswordAction, signUpWithPasswordAction } from "../auth-actions";
 import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import { getBlockedRoleErrorMessage, type TechAuthActionState } from "../types";
+import { InAppBrowserAuthNotice } from "./InAppBrowserAuthNotice";
+import { InAppBrowserEscapeModal } from "./InAppBrowserEscapeModal";
 import { ResendConfirmationBox } from "./ResendConfirmationBox";
 import { TechAuthFeedbackBanners } from "./TechAuthFeedbackBanners";
 import { TurnstileWidget } from "./TurnstileWidget";
@@ -39,6 +42,8 @@ export function TechAuthForm({
 }: TechAuthFormProps) {
   const router = useRouter();
   const turnstileSiteKey = getTurnstileSiteKey();
+  const { isInAppBrowser } = useInAppBrowser();
+  const [showEscapeModal, setShowEscapeModal] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [email, setEmail] = useState("");
   const [dismissedUrlError, setDismissedUrlError] = useState(false);
@@ -125,10 +130,12 @@ export function TechAuthForm({
         </p>
       </div>
 
+      <InAppBrowserAuthNotice onOpenModal={() => setShowEscapeModal(true)} />
+
       <Button
         type="button"
         variant="secondary"
-        onClick={signInWithGoogle}
+        onClick={() => (isInAppBrowser ? setShowEscapeModal(true) : void signInWithGoogle())}
         isLoading={isGoogleLoading}
         loadingText="جاري التحويل…"
         className="w-full"
@@ -271,6 +278,8 @@ export function TechAuthForm({
         </Button>
         </form>
       </div>
+
+      <InAppBrowserEscapeModal open={showEscapeModal} onClose={() => setShowEscapeModal(false)} />
     </div>
   );
 }

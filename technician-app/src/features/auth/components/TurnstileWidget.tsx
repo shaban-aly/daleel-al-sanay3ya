@@ -31,6 +31,8 @@ export interface TurnstileWidgetProps {
 }
 
 const TURNSTILE_SCRIPT_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const TURNSTILE_WIDGET_ERROR =
+  "تعذر تحميل التحقق الأمني داخل هذا المتصفح. جرّب فتح الصفحة في Chrome أو Safari، أو المتابعة بحساب جوجل.";
 let turnstileLoadPromise: Promise<TurnstileApi | null> | null = null;
 
 function loadTurnstileApi(): Promise<TurnstileApi | null> {
@@ -76,11 +78,13 @@ export function TurnstileWidget({
   const widgetIdRef = useRef<string | null>(null);
   const onTokenChangeRef = useRef(onTokenChange);
   const [token, setToken] = useState("");
+  const [widgetError, setWidgetError] = useState<string | null>(null);
   const [prevResetKey, setPrevResetKey] = useState(resetKey);
 
   if (resetKey !== prevResetKey) {
     setPrevResetKey(resetKey);
     setToken("");
+    setWidgetError(null);
   }
 
   useEffect(() => {
@@ -92,14 +96,21 @@ export function TurnstileWidget({
     let cancelled = false;
 
     void loadTurnstileApi().then((api) => {
-      if (cancelled || !api || !containerRef.current) return;
+      if (cancelled) return;
+      if (!api) {
+        setWidgetError(TURNSTILE_WIDGET_ERROR);
+        return;
+      }
+      if (!containerRef.current) return;
 
+      setWidgetError(null);
       const widgetId = api.render(containerRef.current, {
         sitekey: siteKey,
         language: "ar",
         theme: "auto",
         callback: (nextToken: string) => {
           setToken(nextToken);
+          setWidgetError(null);
           onTokenChangeRef.current(nextToken);
         },
         "expired-callback": () => {
@@ -108,6 +119,7 @@ export function TurnstileWidget({
         },
         "error-callback": () => {
           setToken("");
+          setWidgetError(TURNSTILE_WIDGET_ERROR);
           onTokenChangeRef.current("");
         },
       });
@@ -137,9 +149,21 @@ export function TurnstileWidget({
     <div className="space-y-1.5">
       <input type="hidden" name="captchaToken" value={token} />
       <div ref={containerRef} className="min-h-16 flex items-center justify-center" />
-      {error && (
+      {(error || widgetError) && (
         <p role="alert" className="text-xs font-semibold text-danger-text text-start">
-          {error}
+          {error || (
+            <>
+              تعذر تحميل التحقق الأمني داخل هذا المتصفح. جرّب فتح الصفحة في{" "}
+              <span dir="ltr" translate="no">
+                Chrome
+              </span>{" "}
+              أو{" "}
+              <span dir="ltr" translate="no">
+                Safari
+              </span>
+              ، أو المتابعة بحساب جوجل.
+            </>
+          )}
         </p>
       )}
     </div>

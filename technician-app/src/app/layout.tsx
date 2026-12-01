@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Cairo } from "next/font/google";
 import {
+  AttributionCapture,
   Header,
   Footer,
   InstallPromptBanner,
@@ -74,6 +75,7 @@ export default function RootLayout({
           تخطي إلى المحتوى
         </a>
         <TabNavigationProvider>
+          <AttributionCapture />
           <InstallPromptBanner />
           <Header />
           <main

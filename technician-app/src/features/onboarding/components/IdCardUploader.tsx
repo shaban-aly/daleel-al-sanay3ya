@@ -3,8 +3,10 @@
 import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, Camera, CheckCircle2, Loader2, RefreshCw, Smartphone, Trash2 } from "lucide-react";
 import { IdCardCameraModal, ImageSourceModal, useImageUploadState } from "@/components/ui";
+import { useInAppBrowser } from "@/lib/hooks/useInAppBrowser";
 import type { CompressionOptions } from "@/lib/image-compression";
 import { cn } from "@/lib/utils";
+import { InAppCameraFallbackHint } from "./InAppCameraFallbackHint";
 
 export interface IdCardUploaderProps {
   label?: string;
@@ -40,6 +42,7 @@ export function IdCardUploader({
   onCompressingChange,
 }: IdCardUploaderProps) {
   const triggerButtonId = useId();
+  const { isInAppBrowser } = useInAppBrowser();
   const deviceInputRef = useRef<HTMLInputElement>(null);
   const nativeCameraInputRef = useRef<HTMLInputElement>(null);
   const [showSourceModal, setShowSourceModal] = useState(false);
@@ -240,15 +243,18 @@ export function IdCardUploader({
       </div>
 
       {showNativeCameraFallback && !previewUrl && (
-        <button
-          type="button"
-          disabled={disabled || isCompressing}
-          onClick={() => nativeCameraInputRef.current?.click()}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-popover transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-        >
-          <Smartphone className="size-4 shrink-0 text-accent-text" strokeWidth={2} aria-hidden="true" />
-          <span>اضغط هنا لفتح كاميرا الهاتف</span>
-        </button>
+        <div className="space-y-2">
+          <button
+            type="button"
+            disabled={disabled || isCompressing}
+            onClick={() => nativeCameraInputRef.current?.click()}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-popover transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          >
+            <Smartphone className="size-4 shrink-0 text-accent-text" strokeWidth={2} aria-hidden="true" />
+            <span>اضغط هنا لفتح كاميرا الهاتف</span>
+          </button>
+          {isInAppBrowser && <InAppCameraFallbackHint />}
+        </div>
       )}
 
       {activeError && (

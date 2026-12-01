@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { Download, Share, Smartphone, X } from "lucide-react";
+import { useInAppBrowser } from "@/lib/hooks/useInAppBrowser";
 import { usePwaInstall } from "@/lib/hooks/usePwaInstall";
 
 export function InstallPromptBanner() {
   const pathname = usePathname();
+  const { isInAppBrowser } = useInAppBrowser();
   const {
     canInstall,
     isIosSafari,
@@ -24,7 +26,7 @@ export function InstallPromptBanner() {
     !isDismissed &&
     (canInstall || isIosSafari);
 
-  if (!isVisible) {
+  if (!isVisible || isInAppBrowser) {
     return null;
   }
 
