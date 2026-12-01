@@ -6,7 +6,7 @@ import { Mail, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 import { requestPasswordResetAction } from "../recovery-actions";
 import type { ClientAuthActionState } from "../types";
-import { TurnstileWidget } from "./TurnstileWidget";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 
 const initialState: ClientAuthActionState = {};
 const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();

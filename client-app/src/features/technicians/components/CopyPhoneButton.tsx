@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { AlertCircle, Check, Copy } from "lucide-react";
 import { useCopyToClipboard } from "@/lib/hooks/useCopyToClipboard";
 
 export interface CopyPhoneButtonProps {
@@ -21,21 +21,23 @@ export function CopyPhoneButton({
   size = "md",
   className = "",
 }: CopyPhoneButtonProps) {
-  const { copied, copy } = useCopyToClipboard();
+  const { copied, failed, copy } = useCopyToClipboard();
 
   async function handleCopy() {
     await copy(phone);
   }
 
   const isSmall = size === "sm";
+  const iconSize = isSmall ? "size-3.5" : "size-4";
+  const statusLabel = copied ? "تم النسخ" : failed ? "تعذر النسخ" : label;
 
   return (
     <button
       type="button"
       onClick={handleCopy}
       aria-live="polite"
-      title={copied ? "تم النسخ" : label}
-      aria-label={copied ? "تم النسخ بنجاح" : label}
+      title={statusLabel}
+      aria-label={copied ? "تم النسخ بنجاح" : statusLabel}
       className={`inline-flex items-center justify-center gap-1.5 font-bold transition-all duration-150 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-accent cursor-pointer ${
         iconOnly
           ? isSmall
@@ -47,15 +49,19 @@ export function CopyPhoneButton({
       } ${
         copied
           ? "border-action bg-action text-on-action shadow-xs"
-          : "border-border bg-card text-foreground hover:border-accent hover:text-accent hover:bg-elevated"
+          : failed
+            ? "border-danger bg-danger text-on-danger shadow-xs"
+            : "border-border bg-card text-foreground hover:border-accent hover:text-accent hover:bg-elevated"
       } ${className}`}
     >
       {copied ? (
-        <Check className={isSmall ? "size-3.5" : "size-4"} aria-hidden="true" />
+        <Check className={iconSize} strokeWidth={2} aria-hidden="true" />
+      ) : failed ? (
+        <AlertCircle className={iconSize} strokeWidth={2} aria-hidden="true" />
       ) : (
-        <Copy className={isSmall ? "size-3.5" : "size-4"} aria-hidden="true" />
+        <Copy className={iconSize} strokeWidth={2} aria-hidden="true" />
       )}
-      {!iconOnly && <span>{copied ? "تم النسخ" : label}</span>}
+      {!iconOnly && <span>{statusLabel}</span>}
     </button>
   );
 }

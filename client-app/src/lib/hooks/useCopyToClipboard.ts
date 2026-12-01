@@ -1,13 +1,20 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * هوك نسخ النصوص للحافظة مع حالة تأكيد بصرية ومؤقت لإعادة الضبط
+ * هوك نسخ النصوص للحافظة مع حالة تأكيد أو تعذر بصرية ومؤقت لإعادة الضبط
  */
 export function useCopyToClipboard(resetMs = 2000) {
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
 
   const copy = useCallback(
     async (text: string) => {
@@ -27,10 +34,14 @@ export function useCopyToClipboard(resetMs = 2000) {
           const textarea = document.createElement("textarea");
           textarea.value = text;
           textarea.setAttribute("readonly", "");
-          textarea.style.position = "absolute";
-          textarea.style.left = "-9999px";
+          textarea.style.position = "fixed";
+          textarea.style.top = "0";
+          textarea.style.left = "0";
+          textarea.style.opacity = "0";
+          textarea.style.fontSize = "16px";
           document.body.appendChild(textarea);
           textarea.select();
+          textarea.setSelectionRange(0, text.length);
           ok = document.execCommand("copy");
           document.body.removeChild(textarea);
         } catch {
@@ -38,15 +49,23 @@ export function useCopyToClipboard(resetMs = 2000) {
         }
       }
 
+      if (timer.current) clearTimeout(timer.current);
       if (ok) {
+        setFailed(false);
         setCopied(true);
-        if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => setCopied(false), resetMs);
+      } else {
+        setCopied(false);
+        setFailed(true);
       }
+      timer.current = setTimeout(() => {
+        setCopied(false);
+        setFailed(false);
+      }, resetMs);
+
       return ok;
     },
     [resetMs]
   );
 
-  return { copied, copy };
+  return { copied, failed, copy };
 }

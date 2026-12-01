@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ShieldCheck, Phone } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/WhatsAppIcon";
 import { FooterInstallButton } from "./FooterInstallButton";
+import { TechnicianPortalLink } from "./TechnicianPortalLink";
 import {
   APP_NAME,
   APP_DESCRIPTION,
@@ -117,14 +118,14 @@ export async function Footer() {
                 </Link>
               </li>
               <li>
-                <a
+                <TechnicianPortalLink
                   href={portalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex text-accent font-semibold transition-colors hover:opacity-85"
                 >
                   انضم كصنايعي (بوابة الصنايعية)
-                </a>
+                </TechnicianPortalLink>
               </li>
             </ul>
           </nav>

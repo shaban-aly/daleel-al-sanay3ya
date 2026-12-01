@@ -9,6 +9,12 @@ type GtagFunction = (
   params?: Record<string, string>
 ) => void;
 
+type FbqFunction = (
+  command: "track",
+  eventName: string,
+  params?: Record<string, unknown>
+) => void;
+
 function getCairoDateString(): string {
   try {
     return new Intl.DateTimeFormat("en-CA", {
@@ -33,6 +39,28 @@ function sendGtagEvent(
       technician_id: technicianId,
     });
   }
+}
+
+function sendMetaPixelEvent(
+  eventType: TechnicianTrackEventType,
+  technicianId: string
+): void {
+  if (typeof window === "undefined") return;
+  const fbq = (window as Window & { fbq?: FbqFunction }).fbq;
+  if (typeof fbq !== "function") return;
+
+  if (eventType === "profile_view") {
+    fbq("track", "ViewContent", {
+      content_ids: [technicianId],
+      content_type: "technician",
+    });
+    return;
+  }
+
+  fbq("track", "Contact", {
+    content_name: eventType,
+    content_ids: [technicianId],
+  });
 }
 
 export function trackTechnicianClientEvent(
@@ -108,4 +136,5 @@ export function trackTechnicianClientEvent(
   }
 
   sendGtagEvent(eventType, technicianId);
+  sendMetaPixelEvent(eventType, technicianId);
 }

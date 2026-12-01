@@ -8,3 +8,6 @@ export { ThemeToggle } from "./ThemeToggle";
 export { InstallPromptBanner } from "./InstallPromptBanner";
 export { OfflineReloadButton } from "./OfflineReloadButton";
 export { FooterInstallButton } from "./FooterInstallButton";
+export { AttributionCapture } from "./AttributionCapture";
+export { InAppBrowserEscapeModal } from "./InAppBrowserEscapeModal";
+export { TechnicianPortalLink } from "./TechnicianPortalLink";

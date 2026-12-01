@@ -18,6 +18,7 @@ import { useHydrated } from "@/lib/hooks/useHydrated";
 import { useClientSession } from "@/features/client-auth";
 import { DrawerProfileCard } from "./DrawerProfileCard";
 import { DrawerPwaInstallCard } from "./DrawerPwaInstallCard";
+import { TechnicianPortalLink } from "./TechnicianPortalLink";
 
 interface ClientMobileDrawerProps {
   portalUrl: string;
@@ -147,7 +148,7 @@ export function ClientMobileDrawer({ portalUrl }: ClientMobileDrawerProps) {
 
                   <ul className="space-y-1.5">
                     <li>
-                      <a
+                      <TechnicianPortalLink
                         href={portalUrl}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -169,7 +170,7 @@ export function ClientMobileDrawer({ portalUrl }: ClientMobileDrawerProps) {
                           strokeWidth={2}
                           aria-hidden="true"
                         />
-                      </a>
+                      </TechnicianPortalLink>
                     </li>
 
                     {QUICK_LINKS.map((item) => {

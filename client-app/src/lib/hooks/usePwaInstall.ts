@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useLocalStorageStore } from "@/lib/hooks/useLocalStorageStore";
+import { detectInAppBrowserFromUa } from "./useInAppBrowser";
+import { getStandaloneSnapshot, subscribeStandalone } from "./useStandaloneMode";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -40,7 +42,11 @@ function initPwaListenersOnce() {
   if (pwaInitialized || typeof window === "undefined") return;
   pwaInitialized = true;
 
-  if ("serviceWorker" in navigator) {
+  const isInAppBrowser = detectInAppBrowserFromUa(
+    window.navigator.userAgent
+  ).isInAppBrowser;
+
+  if (!isInAppBrowser && "serviceWorker" in navigator) {
     navigator.serviceWorker
       .getRegistrations()
       .then((regs) =>
@@ -84,28 +90,18 @@ function initPwaListenersOnce() {
 const emptySubscribe = () => () => {};
 const getServerFalse = () => false;
 
-function subscribeStandalone(onStoreChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const media = window.matchMedia("(display-mode: standalone)");
-  media.addEventListener("change", onStoreChange);
-  return () => media.removeEventListener("change", onStoreChange);
-}
-
-function getStandaloneSnapshot(): boolean {
-  if (typeof window === "undefined") return false;
-  const nav = window.navigator as Navigator & { standalone?: boolean };
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    Boolean(nav.standalone)
-  );
-}
-
 function getIosSafariSnapshot(): boolean {
   if (typeof window === "undefined") return false;
   const ua = window.navigator.userAgent;
-  const isIos = /iPad|iPhone|iPod/.test(ua);
-  const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
-  return isIos && isSafari && !getStandaloneSnapshot();
+  if (detectInAppBrowserFromUa(ua).isInAppBrowser) return false;
+  const isIosDevice =
+    /iPad|iPhone|iPod/.test(ua) ||
+    (/Macintosh/.test(ua) && window.navigator.maxTouchPoints > 1);
+  const isSafari =
+    /Version\//.test(ua) &&
+    /Safari/.test(ua) &&
+    !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua);
+  return isIosDevice && isSafari && !getStandaloneSnapshot();
 }
 
 function parseTimestamp(raw: string): number | undefined {

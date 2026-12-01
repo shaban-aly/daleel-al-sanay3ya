@@ -12,3 +12,4 @@ export * from "./WhatsAppIcon";
 export * from "./SiteLoading";
 export * from "./Pagination";
 export * from "./VerifiedToggle";
+export * from "./TurnstileWidget";

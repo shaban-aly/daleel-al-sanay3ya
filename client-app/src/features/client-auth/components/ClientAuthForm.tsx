@@ -5,18 +5,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, Mail, User, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import {
   signInWithPasswordAction,
   signUpWithPasswordAction,
 } from "../auth-actions";
 import { useClientSession } from "../hooks/useClientSession";
-import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import {
   getBlockedRoleErrorMessage,
   type ClientAuthActionState,
 } from "../types";
+import { GoogleAuthButtonSection } from "./GoogleAuthButtonSection";
 import { ResendConfirmationBox } from "./ResendConfirmationBox";
-import { TurnstileWidget } from "./TurnstileWidget";
 
 export interface ClientAuthFormProps {
   nextPath?: string;
@@ -46,6 +46,7 @@ export function ClientAuthForm({
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const [loginState, loginAction, isLoginPending] = useActionState(
     async (prev: ClientAuthActionState, formData: FormData) => {
       if (captchaToken) formData.set("captchaToken", captchaToken);
@@ -67,12 +68,6 @@ export function ClientAuthForm({
     initialState
   );
 
-  const {
-    signInWithGoogle,
-    isLoading: isGoogleLoading,
-    error: googleError,
-  } = useGoogleSignIn(nextPath);
-
   const activeState = mode === "login" ? loginState : signupState;
   const isPending = mode === "login" ? isLoginPending : isSignupPending;
   const redirectTarget = loginState.redirectTo || signupState.redirectTo;
@@ -93,6 +88,7 @@ export function ClientAuthForm({
       cancelled = true;
     };
   }, [redirectTarget, refresh, router]);
+
   const hasActionFeedback = Boolean(
     loginState.error ||
       loginState.fieldErrors ||
@@ -121,25 +117,7 @@ export function ClientAuthForm({
         </p>
       </div>
 
-      {/* زر المتابعة بحساب Google */}
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={signInWithGoogle}
-        isLoading={isGoogleLoading}
-        loadingText="جاري التحويل..."
-        className="w-full"
-      >
-        <svg className="size-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"
-          />
-        </svg>
-        <span>
-          المتابعة بحساب <span dir="ltr">Google</span>
-        </span>
-      </Button>
+      <GoogleAuthButtonSection nextPath={nextPath} onErrorChange={setGoogleError} />
 
       <div className="relative flex items-center justify-center">
         <span className="w-full border-t border-border" />

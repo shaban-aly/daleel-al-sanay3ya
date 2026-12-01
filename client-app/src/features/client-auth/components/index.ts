@@ -7,4 +7,6 @@ export { AccountProfileForm } from "./AccountProfileForm";
 export { AccountReviewsList } from "./AccountReviewsList";
 export { ClientSignOutButton } from "./ClientSignOutButton";
 export { HeaderAccountButton } from "./HeaderAccountButton";
-export { TurnstileWidget } from "./TurnstileWidget";
+export { InAppBrowserAuthNotice } from "./InAppBrowserAuthNotice";
+export { GoogleAuthButtonSection } from "./GoogleAuthButtonSection";
+export { TurnstileWidget } from "@/components/ui/TurnstileWidget";

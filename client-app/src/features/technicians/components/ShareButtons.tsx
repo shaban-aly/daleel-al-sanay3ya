@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Link as LinkIcon, Share2 } from "lucide-react";
+import { AlertCircle, Check, Link as LinkIcon, Share2 } from "lucide-react";
 import { useCopyToClipboard } from "@/lib/hooks/useCopyToClipboard";
 import { useHydrated } from "@/lib/hooks/useHydrated";
 
@@ -26,8 +26,16 @@ export function ShareButtons({
   size = "md",
   className = "",
 }: ShareButtonsProps) {
-  const { copied: linkCopied, copy: copyLink } = useCopyToClipboard(2000);
-  const { copied: shareCopied, copy: copyShare } = useCopyToClipboard(2500);
+  const {
+    copied: linkCopied,
+    failed: linkFailed,
+    copy: copyLink,
+  } = useCopyToClipboard(2000);
+  const {
+    copied: shareCopied,
+    failed: shareFailed,
+    copy: copyShare,
+  } = useCopyToClipboard(2500);
   const hydrated = useHydrated();
 
   const fallbackUrl = `/technicians/${technicianId}`;
@@ -37,18 +45,15 @@ export function ShareButtons({
       : fallbackUrl;
 
   const role = technicianTitle || (categoryName ? `فني ${categoryName}` : "صنايعي");
-  const location = areaName ? ` في ${areaName}` : "";
+  const location = areaName ? ` من ${areaName}` : "";
 
-  // عنوان المشاركة
   const shareTitle = `${name} — ${role}${location} | دليل الصنايعية بالسويس`;
-
-  // نص المشاركة المنطقي والواضح
   const shareText = `تواصل مع ${name} (${role}${location}) على دليل الصنايعية بالسويس:`;
-
-  // الرسالة الكاملة مع الرابط في حال النسخ كبديل
   const fullShareMessage = `${shareText}\n${shareTargetUrl}`;
 
   const isSmall = size === "sm";
+  const iconSize = isSmall ? "size-3.5" : "size-4";
+  const sizeClasses = isSmall ? "min-h-11 px-3 text-xs" : "min-h-11 px-4 text-sm";
 
   const handleShare = async () => {
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
@@ -60,61 +65,74 @@ export function ShareButtons({
         });
         return;
       } catch (err: unknown) {
-        // عند إغلاق أو إلغاء المستخدم لقائمة المشاركة الأصلية، لا نقوم بأي إجراء إضافي
-        if (err instanceof Error && err.name === "AbortError") {
+        if ((err as { name?: string })?.name === "AbortError") {
           return;
         }
       }
     }
 
-    // بديل ذكي في حال عدم دعم المتصفح لـ Web Share API أو حدوث خطأ
     await copyShare(fullShareMessage);
   };
 
+  const shareLabel = shareCopied
+    ? "تم نسخ البيانات للمشاركة"
+    : shareFailed
+      ? "تعذر النسخ"
+      : "مشاركة";
+  const linkLabel = linkCopied
+    ? "تم النسخ"
+    : linkFailed
+      ? "تعذر النسخ"
+      : "نسخ الرابط";
+
   return (
     <div className={`flex flex-wrap items-center justify-center gap-2 ${className}`}>
-      {/* زر المشاركة العامة */}
       <button
         type="button"
         onClick={handleShare}
-        aria-label={shareCopied ? "تم نسخ البيانات للمشاركة" : "مشاركة بروفايل الفني"}
-        title={shareCopied ? "تم نسخ البيانات للمشاركة" : "مشاركة"}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-xl border font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-          isSmall ? "min-h-11 px-3 text-xs" : "min-h-11 px-4 text-sm"
-        } ${
+        aria-live="polite"
+        aria-label={shareCopied || shareFailed ? shareLabel : "مشاركة بروفايل الفني"}
+        title={shareLabel}
+        className={`inline-flex items-center justify-center gap-1.5 rounded-xl border font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${sizeClasses} ${
           shareCopied
             ? "border-action bg-action text-on-action shadow-xs"
-            : "border-border bg-card text-foreground hover:border-accent hover:text-accent hover:bg-elevated"
+            : shareFailed
+              ? "border-danger bg-danger text-on-danger shadow-xs"
+              : "border-border bg-card text-foreground hover:border-accent hover:text-accent hover:bg-elevated"
         }`}
       >
         {shareCopied ? (
-          <Check className={isSmall ? "size-3.5" : "size-4"} aria-hidden="true" />
+          <Check className={iconSize} strokeWidth={2} aria-hidden="true" />
+        ) : shareFailed ? (
+          <AlertCircle className={iconSize} strokeWidth={2} aria-hidden="true" />
         ) : (
-          <Share2 className={isSmall ? "size-3.5" : "size-4"} aria-hidden="true" />
+          <Share2 className={iconSize} strokeWidth={2} aria-hidden="true" />
         )}
-        <span>{shareCopied ? "تم نسخ البيانات للمشاركة" : "مشاركة"}</span>
+        <span>{shareLabel}</span>
       </button>
 
-      {/* زر نسخ الرابط المباشر */}
       <button
         type="button"
         onClick={() => copyLink(shareTargetUrl)}
-        aria-label={linkCopied ? "تم نسخ رابط الصفحة" : "نسخ رابط الصفحة"}
-        title={linkCopied ? "تم النسخ" : "نسخ الرابط"}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-xl border font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${
-          isSmall ? "min-h-11 px-3 text-xs" : "min-h-11 px-4 text-sm"
-        } ${
+        aria-live="polite"
+        aria-label={linkCopied || linkFailed ? linkLabel : "نسخ رابط الصفحة"}
+        title={linkLabel}
+        className={`inline-flex items-center justify-center gap-1.5 rounded-xl border font-semibold transition-all duration-150 active:scale-[0.98] cursor-pointer ${sizeClasses} ${
           linkCopied
             ? "border-action bg-action text-on-action shadow-xs"
-            : "border-border bg-card text-foreground hover:border-accent hover:text-accent hover:bg-elevated"
+            : linkFailed
+              ? "border-danger bg-danger text-on-danger shadow-xs"
+              : "border-border bg-card text-foreground hover:border-accent hover:text-accent hover:bg-elevated"
         }`}
       >
         {linkCopied ? (
-          <Check className={isSmall ? "size-3.5" : "size-4"} aria-hidden="true" />
+          <Check className={iconSize} strokeWidth={2} aria-hidden="true" />
+        ) : linkFailed ? (
+          <AlertCircle className={iconSize} strokeWidth={2} aria-hidden="true" />
         ) : (
-          <LinkIcon className={isSmall ? "size-3.5" : "size-4"} aria-hidden="true" />
+          <LinkIcon className={iconSize} strokeWidth={2} aria-hidden="true" />
         )}
-        <span>{linkCopied ? "تم النسخ" : "نسخ الرابط"}</span>
+        <span>{linkLabel}</span>
       </button>
     </div>
   );

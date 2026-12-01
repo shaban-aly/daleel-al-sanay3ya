@@ -8,6 +8,7 @@ import {
   FloatingWhatsAppButton,
   ScrollToTopButton,
   InstallPromptBanner,
+  AttributionCapture,
 } from "@/components/layout";
 import { ClientSessionProvider } from "@/features/client-auth";
 import { SearchModal } from "@/features/search";
@@ -111,6 +112,7 @@ export default async function RootLayout({
           <ScrollToTopButton />
           <SearchModal />
           <FavoritesSync />
+          <AttributionCapture />
         </ClientSessionProvider>
         {gaMeasurementId ? (
           <>

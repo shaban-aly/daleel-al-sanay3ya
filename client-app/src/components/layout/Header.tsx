@@ -3,6 +3,7 @@ import { ShieldCheck, UserPlus } from "lucide-react";
 import { getTechnicianPortalUrl, APP_NAME } from "@/lib/constants";
 import { HeaderSearchButton } from "@/features/search";
 import { ClientMobileDrawer } from "./ClientMobileDrawer";
+import { TechnicianPortalLink } from "./TechnicianPortalLink";
 import { ThemeToggle } from "./ThemeToggle";
 function NavLinks() {
   return (
@@ -82,7 +83,7 @@ export function Header() {
         <div className="flex items-center gap-2 shrink-0">
           <ThemeToggle />
 
-          <a
+          <TechnicianPortalLink
             href={portalUrl}
             target="_blank"
             rel="noopener noreferrer"
@@ -90,7 +91,7 @@ export function Header() {
           >
             <UserPlus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>انضم كصنايعي</span>
-          </a>
+          </TechnicianPortalLink>
 
           <ClientMobileDrawer portalUrl={portalUrl} />
         </div>

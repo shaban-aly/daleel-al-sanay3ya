@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ShieldCheck, ArrowLeft, LayoutGrid, UserPlus } from "lucide-react";
+import { TechnicianPortalLink } from "@/components/layout";
 import { TechnicianCard } from "@/features/technicians";
 import { getTechnicianPortalUrl } from "@/lib/constants";
 import type { PublicTechnician } from "@/features/technicians/types";
@@ -94,7 +95,7 @@ export function HomeTechniciansSection({
               <span>استعراض جميع التخصصات</span>
             </Link>
 
-            <a
+            <TechnicianPortalLink
               href={portalUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -102,7 +103,7 @@ export function HomeTechniciansSection({
             >
               <UserPlus className="size-4 text-accent" aria-hidden="true" />
               <span>انضم كصنايعي معتمد</span>
-            </a>
+            </TechnicianPortalLink>
           </div>
         </div>
       )}
