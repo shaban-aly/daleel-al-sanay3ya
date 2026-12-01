@@ -13,6 +13,7 @@ export interface DashboardTabLinkProps {
   variant: "mobile" | "desktop";
   showDot?: boolean;
   dotColor?: string;
+  mobileBadgeText?: string;
 }
 
 const TAB_ICONS: Record<DashboardTab, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
@@ -26,7 +27,14 @@ const TAB_ICONS: Record<DashboardTab, React.ComponentType<{ className?: string; 
  * رابط تبويب لوحة التحكم مع مؤشر تحميل فوري عبر TabNavigationContext
  */
 export function DashboardTabLink({
-  tabId, href, label, isActive, variant, showDot = false, dotColor = "bg-warning",
+  tabId,
+  href,
+  label,
+  isActive,
+  variant,
+  showDot = false,
+  dotColor = "bg-warning",
+  mobileBadgeText,
 }: DashboardTabLinkProps) {
   const { isPending, pendingHref, navigate } = useTabNavigation();
   const Icon = TAB_ICONS[tabId];
@@ -59,8 +67,14 @@ export function DashboardTabLink({
       >
         {iconNode}
         <span className={isActive ? "truncate" : "sr-only sm:not-sr-only"}>{label}</span>
-        {showDot && (
-          <span className={isActive ? "size-2 rounded-full shrink-0 bg-on-accent" : `absolute top-1.5 end-1.5 size-2 rounded-full ${dotColor}`} aria-hidden="true" />
+        {!isActive && mobileBadgeText ? (
+          <span className="inline-flex items-center rounded-full border border-warning/40 bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold leading-none text-warning-text">
+            {mobileBadgeText}
+          </span>
+        ) : (
+          showDot && (
+            <span className={isActive ? "size-2 rounded-full shrink-0 bg-on-accent" : `absolute top-1.5 end-1.5 size-2 rounded-full ${dotColor}`} aria-hidden="true" />
+          )
         )}
       </Link>
     );

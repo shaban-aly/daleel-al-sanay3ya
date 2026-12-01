@@ -57,6 +57,7 @@ export function DashboardView({
           clientAppUrl={clientAppUrl}
           categorySortOrder={categorySortOrder}
           adminWhatsapp={publicSettings?.adminWhatsapp}
+          hasPendingRequest={data.hasPendingRequest}
         />
 
         <section className="min-w-0 space-y-5">

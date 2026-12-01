@@ -1,3 +1,4 @@
+export * from "./ActivationPromptBanner";
 export * from "./DashboardNavRail";
 export * from "./DashboardTabLink";
 export * from "./DashboardView";

@@ -140,7 +140,7 @@ export function computeVisibilityStatus(
         description:
           "اختر الباقة المناسبة وحوّل المبلغ عبر فودافون كاش أو إنستاباي ثم ارفع الإيصال ليظهر ملفك في الدليل.",
         actionTab: "subscription",
-        actionLabel: "تفعيل الاشتراك الآن",
+        actionLabel: "اختيار الباقة وتفعيل الحساب",
       };
     }
     return {

@@ -21,17 +21,21 @@ export interface DashboardNavRailProps {
   clientAppUrl: string;
   categorySortOrder?: number;
   adminWhatsapp?: string;
+  hasPendingRequest?: boolean;
 }
 
-const TABS: Array<{
-  id: DashboardTab;
-  label: string;
-}> = [
+const TABS: Array<{ id: DashboardTab; label: string }> = [
   { id: "overview", label: "نظرة عامة" },
   { id: "profile", label: "تعديل بياناتي" },
   { id: "subscription", label: "الاشتراك" },
   { id: "reviews", label: "التقييمات" },
 ];
+
+const SECONDARY_CTA_CLS =
+  "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-elevated px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-popover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2";
+
+const PRIMARY_CTA_CLS =
+  "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2";
 
 export function DashboardNavRail({
   profile,
@@ -41,6 +45,7 @@ export function DashboardNavRail({
   clientAppUrl,
   categorySortOrder = 0,
   adminWhatsapp = ADMIN_WHATSAPP_NUMBER,
+  hasPendingRequest = false,
 }: DashboardNavRailProps) {
   const avatarSrc = buildAvatarUrl(profile.avatar_url);
   const initialChar = profile.full_name.trim().charAt(0) || "ص";
@@ -55,7 +60,15 @@ export function DashboardNavRail({
       : `السلام عليكم، أنا الصنايعي ${profile.full_name} وأحتاج مساعدة بخصوص حالة الظهور في الدليل.`
   );
 
-  const hasSubAlert = visibility.isExpiringSoon || visibility.daysRemaining === 0;
+  const hasSubAlert =
+    (visibility.isExpiringSoon || visibility.daysRemaining === 0) &&
+    !hasPendingRequest &&
+    profile.is_active;
+  const needsFirstActivation =
+    profile.verification_status === "approved" &&
+    profile.is_active &&
+    !profile.subscription_ends_at &&
+    !hasPendingRequest;
   const hasRejAlert = profile.verification_status === "rejected";
   const subtitle = `${profile.category?.name ?? "مهنة غير محددة"} • ${profile.area?.name ?? "منطقة غير محددة"}`;
 
@@ -76,6 +89,7 @@ export function DashboardNavRail({
           variant={isDesktop ? "desktop" : "mobile"}
           showDot={showDot}
           dotColor={dotColor}
+          mobileBadgeText={tab.id === "subscription" && needsFirstActivation ? "فعّل" : undefined}
         />
       );
     });
@@ -99,6 +113,53 @@ export function DashboardNavRail({
     </div>
   );
 
+  const renderDesktopAction = () => {
+    if (visibility.isPubliclyVisible) {
+      return (
+        <a href={previewUrl} target="_blank" rel="noopener noreferrer" className={SECONDARY_CTA_CLS}>
+          <span>معاينة صفحتي</span>
+          <ExternalLink className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+        </a>
+      );
+    }
+    if (hasPendingRequest && profile.is_active) {
+      return (
+        <Link href="/dashboard?tab=subscription" scroll={false} className={SECONDARY_CTA_CLS}>
+          <span>متابعة طلب الاشتراك</span>
+          <ArrowLeft className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+        </Link>
+      );
+    }
+    if (visibility.actionTab && visibility.actionLabel) {
+      return (
+        <Link href={`/dashboard?tab=${visibility.actionTab}`} scroll={false} className={PRIMARY_CTA_CLS}>
+          <span>{visibility.actionLabel}</span>
+          <ArrowLeft className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+        </Link>
+      );
+    }
+    if (profile.is_active && profile.verification_status === "rejected") {
+      return activeTab === "overview" ? (
+        <a href="#rejected-id-reupload" className={PRIMARY_CTA_CLS}>
+          <span>إعادة رفع البطاقة</span>
+          <ArrowLeft className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+        </a>
+      ) : (
+        <Link href="/dashboard?tab=overview" scroll={false} className={PRIMARY_CTA_CLS}>
+          <span>إعادة رفع البطاقة</span>
+          <ArrowLeft className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+        </Link>
+      );
+    }
+    if (!supportWhatsappUrl) return null;
+    return (
+      <a href={supportWhatsappUrl} target="_blank" rel="noopener noreferrer" className={SECONDARY_CTA_CLS}>
+        <WhatsAppIcon className="size-4 text-action-text shrink-0" />
+        <span>تواصل مع دعم الإدارة</span>
+      </a>
+    );
+  };
+
   return (
     <>
       <div className="lg:hidden space-y-4">
@@ -111,9 +172,7 @@ export function DashboardNavRail({
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
                 <p className="text-base font-bold leading-snug text-foreground">{profile.full_name}</p>
-                {!visibility.isPubliclyVisible && (
-                  <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
-                )}
+                {!visibility.isPubliclyVisible && <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>}
                 {profile.is_verified && <Badge variant="verified">موثق</Badge>}
               </div>
               <p className="text-xs font-semibold text-muted-foreground leading-relaxed">{subtitle}</p>
@@ -121,6 +180,20 @@ export function DashboardNavRail({
           </div>
 
           {renderStatusPlanBox()}
+
+          {!visibility.isPubliclyVisible && profile.is_active && (
+            hasPendingRequest ? (
+              <Link href="/dashboard?tab=subscription" scroll={false} className={`${SECONDARY_CTA_CLS} py-2 text-xs font-bold`}>
+                <span>طلب الاشتراك قيد المراجعة — متابعة</span>
+                <ArrowLeft className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+              </Link>
+            ) : visibility.actionTab && visibility.actionLabel ? (
+              <Link href={`/dashboard?tab=${visibility.actionTab}`} scroll={false} className={`${PRIMARY_CTA_CLS} py-2`}>
+                <span>{visibility.actionLabel}</span>
+                <ArrowLeft className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              </Link>
+            ) : null
+          )}
         </Card>
 
         <nav aria-label="أقسام لوحة الصنايعي" className="flex items-center gap-1.5 rounded-xl border border-border bg-elevated p-1.5 lg:hidden">
@@ -152,69 +225,7 @@ export function DashboardNavRail({
           {renderLinks(true)}
         </nav>
 
-        {visibility.isPubliclyVisible ? (
-          <a
-            href={previewUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-elevated px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-popover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-          >
-            <span>معاينة صفحتي</span>
-            <ExternalLink className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-          </a>
-        ) : visibility.actionTab && visibility.actionLabel ? (
-          <Link
-            href={`/dashboard?tab=${visibility.actionTab}`}
-            scroll={false}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-          >
-            <span>{visibility.actionLabel}</span>
-            <ArrowLeft className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-          </Link>
-        ) : !profile.is_active ? (
-          supportWhatsappUrl && (
-            <a
-              href={supportWhatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-elevated px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-popover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-            >
-              <WhatsAppIcon className="size-4 text-action-text shrink-0" />
-              <span>تواصل مع دعم الإدارة</span>
-            </a>
-          )
-        ) : profile.verification_status === "rejected" ? (
-          activeTab === "overview" ? (
-            <a
-              href="#rejected-id-reupload"
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-            >
-              <span>إعادة رفع البطاقة</span>
-              <ArrowLeft className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-            </a>
-          ) : (
-            <Link
-              href="/dashboard?tab=overview"
-              scroll={false}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-            >
-              <span>إعادة رفع البطاقة</span>
-              <ArrowLeft className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-            </Link>
-          )
-        ) : (
-          supportWhatsappUrl && (
-            <a
-              href={supportWhatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-elevated px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-popover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-            >
-              <WhatsAppIcon className="size-4 text-action-text shrink-0" />
-              <span>تواصل مع دعم الإدارة</span>
-            </a>
-          )
-        )}
+        {renderDesktopAction()}
       </aside>
     </>
   );
