@@ -13,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "portrait",
     dir: "rtl",
     lang: "ar",
-    background_color: "#f5f7ff",
-    theme_color: "#3b5fe3",
+    background_color: "#10131f",
+    theme_color: "#10131f",
     icons: [
       {
         src: "/web-app-manifest-192x192.png",

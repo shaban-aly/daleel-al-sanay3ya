@@ -13,16 +13,53 @@ const emptySubscribe = () => () => {};
 
 function subscribeToTheme(callback: () => void) {
   if (typeof document === "undefined") return () => {};
-  const observer = new MutationObserver(callback);
+
+  const syncFromStorage = () => {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem("theme");
+    } catch {
+      saved = null;
+    }
+    const shouldBeDark = saved !== "light";
+    const nextTheme: "light" | "dark" = shouldBeDark ? "dark" : "light";
+
+    if (document.documentElement.classList.contains("dark") !== shouldBeDark) {
+      document.documentElement.classList.toggle("dark", shouldBeDark);
+      document.documentElement.style.colorScheme = nextTheme;
+      syncThemeColorMeta(nextTheme);
+    } else if (document.documentElement.style.colorScheme !== nextTheme) {
+      document.documentElement.style.colorScheme = nextTheme;
+      syncThemeColorMeta(nextTheme);
+    }
+
+    callback();
+  };
+
+  const observer = new MutationObserver(syncFromStorage);
   observer.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ["class"],
   });
-  return () => observer.disconnect();
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === "theme") {
+      syncFromStorage();
+    }
+  };
+
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener("theme-change", syncFromStorage);
+
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener("theme-change", syncFromStorage);
+  };
 }
 
 function getThemeSnapshot(): "light" | "dark" {
-  if (typeof document === "undefined") return "light";
+  if (typeof document === "undefined") return "dark";
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
@@ -44,7 +81,7 @@ function syncThemeColorMeta(theme: "light" | "dark") {
 }
 
 function getServerSnapshot(): "light" | "dark" {
-  return "light";
+  return "dark";
 }
 
 export const ThemeToggle: React.FC<ThemeToggleProps> = ({
@@ -70,15 +107,18 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
 
   const toggleTheme = () => {
     const nextTheme = theme === "dark" ? "light" : "dark";
+    const isNextDark = nextTheme === "dark";
 
-    if (nextTheme === "dark") {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
+    try {
+      localStorage.setItem("theme", nextTheme);
+    } catch {
+      // Ignore storage access errors (e.g., restricted/private mode)
     }
+
+    document.documentElement.classList.toggle("dark", isNextDark);
+    document.documentElement.style.colorScheme = nextTheme;
     syncThemeColorMeta(nextTheme);
+    window.dispatchEvent(new Event("theme-change"));
   };
 
   if (!mounted) {
@@ -115,9 +155,17 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
       title={isDark ? "التحويل للوضع الفاتح" : "التحويل للوضع الداكن"}
     >
       {isDark ? (
-        <Sun className="size-5 text-warning shrink-0" aria-hidden="true" />
+        <Sun
+          className="size-5 text-warning shrink-0"
+          strokeWidth={2}
+          aria-hidden="true"
+        />
       ) : (
-        <Moon className="size-5 text-accent shrink-0" aria-hidden="true" />
+        <Moon
+          className="size-5 text-accent shrink-0"
+          strokeWidth={2}
+          aria-hidden="true"
+        />
       )}
       {showLabel && (
         <span className="text-sm font-semibold">

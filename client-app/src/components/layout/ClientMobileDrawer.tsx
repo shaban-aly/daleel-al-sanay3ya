@@ -161,7 +161,7 @@ export function ClientMobileDrawer({ portalUrl }: ClientMobileDrawerProps) {
                             aria-hidden="true"
                           />
                           <span className="truncate">
-                            انضم كصنايعي (بوابة الحرفيين)
+                            انضم كصنايعي (بوابة الصنايعية)
                           </span>
                         </span>
                         <ArrowUpRight

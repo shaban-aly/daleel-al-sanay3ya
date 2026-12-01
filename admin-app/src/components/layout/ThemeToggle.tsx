@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Sun, Moon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { syncThemeFromStorage } from "./ThemeSync";
 
 export interface ThemeToggleProps {
   className?: string;
@@ -13,21 +14,35 @@ const emptySubscribe = () => () => {};
 
 function subscribeToTheme(callback: () => void) {
   if (typeof document === "undefined") return () => {};
-  const observer = new MutationObserver(callback);
+
+  const handleChange = () => {
+    syncThemeFromStorage();
+    callback();
+  };
+
+  const observer = new MutationObserver(handleChange);
   observer.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ["class"],
   });
-  return () => observer.disconnect();
+
+  window.addEventListener("storage", handleChange);
+  window.addEventListener("theme-change", handleChange);
+
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("storage", handleChange);
+    window.removeEventListener("theme-change", handleChange);
+  };
 }
 
 function getThemeSnapshot(): "light" | "dark" {
-  if (typeof document === "undefined") return "light";
+  if (typeof document === "undefined") return "dark";
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
 function getServerSnapshot(): "light" | "dark" {
-  return "light";
+  return "dark";
 }
 
 export const ThemeToggle: React.FC<ThemeToggleProps> = ({
@@ -48,14 +63,17 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
 
   const toggleTheme = () => {
     const nextTheme = theme === "dark" ? "light" : "dark";
+    const isDark = nextTheme === "dark";
 
-    if (nextTheme === "dark") {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
+    try {
+      localStorage.setItem("theme", nextTheme);
+    } catch {
+      // تجاهل أخطاء الوصول إلى التخزين المحلي
     }
+
+    document.documentElement.classList.toggle("dark", isDark);
+    document.documentElement.style.colorScheme = nextTheme;
+    window.dispatchEvent(new Event("theme-change"));
   };
 
   // لتجنب مشاكل عدم تطابق SSR أثناء الـ Hydration
@@ -93,9 +111,9 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
       title={isDark ? "التحويل للوضع الفاتح" : "التحويل للوضع الداكن"}
     >
       {isDark ? (
-        <Sun className="size-5 text-warning shrink-0" aria-hidden="true" />
+        <Sun className="size-5 text-warning shrink-0" strokeWidth={2} aria-hidden="true" />
       ) : (
-        <Moon className="size-5 text-accent shrink-0" aria-hidden="true" />
+        <Moon className="size-5 text-accent shrink-0" strokeWidth={2} aria-hidden="true" />
       )}
       {showLabel && (
         <span className="text-sm font-semibold">

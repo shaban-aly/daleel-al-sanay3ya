@@ -123,7 +123,7 @@ export async function Footer() {
                   rel="noopener noreferrer"
                   className="inline-flex text-accent font-semibold transition-colors hover:opacity-85"
                 >
-                  انضم كصنايعي (بوابة الحرفيين)
+                  انضم كصنايعي (بوابة الصنايعية)
                 </a>
               </li>
             </ul>

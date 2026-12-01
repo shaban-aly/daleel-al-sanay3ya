@@ -23,10 +23,7 @@ const cairo = Cairo({
 });
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f7ff" },
-    { media: "(prefers-color-scheme: dark)", color: "#10131f" },
-  ],
+  themeColor: "#10131f",
 };
 
 export const metadata: Metadata = {
@@ -59,13 +56,13 @@ export default function RootLayout({
     <html
       lang="ar"
       dir="rtl"
-      className={`${cairo.variable} ${cairo.className} h-full antialiased overflow-x-clip`}
+      className={`dark ${cairo.variable} ${cairo.className} h-full antialiased overflow-x-clip`}
       suppressHydrationWarning
     >
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('theme');var d=t==='dark';document.documentElement.classList.toggle('dark',d);var c=d?'#10131f':'#f5f7ff';var m=document.querySelectorAll('meta[name="theme-color"]');if(m.length){m.forEach(function(el){el.setAttribute('content',c)})}else{var n=document.createElement('meta');n.name='theme-color';n.content=c;document.head.appendChild(n)}}catch(e){}`,
+            __html: `try{var t=localStorage.getItem('theme');var d=t!=='light';document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';var c=d?'#10131f':'#f5f7ff';var m=document.querySelectorAll('meta[name="theme-color"]');if(m.length){m.forEach(function(el){el.setAttribute('content',c)})}else{var n=document.createElement('meta');n.name='theme-color';n.content=c;document.head.appendChild(n)}}catch(e){}`,
           }}
         />
       </head>

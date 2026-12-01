@@ -37,10 +37,10 @@ export async function generateMetadata({
   }
 
   const roleTitle = technician.category_technician_title || technician.category_name;
-  const title = `${technician.full_name} — ${roleTitle} في ${technician.area_name}`;
+  const title = `${technician.full_name} — ${roleTitle} من ${technician.area_name}`;
   const description =
     technician.bio ||
-    `تواصل مباشرة مع ${technician.full_name}، ${roleTitle} ${technician.is_verified ? "المعتمد والموثق" : "المعتمد"} في منطقة ${technician.area_name} بالسويس.`;
+    `تواصل مباشرة مع ${technician.full_name}، ${roleTitle} ${technician.is_verified ? "المعتمد والموثق" : "المعتمد"} من منطقة ${technician.area_name} بالسويس.`;
   const ogImage = buildAvatarUrl(technician.avatar_url) || DEFAULT_OG_IMAGE;
 
   return {
