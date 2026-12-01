@@ -41,9 +41,32 @@ function initPwaListenersOnce() {
   pwaInitialized = true;
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // تجاهل أخطاء التسجيل في البيئات غير المدعومة
-    });
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) =>
+        Promise.all(
+          regs
+            .filter((reg) => {
+              const scriptUrl =
+                reg.active?.scriptURL ||
+                reg.waiting?.scriptURL ||
+                reg.installing?.scriptURL ||
+                "";
+              try {
+                return !new URL(scriptUrl).pathname.endsWith("/sw.js");
+              } catch {
+                return false;
+              }
+            })
+            .map((reg) => reg.unregister())
+        )
+      )
+      .catch(() => {})
+      .finally(() => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {
+          // تجاهل أخطاء التسجيل في البيئات غير المدعومة
+        });
+      });
   }
 
   window.addEventListener("beforeinstallprompt", (event: Event) => {
