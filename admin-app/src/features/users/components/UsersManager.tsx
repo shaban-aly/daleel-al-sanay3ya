@@ -1,33 +1,64 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircle, Check } from "lucide-react";
 import { Pagination } from "@/components/ui";
 import { useModalError, useUrlState } from "@/lib/hooks";
 import { UsersToolbar } from "./UsersToolbar";
 import { UsersTable } from "./UsersTable";
 import { UserDetailsModal } from "./UserDetailsModal";
-import {
-  banClientUserAction,
-  unbanClientUserAction,
-} from "../actions";
-import { softPurgeClientUserAction } from "../purge-actions";
+import { PendingAuthUsersPanel } from "./PendingAuthUsersPanel";
+import { useClientUserActions } from "./useClientUserActions";
 import type {
   AdminClientUser,
   ClientProviderFilter,
   ClientUserFilter,
   FetchAdminClientUsersResult,
+  FetchPendingAuthAccountsResult,
+  PendingAuthStatusFilter,
+  PendingAuthTypeFilter,
 } from "../types";
 
-const VALID_STATUSES: ReadonlyArray<ClientUserFilter> = ["all", "active", "banned", "incomplete", "deleted"];
-const VALID_PROVIDERS: ReadonlyArray<ClientProviderFilter> = ["all", "email", "google"];
+const VALID_STATUSES: ReadonlyArray<ClientUserFilter> = [
+  "all",
+  "active",
+  "banned",
+  "incomplete",
+  "deleted",
+  "auth_pending",
+];
+const VALID_PROVIDERS: ReadonlyArray<ClientProviderFilter> = [
+  "all",
+  "email",
+  "google",
+];
+const VALID_AUTH_TYPES: ReadonlyArray<PendingAuthTypeFilter> = [
+  "all",
+  "technician",
+  "client",
+  "unknown",
+];
+const VALID_AUTH_STATUSES: ReadonlyArray<PendingAuthStatusFilter> = [
+  "all",
+  "unconfirmed",
+  "confirmed_incomplete",
+];
 const emptySubscribe = () => () => {};
+const EMPTY_PENDING_DATA: FetchPendingAuthAccountsResult = {
+  accounts: [],
+  stats: { total: 0, unconfirmed: 0, confirmedIncomplete: 0 },
+  totalFiltered: 0,
+  currentPage: 1,
+  pageSize: 15,
+};
 
 export interface UsersManagerProps {
   initialData: FetchAdminClientUsersResult;
+  initialPendingAuthData?: FetchPendingAuthAccountsResult | null;
   initialStatus?: string;
   initialProvider?: string;
+  initialAuthType?: string;
+  initialAuthStatus?: string;
   initialQuery?: string;
   initialPage?: number;
   initialModal?: string;
@@ -36,40 +67,87 @@ export interface UsersManagerProps {
 
 export const UsersManager: React.FC<UsersManagerProps> = ({
   initialData,
+  initialPendingAuthData,
   initialStatus,
   initialProvider,
+  initialAuthType,
+  initialAuthStatus,
   initialQuery,
   initialModal,
   initialModalId,
 }) => {
-  const router = useRouter();
-  const { getParam, setParam, setParams, openModal, closeModal, activeModal: urlModal, activeId: urlId } =
-    useUrlState();
+  const {
+    getParam,
+    setParam,
+    setParams,
+    openModal,
+    closeModal,
+    activeModal: urlModal,
+    activeId: urlId,
+  } = useUrlState();
 
-  const isHydrated = React.useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const isHydrated = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
-  const [overrides, setOverrides] = React.useState<Record<string, Partial<AdminClientUser>>>({});
-  const [prevInitialData, setPrevInitialData] = React.useState(initialData);
-  if (initialData !== prevInitialData) {
-    setPrevInitialData(initialData);
-    setOverrides({});
-  }
+  const rawStatus = (
+    isHydrated ? getParam("status") : (initialStatus ?? getParam("status"))
+  ) as ClientUserFilter;
+  const activeStatus: ClientUserFilter = VALID_STATUSES.includes(rawStatus)
+    ? rawStatus
+    : "all";
 
-  const rawStatus = (isHydrated ? getParam("status") : (initialStatus ?? getParam("status"))) as ClientUserFilter;
-  const activeStatus: ClientUserFilter = VALID_STATUSES.includes(rawStatus) ? rawStatus : "all";
+  const rawProvider = (
+    isHydrated
+      ? getParam("provider")
+      : (initialProvider ?? getParam("provider"))
+  ) as ClientProviderFilter;
+  const activeProvider: ClientProviderFilter = VALID_PROVIDERS.includes(
+    rawProvider
+  )
+    ? rawProvider
+    : "all";
 
-  const rawProvider = (isHydrated ? getParam("provider") : (initialProvider ?? getParam("provider"))) as ClientProviderFilter;
-  const activeProvider: ClientProviderFilter = VALID_PROVIDERS.includes(rawProvider) ? rawProvider : "all";
+  const rawAuthType = (
+    isHydrated ? getParam("type") : (initialAuthType ?? getParam("type"))
+  ) as PendingAuthTypeFilter;
+  const activeAuthType: PendingAuthTypeFilter = VALID_AUTH_TYPES.includes(
+    rawAuthType
+  )
+    ? rawAuthType
+    : "all";
+
+  const rawAuthStatus = (
+    isHydrated
+      ? getParam("auth_status")
+      : (initialAuthStatus ?? getParam("auth_status"))
+  ) as PendingAuthStatusFilter;
+  const activeAuthStatus: PendingAuthStatusFilter = VALID_AUTH_STATUSES.includes(
+    rawAuthStatus
+  )
+    ? rawAuthStatus
+    : "all";
 
   const urlQ = isHydrated ? getParam("q") : (initialQuery ?? getParam("q"));
   const [draftQuery, setDraftQuery] = React.useState<string | null>(null);
   const searchQuery = draftQuery ?? urlQ;
-  const [isProcessing, setIsProcessing] = React.useState(false);
 
   const activeModal = isHydrated ? urlModal : (initialModal ?? urlModal);
   const activeId = isHydrated ? urlId : (initialModalId ?? urlId);
   const { modalError, setModalError } = useModalError(activeModal, activeId);
-  const [feedback, setFeedback] = React.useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  const {
+    overrides,
+    isProcessing,
+    feedback,
+    setFeedback,
+    handleCloseModal,
+    handleBan,
+    handleUnban,
+    handleSoftPurge,
+  } = useClientUserActions({ initialData, setModalError, closeModal });
 
   React.useEffect(() => {
     if (draftQuery === null) return;
@@ -82,12 +160,6 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
     }, 300);
     return () => clearTimeout(timer);
   }, [draftQuery, urlQ, setParams]);
-
-  React.useEffect(() => {
-    if (!feedback) return;
-    const timer = setTimeout(() => setFeedback(null), 6000);
-    return () => clearTimeout(timer);
-  }, [feedback]);
 
   const users = React.useMemo(
     () =>
@@ -113,96 +185,6 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
   }, [activeModal, activeId, users, initialData.pinnedUser, overrides]);
 
   const totalPages = Math.ceil(initialData.totalFiltered / initialData.pageSize);
-
-  const handleCloseModal = React.useCallback(() => {
-    setModalError(null);
-    closeModal();
-  }, [closeModal, setModalError]);
-
-  const handleBan = async (userId: string, reason: string) => {
-    setIsProcessing(true);
-    setFeedback(null);
-    setModalError(null);
-    try {
-      const res = await banClientUserAction({ userId, reason });
-      if (res.success && res.data) {
-        const updated = res.data;
-        setOverrides((prev) => ({
-          ...prev,
-          [userId]: { ...prev[userId], ...updated },
-        }));
-        setFeedback({
-          type: "success",
-          message: "تم حظر العميل وإخفاء تقييماته من الدليل العام.",
-        });
-        handleCloseModal();
-        router.refresh();
-      } else {
-        setModalError((!res.success ? res.error : undefined) || "تعذر حظر العميل");
-      }
-    } catch {
-      setModalError("حدث خطأ غير متوقع أثناء حظر العميل");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleUnban = async (userId: string) => {
-    setIsProcessing(true);
-    setFeedback(null);
-    setModalError(null);
-    try {
-      const res = await unbanClientUserAction(userId);
-      if (res.success && res.data) {
-        const updated = res.data;
-        setOverrides((prev) => ({
-          ...prev,
-          [userId]: { ...prev[userId], ...updated },
-        }));
-        setFeedback({
-          type: "success",
-          message: "تم فك حظر العميل بنجاح.",
-        });
-        handleCloseModal();
-        router.refresh();
-      } else {
-        setModalError((!res.success ? res.error : undefined) || "تعذر فك حظر العميل");
-      }
-    } catch {
-      setModalError("حدث خطأ غير متوقع أثناء فك الحظر");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleSoftPurge = async (userId: string) => {
-    setIsProcessing(true);
-    setFeedback(null);
-    setModalError(null);
-    try {
-      const res = await softPurgeClientUserAction(userId);
-      if (res.success && res.data) {
-        const updated = res.data;
-        setOverrides((prev) => ({
-          ...prev,
-          [userId]: { ...prev[userId], ...updated },
-        }));
-        setFeedback({
-          type: "success",
-          message: "تم حذف وتطهير حساب العميل وحذف تقييماته نهائياً.",
-        });
-        handleCloseModal();
-        router.refresh();
-      } else {
-        setModalError((!res.success ? res.error : undefined) || "تعذر حذف وتطهير الحساب");
-      }
-    } catch {
-      setModalError("حدث خطأ غير متوقع أثناء تطهير الحساب");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
   const modalKey = `${selectedUser?.user_id ?? "empty"}-${
     activeModal === "view" ? "open" : "closed"
   }-${selectedUser?.is_banned ? "b" : "a"}-${selectedUser?.is_deleted ? "d" : "k"}`;
@@ -240,7 +222,13 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
       <UsersToolbar
         activeStatus={activeStatus}
         onStatusChange={(status) =>
-          setParams({ status: status === "all" ? null : status, page: null })
+          setParams({
+            status: status === "all" ? null : status,
+            provider: status === "auth_pending" ? null : undefined,
+            type: status === "auth_pending" ? undefined : null,
+            auth_status: status === "auth_pending" ? undefined : null,
+            page: null,
+          })
         }
         stats={initialData.stats}
         providerFilter={activeProvider}
@@ -254,22 +242,43 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
         onSearchChange={setDraftQuery}
       />
 
-      <UsersTable
-        users={users}
-        onViewUser={(user) => {
-          setModalError(null);
-          openModal("view", user.user_id);
-        }}
-      />
+      {activeStatus === "auth_pending" ? (
+        <PendingAuthUsersPanel
+          data={initialPendingAuthData ?? EMPTY_PENDING_DATA}
+          activeType={activeAuthType}
+          activeAuthStatus={activeAuthStatus}
+          onTypeChange={(type) =>
+            setParams({ type: type === "all" ? null : type, page: null })
+          }
+          onAuthStatusChange={(authStatus) =>
+            setParams({
+              auth_status: authStatus === "all" ? null : authStatus,
+              page: null,
+            })
+          }
+          onPageChange={(p) => setParam("page", p > 1 ? String(p) : null)}
+          onFeedback={setFeedback}
+        />
+      ) : (
+        <>
+          <UsersTable
+            users={users}
+            onViewUser={(user) => {
+              setModalError(null);
+              openModal("view", user.user_id);
+            }}
+          />
 
-      <Pagination
-        currentPage={initialData.currentPage}
-        totalPages={totalPages}
-        totalItems={initialData.totalFiltered}
-        pageSize={initialData.pageSize}
-        onPageChange={(p) => setParam("page", p > 1 ? String(p) : null)}
-        showFirstLast={true}
-      />
+          <Pagination
+            currentPage={initialData.currentPage}
+            totalPages={totalPages}
+            totalItems={initialData.totalFiltered}
+            pageSize={initialData.pageSize}
+            onPageChange={(p) => setParam("page", p > 1 ? String(p) : null)}
+            showFirstLast={true}
+          />
+        </>
+      )}
 
       <UserDetailsModal
         key={modalKey}

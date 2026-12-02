@@ -7,9 +7,23 @@ export type ClientUserFilter =
   | "active"
   | "banned"
   | "incomplete"
-  | "deleted";
+  | "deleted"
+  | "auth_pending";
 
 export type ClientProviderFilter = "all" | "email" | "google";
+
+export type PendingAuthTypeFilter =
+  | "all"
+  | "technician"
+  | "client"
+  | "unknown";
+
+export type PendingAuthStatusFilter =
+  | "all"
+  | "unconfirmed"
+  | "confirmed_incomplete";
+
+export type PendingAuthPortalIntent = "technician" | "client" | "unknown";
 
 export interface AdminClientUser {
   user_id: string;
@@ -33,6 +47,40 @@ export interface ClientUsersStats {
   banned: number;
   incomplete: number;
   deleted: number;
+  authPending: number;
+}
+
+export interface PendingAuthAccount {
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  auth_provider: ClientAuthProvider;
+  portal_intent: PendingAuthPortalIntent;
+  email_confirmed: boolean;
+  email_confirmed_at: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+}
+
+export interface PendingAuthStats {
+  total: number;
+  unconfirmed: number;
+  confirmedIncomplete: number;
+}
+
+export interface FetchPendingAuthAccountsParams {
+  type?: string;
+  authStatus?: string;
+  q?: string;
+  page?: number;
+}
+
+export interface FetchPendingAuthAccountsResult {
+  accounts: PendingAuthAccount[];
+  stats: PendingAuthStats;
+  totalFiltered: number;
+  currentPage: number;
+  pageSize: number;
 }
 
 export interface FetchAdminClientUsersParams {

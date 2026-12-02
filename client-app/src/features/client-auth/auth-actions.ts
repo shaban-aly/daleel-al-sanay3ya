@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { mapAuthErrorMessage, resolveSafeOrigin } from "./action-helpers";
 import {
   EMAIL_FORMAT_REGEX,
-  validateClientEmailDomain,
+  validateClientEmailMx,
 } from "./email-validation";
 import { getSafeNextPath, syncClientProfile } from "./sync-profile";
 import {
@@ -175,7 +175,7 @@ export async function signUpWithPasswordAction(
     };
   }
 
-  const emailValidation = validateClientEmailDomain(email);
+  const emailValidation = await validateClientEmailMx(email);
   if (!emailValidation.valid) {
     return {
       fieldValues: { full_name: fullName, email },

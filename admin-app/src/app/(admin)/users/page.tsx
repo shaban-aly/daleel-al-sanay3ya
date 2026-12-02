@@ -1,7 +1,10 @@
 import * as React from "react";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { fetchAdminClientUsers } from "@/features/users/queries";
+import {
+  fetchAdminClientUsers,
+  fetchPendingAuthAccounts,
+} from "@/features/users/queries";
 import { UsersManager } from "@/features/users/components";
 
 export const metadata = {
@@ -28,18 +31,30 @@ export default async function UsersPage(props: UsersPageProps) {
 
   const status = pickSingleParam(params.status);
   const provider = pickSingleParam(params.provider);
+  const authType = pickSingleParam(params.type);
+  const authStatus = pickSingleParam(params.auth_status);
   const q = pickSingleParam(params.q);
   const page = Number(pickSingleParam(params.page)) || 1;
   const modal = pickSingleParam(params.modal);
   const id = pickSingleParam(params.id);
 
-  const data = await fetchAdminClientUsers({
-    status,
-    provider,
-    q,
-    page,
-    pinnedId: modal === "view" ? id : undefined,
-  });
+  const [data, pendingAuthData] = await Promise.all([
+    fetchAdminClientUsers({
+      status,
+      provider,
+      q,
+      page,
+      pinnedId: modal === "view" ? id : undefined,
+    }),
+    status === "auth_pending"
+      ? fetchPendingAuthAccounts({
+          type: authType,
+          authStatus,
+          q,
+          page,
+        })
+      : Promise.resolve(null),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -63,8 +78,11 @@ export default async function UsersPage(props: UsersPageProps) {
       >
         <UsersManager
           initialData={data}
+          initialPendingAuthData={pendingAuthData}
           initialStatus={status}
           initialProvider={provider}
+          initialAuthType={authType}
+          initialAuthStatus={authStatus}
           initialQuery={q}
           initialPage={page}
           initialModal={modal}

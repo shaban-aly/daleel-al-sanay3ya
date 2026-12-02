@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowUpLeft, UserCog } from "lucide-react";
 import { useModalError } from "@/lib/hooks";
 import { Pagination } from "@/components/ui";
 import { TechniciansTable } from "./TechniciansTable";
@@ -146,6 +148,25 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
           expiringCount={filters.counts.expiring}
           remindedTodayCount={remindedTodayCount}
         />
+      )}
+
+      {/* رابط سريع لحسابات الصنايعية المسجلة دون تأكيد البريد أو إكمال البيانات */}
+      {filters.activeTab === "pending" && (
+        <div className="rounded-xl border border-border bg-elevated/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5">
+            <UserCog className="size-4 text-accent shrink-0" aria-hidden="true" />
+            <p className="text-foreground">
+              هل تبحث عن صنايعي سجّل حساباً ولم يؤكد بريده الإلكتروني أو لم يكمل خطوة رفع البطاقة؟
+            </p>
+          </div>
+          <Link
+            href="/users?status=auth_pending&type=technician"
+            className="inline-flex items-center gap-1.5 font-bold text-accent hover:underline shrink-0 self-start sm:self-center"
+          >
+            <span>عرض الحسابات بانتظار الإكمال</span>
+            <ArrowUpLeft className="size-3.5" aria-hidden="true" />
+          </Link>
+        </div>
       )}
 
       {/* جدول / كروت الصنايعية */}

@@ -33,8 +33,10 @@ export interface TechAuthActionState {
   smtpFallbackSuggested?: boolean;
   fieldValues?: {
     email?: string;
+    full_name?: string;
   };
   fieldErrors?: {
+    full_name?: string;
     email?: string;
     password?: string;
     confirmPassword?: string;

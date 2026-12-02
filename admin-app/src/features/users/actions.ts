@@ -192,3 +192,83 @@ export async function unbanClientUserAction(userId: string): Promise<
     };
   }
 }
+
+interface ConfirmPendingAuthRpcResult {
+  ok?: boolean;
+  error?: string;
+  user_id?: string;
+  email_confirmed_at?: string;
+}
+
+const CONFIRM_EMAIL_ERROR_MAP: Record<string, string> = {
+  invalid_user_id: "معرف المستخدم غير صالح",
+  admin_account_protected: "لا يمكن تنفيذ هذا الإجراء على حساب إداري",
+  user_not_found: "لم يتم العثور على الحساب المطلوب",
+  already_confirmed: "تم تأكيد البريد الإلكتروني لهذا الحساب مسبقاً",
+};
+
+/**
+ * تأكيد البريد الإلكتروني يدوياً لحساب عالق قبل إكمال التسجيل
+ */
+export async function confirmPendingAuthEmailAction(userId: string): Promise<
+  UserActionResult<{
+    user_id: string;
+    email_confirmed_at: string;
+  }>
+> {
+  try {
+    const cleanId = parseValidUuid(userId);
+    if (!cleanId) {
+      return { success: false, error: "معرف المستخدم غير صالح" };
+    }
+
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    const { data, error: rpcError } = await access.supabase.rpc(
+      "admin_confirm_pending_auth_email",
+      { p_user_id: cleanId }
+    );
+
+    if (rpcError) {
+      console.error("Error confirming pending auth email:", rpcError.message);
+      return {
+        success: false,
+        error: mapMutationError(
+          rpcError,
+          "تعذر تأكيد البريد الإلكتروني، يرجى المحاولة مرة أخرى"
+        ),
+      };
+    }
+
+    const result = (data ?? {}) as ConfirmPendingAuthRpcResult;
+    if (!result.ok || !result.email_confirmed_at) {
+      const errorCode = result.error ?? "";
+      return {
+        success: false,
+        error:
+          CONFIRM_EMAIL_ERROR_MAP[errorCode] ??
+          "تعذر تأكيد البريد الإلكتروني لهذا الحساب",
+      };
+    }
+
+    revalidatePath("/users");
+    revalidatePath("/technicians");
+
+    return {
+      success: true,
+      data: {
+        user_id: result.user_id ?? cleanId,
+        email_confirmed_at: result.email_confirmed_at,
+      },
+    };
+  } catch (err) {
+    console.error("Exception in confirmPendingAuthEmailAction:", err);
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء تأكيد البريد الإلكتروني",
+    };
+  }
+}

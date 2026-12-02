@@ -24,6 +24,7 @@ interface LoginPageProps {
     next?: string;
     error?: string;
     tab?: string;
+    method?: string;
   }>;
 }
 
@@ -31,6 +32,7 @@ export default async function ClientLoginPage({ searchParams }: LoginPageProps) 
   const params = await searchParams;
   const nextPath = getSafeNextPath(params.next);
   const initialMode = params.tab === "signup" ? "signup" : "login";
+  const initialMethod = params.method === "email" ? "email" : "google";
   const {
     user,
     profile,
@@ -93,6 +95,7 @@ export default async function ClientLoginPage({ searchParams }: LoginPageProps) 
         nextPath={nextPath}
         initialError={initialError}
         initialMode={initialMode}
+        initialMethod={initialMethod}
       />
     </div>
   );

@@ -1,27 +1,28 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, Mail, User, AlertCircle, CheckCircle2 } from "lucide-react";
-import { Button, Input } from "@/components/ui";
-import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
+import { ArrowRight, Mail } from "lucide-react";
+import { Button } from "@/components/ui";
 import {
   signInWithPasswordAction,
   signUpWithPasswordAction,
 } from "../auth-actions";
 import { useClientSession } from "../hooks/useClientSession";
+import { useGoogleSignIn } from "../hooks/useGoogleSignIn";
 import {
   getBlockedRoleErrorMessage,
   type ClientAuthActionState,
 } from "../types";
+import { EmailAuthGateModal } from "./EmailAuthGateModal";
+import { EmailPasswordFormSection } from "./EmailPasswordFormSection";
 import { GoogleAuthButtonSection } from "./GoogleAuthButtonSection";
-import { ResendConfirmationBox } from "./ResendConfirmationBox";
 
 export interface ClientAuthFormProps {
   nextPath?: string;
   initialError?: string;
   initialMode?: "login" | "signup";
+  initialMethod?: "google" | "email";
 }
 
 const initialState: ClientAuthActionState = {};
@@ -40,13 +41,21 @@ export function ClientAuthForm({
   nextPath = "/",
   initialError,
   initialMode = "login",
+  initialMethod,
 }: ClientAuthFormProps) {
   const router = useRouter();
   const { refresh } = useClientSession();
+  const { signInWithGoogle, isLoading: isModalGoogleLoading } =
+    useGoogleSignIn(nextPath);
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
+  const [showEmailForm, setShowEmailForm] = useState<boolean>(
+    Boolean(initialError || initialMethod === "email")
+  );
+  const [isGateModalOpen, setIsGateModalOpen] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [googleError, setGoogleError] = useState<string | null>(null);
+
   const [loginState, loginAction, isLoginPending] = useActionState(
     async (prev: ClientAuthActionState, formData: FormData) => {
       if (captchaToken) formData.set("captchaToken", captchaToken);
@@ -100,6 +109,13 @@ export function ClientAuthForm({
       signupState.needsEmailConfirmation ||
       googleError
   );
+
+  useEffect(() => {
+    if (hasActionFeedback) {
+      setShowEmailForm(true);
+    }
+  }, [hasActionFeedback]);
+
   const urlErrorMessage =
     initialError && !hasActionFeedback && mode !== "signup"
       ? URL_ERROR_MAP[initialError]
@@ -117,157 +133,80 @@ export function ClientAuthForm({
         </p>
       </div>
 
-      <GoogleAuthButtonSection nextPath={nextPath} onErrorChange={setGoogleError} />
-
-      <div className="relative flex items-center justify-center">
-        <span className="w-full border-t border-border" />
-        <span className="bg-card px-3 text-xs font-semibold text-muted-foreground whitespace-nowrap">
-          أو بالبريد الإلكتروني
-        </span>
-        <span className="w-full border-t border-border" />
-      </div>
-
-      {/* تبويب التبديل بين الدخول والحساب الجديد */}
-      <div
-        role="tablist"
-        aria-label="نوع العملية"
-        className="grid grid-cols-2 gap-1.5 rounded-xl bg-elevated p-1 border border-border"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "login"}
-          onClick={() => setMode("login")}
-          className={`min-h-10 rounded-lg text-sm font-bold transition-all cursor-pointer ${
-            mode === "login"
-              ? "bg-accent text-on-accent shadow-xs"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          تسجيل دخول
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "signup"}
-          onClick={() => setMode("signup")}
-          className={`min-h-10 rounded-lg text-sm font-bold transition-all cursor-pointer ${
-            mode === "signup"
-              ? "bg-accent text-on-accent shadow-xs"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          حساب جديد
-        </button>
-      </div>
-
-      {bannerError && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-danger/30 bg-danger/10 p-3.5 text-xs sm:text-sm font-semibold text-danger"
-        >
-          <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
-          <span>{bannerError}</span>
-        </div>
-      )}
-
-      {activeState.success && (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-xl border border-action/40 bg-action/15 p-3.5 text-xs sm:text-sm font-semibold text-foreground"
-        >
-          <CheckCircle2 className="size-4 shrink-0 mt-0.5 text-action" aria-hidden="true" />
-          <span>{activeState.success}</span>
-        </div>
-      )}
-
-      {activeState.pendingEmail && (
-        <ResendConfirmationBox
-          key={activeState.pendingEmail}
-          email={activeState.pendingEmail}
-          nextPath={nextPath}
-        />
-      )}
-
-      <form
-        action={mode === "login" ? loginAction : signupAction}
-        className="space-y-4"
-        noValidate
-      >
-        <input type="hidden" name="next" value={nextPath} />
-
-        {mode === "signup" && (
-          <Input
-            key={`full_name-${signupState.fieldValues?.full_name ?? ""}`}
-            name="full_name"
-            type="text"
-            label="الاسم الكامل"
-            defaultValue={signupState.fieldValues?.full_name ?? ""}
-            placeholder="مثال: أحمد محمود"
-            required
-            minLength={2}
-            maxLength={80}
-            autoComplete="name"
-            icon={<User className="size-4" />}
-            error={signupState.fieldErrors?.full_name}
-          />
-        )}
-
-        <Input
-          key={`email-${mode}-${activeState.fieldValues?.email ?? ""}`}
-          name="email"
-          type="email"
-          dir="ltr"
-          label="البريد الإلكتروني"
-          defaultValue={activeState.fieldValues?.email ?? ""}
-          placeholder="name@example.com"
-          required
-          autoComplete="email"
-          icon={<Mail className="size-4" />}
-          error={activeState.fieldErrors?.email}
-        />
-
-        <Input
-          name="password"
-          type="password"
-          dir="ltr"
-          label="كلمة المرور"
-          placeholder="••••••••"
-          required
-          minLength={6}
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
-          icon={<Lock className="size-4" />}
-          error={activeState.fieldErrors?.password}
-        />
-
-        {mode === "login" && (
-          <div className="flex justify-end">
-            <Link
-              href="/forgot-password"
-              className="text-xs font-semibold text-accent hover:underline"
-            >
-              نسيت كلمة المرور؟
-            </Link>
+      {!showEmailForm ? (
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <GoogleAuthButtonSection
+              nextPath={nextPath}
+              onErrorChange={setGoogleError}
+            />
+            <p className="text-center text-xs text-muted-foreground">
+              دخول فوري بدون خطوة تأكيد البريد
+            </p>
           </div>
-        )}
 
-        <TurnstileWidget
-          siteKey={TURNSTILE_SITE_KEY}
-          onTokenChange={setCaptchaToken}
-          resetKey={captchaResetKey}
-          error={activeState.fieldErrors?.captcha}
-        />
+          <div className="relative flex items-center justify-center">
+            <span className="w-full border-t border-border" />
+            <span className="bg-card px-3 text-xs font-semibold text-muted-foreground whitespace-nowrap">
+              أو
+            </span>
+            <span className="w-full border-t border-border" />
+          </div>
 
-        <Button
-          type="submit"
-          variant="primary"
-          isLoading={isPending || isRedirecting}
-          loadingText="جاري التنفيذ..."
-          className="w-full"
-        >
-          {mode === "login" ? "تسجيل الدخول" : "إنشاء الحساب"}
-        </Button>
-      </form>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setIsGateModalOpen(true)}
+            icon={<Mail className="size-4" />}
+            className="w-full"
+          >
+            المتابعة بالبريد الإلكتروني
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={() => setShowEmailForm(false)}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline cursor-pointer"
+          >
+            <ArrowRight className="size-3.5" aria-hidden="true" />
+            <span>
+              تغيير طريقة الدخول (استخدام <span dir="ltr">Google</span>)
+            </span>
+          </button>
+
+          <EmailPasswordFormSection
+            mode={mode}
+            onModeChange={setMode}
+            nextPath={nextPath}
+            activeState={activeState}
+            signupState={signupState}
+            loginAction={loginAction}
+            signupAction={signupAction}
+            isPending={isPending}
+            isRedirecting={isRedirecting}
+            bannerError={bannerError}
+            turnstileSiteKey={TURNSTILE_SITE_KEY}
+            onCaptchaTokenChange={setCaptchaToken}
+            captchaResetKey={captchaResetKey}
+          />
+        </div>
+      )}
+
+      <EmailAuthGateModal
+        open={isGateModalOpen}
+        onClose={() => setIsGateModalOpen(false)}
+        isGoogleLoading={isModalGoogleLoading}
+        onContinueWithGoogle={() => {
+          setIsGateModalOpen(false);
+          void signInWithGoogle();
+        }}
+        onContinueWithEmail={() => {
+          setIsGateModalOpen(false);
+          setShowEmailForm(true);
+        }}
+      />
     </div>
   );
 }

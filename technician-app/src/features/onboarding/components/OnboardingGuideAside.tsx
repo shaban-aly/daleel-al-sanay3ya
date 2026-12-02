@@ -1,4 +1,7 @@
-import { CheckCircle2, Camera, Clock, Globe, Wallet } from "lucide-react";
+import { CheckCircle2, Camera, Clock, Globe, HelpCircle, Wallet } from "lucide-react";
+import { WhatsAppIcon } from "@/components/ui";
+import { getAdminContact } from "@/lib/constants";
+import { formatEgyptianWhatsAppUrl } from "@/lib/utils";
 import { IdCardPrivacyNotice } from "./IdCardPrivacyNotice";
 
 const ROADMAP_STEPS = [
@@ -32,6 +35,13 @@ const PHOTO_TIPS = [
 ];
 
 export function OnboardingGuideAside() {
+  const adminContact = getAdminContact();
+  const supportWhatsappUrl =
+    formatEgyptianWhatsAppUrl(
+      adminContact.whatsapp,
+      "السلام عليكم، أحتاج مساعدة في إكمال بيانات التسجيل ببوابة الصنايعية."
+    ) || adminContact.whatsappLink;
+
   return (
     <aside
       aria-label="دليل إكمال البيانات والمراجعة"
@@ -101,6 +111,32 @@ export function OnboardingGuideAside() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="rounded-[var(--radius-card)] border border-border bg-card p-4 sm:p-5 shadow-[var(--card-shadow)] space-y-3">
+        <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+          <HelpCircle
+            className="size-4 shrink-0 text-accent-text"
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+          <h2>هل تواجه مشكلة في إكمال التسجيل؟</h2>
+        </div>
+
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          إذا واجهت أي صعوبة في رفع صورة البطاقة أو إرسال البيانات، تواصل مع
+          فريق الإدارة مباشرة عبر واتساب لمساعدتك فوراً.
+        </p>
+
+        <a
+          href={supportWhatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-action px-4 py-2.5 text-sm font-semibold text-on-action hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+        >
+          <WhatsAppIcon className="size-4 shrink-0" />
+          <span>تواصل مع الدعم عبر واتساب</span>
+        </a>
       </section>
     </aside>
   );

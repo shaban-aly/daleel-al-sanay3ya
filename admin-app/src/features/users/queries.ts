@@ -11,6 +11,13 @@ import type {
   ClientUsersStats,
   FetchAdminClientUsersParams,
   FetchAdminClientUsersResult,
+  FetchPendingAuthAccountsParams,
+  FetchPendingAuthAccountsResult,
+  PendingAuthAccount,
+  PendingAuthPortalIntent,
+  PendingAuthStats,
+  PendingAuthStatusFilter,
+  PendingAuthTypeFilter,
 } from "./types";
 
 const PAGE_SIZE = 15;
@@ -40,11 +47,74 @@ interface RawUserReviewCountRow {
 const EMPTY_RESULT: FetchAdminClientUsersResult = {
   users: [],
   pinnedUser: null,
-  stats: { total: 0, active: 0, banned: 0, incomplete: 0, deleted: 0 },
+  stats: {
+    total: 0,
+    active: 0,
+    banned: 0,
+    incomplete: 0,
+    deleted: 0,
+    authPending: 0,
+  },
   totalFiltered: 0,
   currentPage: 1,
   pageSize: PAGE_SIZE,
 };
+
+const EMPTY_PENDING_AUTH_RESULT: FetchPendingAuthAccountsResult = {
+  accounts: [],
+  stats: { total: 0, unconfirmed: 0, confirmedIncomplete: 0 },
+  totalFiltered: 0,
+  currentPage: 1,
+  pageSize: PAGE_SIZE,
+};
+
+interface RawPendingAuthAccountRow {
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  auth_provider: string;
+  portal_intent: string;
+  email_confirmed: boolean;
+  email_confirmed_at: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  total_count: number | string;
+  unconfirmed_count: number | string;
+  confirmed_incomplete_count: number | string;
+}
+
+async function fetchPendingAuthOverviewStats(
+  supabase: AdminSupabaseClient
+): Promise<PendingAuthStats> {
+  const { data, error } = await supabase.rpc(
+    "admin_list_pending_auth_accounts",
+    {
+      p_type: "all",
+      p_status: "all",
+      p_search: null,
+      p_limit: 1,
+      p_offset: 0,
+    }
+  );
+
+  if (error) {
+    console.error("Error counting pending auth accounts:", error.message);
+    return { total: 0, unconfirmed: 0, confirmedIncomplete: 0 };
+  }
+
+  const first = ((data ?? []) as RawPendingAuthAccountRow[])[0];
+  if (!first) {
+    return { total: 0, unconfirmed: 0, confirmedIncomplete: 0 };
+  }
+
+  const unconfirmed = Number(first.unconfirmed_count ?? 0);
+  const confirmedIncomplete = Number(first.confirmed_incomplete_count ?? 0);
+  return {
+    total: unconfirmed + confirmedIncomplete,
+    unconfirmed,
+    confirmedIncomplete,
+  };
+}
 
 const CLIENT_PROFILE_COLUMNS =
   "user_id, full_name, email, phone, auth_provider, profile_completed, is_banned, banned_reason, banned_at, is_deleted, deleted_at, created_at";
@@ -202,8 +272,11 @@ export async function fetchAdminClientUsers(
     ] as const;
 
     if (hasRawSearch && !escapedQuery) {
-      const [activeRes, bannedRes, incompleteRes, deletedRes] =
-        await Promise.all(statsQueries);
+      const [activeRes, bannedRes, incompleteRes, deletedRes, authStats] =
+        await Promise.all([
+          ...statsQueries,
+          fetchPendingAuthOverviewStats(supabase),
+        ]);
 
       if (activeRes.error) {
         console.error("Error counting active clients:", activeRes.error.message);
@@ -238,6 +311,7 @@ export async function fetchAdminClientUsers(
           banned: bannedCount,
           incomplete: incompleteCount,
           deleted: deletedCount,
+          authPending: authStats.total,
         },
         totalFiltered: 0,
         currentPage: 1,
@@ -245,9 +319,10 @@ export async function fetchAdminClientUsers(
       };
     }
 
-    const [activeRes, bannedRes, incompleteRes, deletedRes, pageRes] =
+    const [activeRes, bannedRes, incompleteRes, deletedRes, authStats, pageRes] =
       await Promise.all([
         ...statsQueries,
+        fetchPendingAuthOverviewStats(supabase),
         buildFilteredClientProfilesQuery(
           supabase,
           statusFilter,
@@ -286,6 +361,7 @@ export async function fetchAdminClientUsers(
       banned: bannedCount,
       incomplete: incompleteCount,
       deleted: deletedCount,
+      authPending: authStats.total,
     };
 
     if (pageRes.error) {
@@ -367,5 +443,156 @@ export async function fetchAdminClientUsers(
   } catch (err) {
     console.error("Exception in fetchAdminClientUsers:", err);
     return EMPTY_RESULT;
+  }
+}
+
+function mapPendingAuthRow(row: RawPendingAuthAccountRow): PendingAuthAccount {
+  const provider: ClientAuthProvider =
+    row.auth_provider === "google" ? "google" : "email";
+  const intent: PendingAuthPortalIntent =
+    row.portal_intent === "technician" || row.portal_intent === "client"
+      ? row.portal_intent
+      : "unknown";
+
+  return {
+    user_id: row.user_id,
+    email: row.email,
+    full_name: row.full_name,
+    auth_provider: provider,
+    portal_intent: intent,
+    email_confirmed: Boolean(row.email_confirmed),
+    email_confirmed_at: row.email_confirmed_at,
+    created_at: row.created_at,
+    last_sign_in_at: row.last_sign_in_at,
+  };
+}
+
+/**
+ * جلب الحسابات المسجلة في auth.users والتي لم تؤكد بريدها أو لم تكمل ملفها بعد
+ */
+export async function fetchPendingAuthAccounts(
+  params: FetchPendingAuthAccountsParams = {}
+): Promise<FetchPendingAuthAccountsResult> {
+  try {
+    const access = await getCachedAdminAccess();
+    if (!access.ok) {
+      return EMPTY_PENDING_AUTH_RESULT;
+    }
+
+    const supabase = access.supabase;
+
+    const rawPage = Number(params.page);
+    const requestedPage =
+      Number.isInteger(rawPage) && rawPage >= 1
+        ? Math.min(rawPage, MAX_PAGE)
+        : 1;
+
+    const typeFilter: PendingAuthTypeFilter =
+      params.type === "technician" ||
+      params.type === "client" ||
+      params.type === "unknown"
+        ? params.type
+        : "all";
+
+    const statusFilter: PendingAuthStatusFilter =
+      params.authStatus === "unconfirmed" ||
+      params.authStatus === "confirmed_incomplete"
+        ? params.authStatus
+        : "all";
+
+    const queryTerm = (params.q?.trim() ?? "").slice(0, MAX_QUERY_LENGTH);
+    const offset = (requestedPage - 1) * PAGE_SIZE;
+
+    const { data, error } = await supabase.rpc(
+      "admin_list_pending_auth_accounts",
+      {
+        p_type: typeFilter,
+        p_status: statusFilter,
+        p_search: queryTerm || null,
+        p_limit: PAGE_SIZE,
+        p_offset: offset,
+      }
+    );
+
+    if (error) {
+      console.error("Error fetching pending auth accounts:", error.message);
+      return EMPTY_PENDING_AUTH_RESULT;
+    }
+
+    let rows = (data ?? []) as RawPendingAuthAccountRow[];
+    let currentPage = requestedPage;
+
+    if (rows.length === 0 && requestedPage > 1) {
+      const firstPageRes = await supabase.rpc(
+        "admin_list_pending_auth_accounts",
+        {
+          p_type: typeFilter,
+          p_status: statusFilter,
+          p_search: queryTerm || null,
+          p_limit: PAGE_SIZE,
+          p_offset: 0,
+        }
+      );
+
+      if (!firstPageRes.error) {
+        const firstPageRows = (firstPageRes.data ??
+          []) as RawPendingAuthAccountRow[];
+        if (firstPageRows.length > 0) {
+          const totalFiltered = Number(firstPageRows[0].total_count ?? 0);
+          const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
+          currentPage = Math.min(requestedPage, totalPages);
+          if (currentPage === 1) {
+            rows = firstPageRows;
+          } else {
+            const clampedRes = await supabase.rpc(
+              "admin_list_pending_auth_accounts",
+              {
+                p_type: typeFilter,
+                p_status: statusFilter,
+                p_search: queryTerm || null,
+                p_limit: PAGE_SIZE,
+                p_offset: (currentPage - 1) * PAGE_SIZE,
+              }
+            );
+            if (!clampedRes.error) {
+              rows = (clampedRes.data ?? []) as RawPendingAuthAccountRow[];
+            }
+          }
+        }
+      }
+    }
+
+    if (rows.length === 0) {
+      const overviewStats = await fetchPendingAuthOverviewStats(supabase);
+      return {
+        accounts: [],
+        stats: overviewStats,
+        totalFiltered: 0,
+        currentPage: 1,
+        pageSize: PAGE_SIZE,
+      };
+    }
+
+    const firstRow = rows[0];
+    const totalFiltered = Number(firstRow.total_count ?? 0);
+    const unconfirmed = Number(firstRow.unconfirmed_count ?? 0);
+    const confirmedIncomplete = Number(
+      firstRow.confirmed_incomplete_count ?? 0
+    );
+
+    return {
+      accounts: rows.map(mapPendingAuthRow),
+      stats: {
+        total: unconfirmed + confirmedIncomplete,
+        unconfirmed,
+        confirmedIncomplete,
+      },
+      totalFiltered,
+      currentPage: totalFiltered === 0 ? 1 : currentPage,
+      pageSize: PAGE_SIZE,
+    };
+  } catch (err) {
+    console.error("Exception in fetchPendingAuthAccounts:", err);
+    return EMPTY_PENDING_AUTH_RESULT;
   }
 }

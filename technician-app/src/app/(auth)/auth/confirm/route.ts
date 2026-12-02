@@ -110,6 +110,15 @@ export async function GET(request: NextRequest) {
   }
 
   if (!technician) {
+    const { error: intentError } = await supabase.rpc("stamp_portal_intent", {
+      p_portal: "technician",
+    });
+    if (intentError) {
+      console.warn(
+        "[auth/confirm] Failed to stamp portal intent:",
+        intentError.message
+      );
+    }
     return redirectNoStore(`${origin}/onboarding`);
   }
 

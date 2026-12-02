@@ -74,16 +74,28 @@ export function resolveSafePostAuthPath(
   return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 }
 
-function resolveDefaultFullName(user: User): string {
-  const rawMetaName =
+function resolveMetadataFullName(user: User): string | null {
+  const rawFullName =
     typeof user.user_metadata?.full_name === "string"
       ? user.user_metadata.full_name.trim()
-      : typeof user.user_metadata?.name === "string"
+      : "";
+  const rawName =
+    typeof user.user_metadata?.name === "string"
       ? user.user_metadata.name.trim()
       : "";
-  const emailPrefix = user.email ? (user.email.split("@")[0] || "").trim() : "";
-  const raw = rawMetaName || emailPrefix;
+  const raw = rawFullName || rawName;
   const candidate = raw.slice(0, 80).trim();
+  if (candidate.length >= 2 && candidate !== "عميل الدليل") {
+    return candidate;
+  }
+  return null;
+}
+
+function resolveDefaultFullName(user: User): string {
+  const metadataName = resolveMetadataFullName(user);
+  if (metadataName) return metadataName;
+  const emailPrefix = user.email ? (user.email.split("@")[0] || "").trim() : "";
+  const candidate = emailPrefix.slice(0, 80).trim();
   return candidate.length >= 2 ? candidate : "عميل الدليل";
 }
 
@@ -215,7 +227,9 @@ export async function syncClientProfile(
     };
   }
 
-  const fullName = resolveDefaultFullName(user);
+  const metadataFullName = resolveMetadataFullName(user);
+  const fullName = metadataFullName ?? resolveDefaultFullName(user);
+  const hasValidMetadataName = metadataFullName !== null;
   const authProvider = resolveAuthProvider(user);
 
   const { data: inserted, error: insertError } = await supabase
@@ -225,7 +239,7 @@ export async function syncClientProfile(
       full_name: fullName,
       email,
       auth_provider: authProvider,
-      profile_completed: false,
+      profile_completed: hasValidMetadataName,
     })
     .select(CLIENT_PROFILE_FIELDS)
     .single();

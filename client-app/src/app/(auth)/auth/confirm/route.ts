@@ -60,6 +60,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=unconfirmed`);
   }
 
+  try {
+    const { error: intentError } = await supabase.rpc("stamp_portal_intent", {
+      p_portal: "client",
+    });
+    if (intentError) {
+      console.warn("stamp_portal_intent warning (confirm):", intentError.message);
+    }
+  } catch (err) {
+    console.warn("stamp_portal_intent unexpected warning (confirm):", err);
+  }
+
   const {
     needsCompletion,
     isBanned,

@@ -12,6 +12,7 @@ import {
 import {
   EMAIL_FORMAT_REGEX,
   validateTechEmailDomain,
+  validateTechEmailMx,
 } from "./email-validation";
 import {
   getTechnicianRowSummary,
@@ -195,13 +196,25 @@ export async function signUpWithPasswordAction(
   _prevState: TechAuthActionState,
   formData: FormData
 ): Promise<TechAuthActionState> {
+  const fullName = String(formData.get("full_name") || "")
+    .trim()
+    .replace(/\s+/g, " ");
   const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
   const captchaToken = String(formData.get("captchaToken") || "").trim();
 
+  if (fullName.length < 2 || fullName.length > 80) {
+    return {
+      fieldValues: { email, full_name: fullName },
+      fieldErrors: {
+        full_name: "يرجى إدخال الاسم الكامل (من 2 إلى 80 حرفاً).",
+      },
+    };
+  }
+
   if (!email || email.length > 254 || !EMAIL_FORMAT_REGEX.test(email)) {
     return {
-      fieldValues: { email },
+      fieldValues: { email, full_name: fullName },
       fieldErrors: { email: "يرجى إدخال بريد إلكتروني صحيح." },
     };
   }
@@ -209,23 +222,33 @@ export async function signUpWithPasswordAction(
   const emailValidation = validateTechEmailDomain(email);
   if (!emailValidation.valid) {
     return {
-      fieldValues: { email },
+      fieldValues: { email, full_name: fullName },
       fieldErrors: {
         email: emailValidation.reason || "يرجى إدخال بريد إلكتروني صحيح.",
       },
     };
   }
 
+  const mxValidation = await validateTechEmailMx(email);
+  if (!mxValidation.valid) {
+    return {
+      fieldValues: { email, full_name: fullName },
+      fieldErrors: {
+        email: mxValidation.reason || "يرجى إدخال بريد إلكتروني صحيح.",
+      },
+    };
+  }
+
   if (password.length < 6) {
     return {
-      fieldValues: { email },
+      fieldValues: { email, full_name: fullName },
       fieldErrors: { password: "كلمة المرور يجب أن تكون 6 أحرف على الأقل." },
     };
   }
 
   if (getTurnstileSiteKey() && !captchaToken) {
     return {
-      fieldValues: { email },
+      fieldValues: { email, full_name: fullName },
       fieldErrors: { captcha: "يرجى إتمام التحقق الأمني أولاً." },
     };
   }
@@ -237,7 +260,7 @@ export async function signUpWithPasswordAction(
     email,
     password,
     options: {
-      data: { account_type: "technician" },
+      data: { account_type: "technician", full_name: fullName },
       emailRedirectTo: `${origin}/auth/confirm?next=/onboarding`,
       ...(captchaToken ? { captchaToken } : {}),
     },
@@ -248,7 +271,7 @@ export async function signUpWithPasswordAction(
     return {
       error: mapped.text,
       smtpFallbackSuggested: mapped.isSmtpError,
-      fieldValues: { email },
+      fieldValues: { email, full_name: fullName },
     };
   }
 

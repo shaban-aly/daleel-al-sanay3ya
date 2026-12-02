@@ -9,6 +9,7 @@ import {
   Clock,
   Trash2,
   Shield,
+  UserCog,
 } from "lucide-react";
 import {
   Input,
@@ -37,6 +38,7 @@ const TAB_CONFIG: {
   { id: "banned", label: "محظور", icon: Ban },
   { id: "incomplete", label: "غير مكتمل", icon: Clock },
   { id: "deleted", label: "محذوف", icon: Trash2 },
+  { id: "auth_pending", label: "بانتظار الإكمال", icon: UserCog },
 ];
 
 export interface UsersToolbarProps {
@@ -64,6 +66,7 @@ export const UsersToolbar: React.FC<UsersToolbarProps> = ({
     banned: stats.banned,
     incomplete: stats.incomplete,
     deleted: stats.deleted,
+    auth_pending: stats.authPending,
   };
 
   return (
@@ -102,34 +105,36 @@ export const UsersToolbar: React.FC<UsersToolbarProps> = ({
       </Tabs>
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <div className="w-full sm:w-48">
-          <Select
-            value={providerFilter}
-            onValueChange={(val) =>
-              onProviderChange(val as ClientProviderFilter)
-            }
-          >
-            <SelectTrigger
-              aria-label="تصفية حسب مزود الدخول"
-              className="min-h-11 text-xs"
+        {activeStatus !== "auth_pending" && (
+          <div className="w-full sm:w-48">
+            <Select
+              value={providerFilter}
+              onValueChange={(val) =>
+                onProviderChange(val as ClientProviderFilter)
+              }
             >
-              <div className="flex items-center gap-1.5">
-                <Shield
-                  className="size-3.5 text-accent shrink-0"
-                  aria-hidden="true"
-                />
-                <SelectValue placeholder="كل المزودين" />
-              </div>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كل طرق الدخول</SelectItem>
-              <SelectItem value="email">البريد الإلكتروني</SelectItem>
-              <SelectItem value="google">
-                <span dir="ltr">Google</span>
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+              <SelectTrigger
+                aria-label="تصفية حسب مزود الدخول"
+                className="min-h-11 text-xs"
+              >
+                <div className="flex items-center gap-1.5">
+                  <Shield
+                    className="size-3.5 text-accent shrink-0"
+                    aria-hidden="true"
+                  />
+                  <SelectValue placeholder="كل المزودين" />
+                </div>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">كل طرق الدخول</SelectItem>
+                <SelectItem value="email">البريد الإلكتروني</SelectItem>
+                <SelectItem value="google">
+                  <span dir="ltr">Google</span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <div className="w-full sm:w-72">
           <Input

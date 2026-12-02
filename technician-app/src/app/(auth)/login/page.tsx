@@ -29,6 +29,7 @@ interface LoginPageProps {
     error?: string;
     verified?: string;
     tab?: string;
+    method?: string;
   }>;
 }
 
@@ -38,6 +39,7 @@ export default async function TechnicianLoginPage({
   const params = await searchParams;
   const nextPath = getSafeNextPath(params.next);
   const initialMode = params.tab === "signup" ? "signup" : "login";
+  const initialMethod = params.method === "email" ? "email" : undefined;
   const initialVerified = params.verified === "1";
 
   const {
@@ -118,6 +120,7 @@ export default async function TechnicianLoginPage({
               initialPendingEmail={initialPendingEmail}
               initialVerified={initialVerified}
               initialMode={initialMode}
+              initialMethod={initialMethod}
             />
           </Suspense>
         </div>
