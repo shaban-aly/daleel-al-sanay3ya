@@ -21,8 +21,8 @@ const TYPE_FILTERS: { id: PendingAuthTypeFilter; label: string }[] = [
 
 const AUTH_STATUS_FILTERS: { id: PendingAuthStatusFilter; label: string }[] = [
   { id: "all", label: "الكل" },
-  { id: "unconfirmed", label: "لم يؤكد البريد" },
-  { id: "confirmed_incomplete", label: "أكّد البريد ولم يكمل" },
+  { id: "unconfirmed", label: "بانتظار تأكيد البريد" },
+  { id: "confirmed_incomplete", label: "مفعّل — لم يُنشأ ملفه" },
 ];
 
 export interface PendingAuthUsersPanelProps {

@@ -15,7 +15,6 @@ import {
   X,
 } from "lucide-react";
 import { useHydrated } from "@/lib/hooks/useHydrated";
-import { useClientSession } from "@/features/client-auth";
 import { DrawerProfileCard } from "./DrawerProfileCard";
 import { DrawerPwaInstallCard } from "./DrawerPwaInstallCard";
 import { TechnicianPortalLink } from "./TechnicianPortalLink";
@@ -35,11 +34,8 @@ const QUICK_LINKS = [
 export function ClientMobileDrawer({ portalUrl }: ClientMobileDrawerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const mounted = useHydrated();
-  const { user, profileCompleted, isDeleted } = useClientSession();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-
-  const hasIncompleteProfile = Boolean(user && !isDeleted && !profileCompleted);
 
   const closeDrawer = useCallback(() => {
     setIsOpen(false);
@@ -81,12 +77,6 @@ export function ClientMobileDrawer({ portalUrl }: ClientMobileDrawerProps) {
         className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-strong bg-card text-foreground transition-colors hover:bg-popover hover:border-accent cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <Menu className="size-5" strokeWidth={2} aria-hidden="true" />
-        {hasIncompleteProfile && (
-          <span
-            aria-hidden="true"
-            className="absolute -top-1 -end-1 size-2.5 rounded-full bg-warning ring-2 ring-elevated"
-          />
-        )}
       </button>
 
       {mounted &&

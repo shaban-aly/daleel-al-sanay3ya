@@ -1333,7 +1333,6 @@ CREATE TABLE public.client_profiles (
     CHECK (phone IS NULL OR phone ~ '^01[0125][0-9]{8}$'),
   auth_provider text NOT NULL DEFAULT 'email'
     CHECK (auth_provider IN ('email', 'google')),
-  profile_completed boolean NOT NULL DEFAULT false,
   is_banned boolean NOT NULL DEFAULT false,
   banned_reason text NULL
     CHECK (banned_reason IS NULL OR char_length(banned_reason) <= 500),
@@ -1667,7 +1666,6 @@ CREATE POLICY "Completed non-banned client inserts own review"
       WHERE cp.user_id = (select auth.uid())
         AND cp.is_banned = false
         AND cp.is_deleted = false
-        AND cp.profile_completed = true
     )
     AND EXISTS (
       SELECT 1 FROM public.public_technicians pt
@@ -1897,8 +1895,7 @@ BEGIN
       banned_reason = COALESCE(NULLIF(banned_reason, ''), 'تم حذف الحساب وتطهير بياناته إدارياً'),
       banned_at = COALESCE(banned_at, now()),
       phone = NULL,
-      full_name = 'مستخدم محذوف',
-      profile_completed = false
+      full_name = 'مستخدم محذوف'
   WHERE user_id = p_user_id
     AND is_deleted = false
   RETURNING deleted_at, banned_reason, banned_at

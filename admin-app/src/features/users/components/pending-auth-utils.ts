@@ -21,6 +21,19 @@ export const PORTAL_INTENT_META: Record<
   },
 };
 
+export function getPendingAuthStatusLabel(account: PendingAuthAccount): string {
+  if (!account.email_confirmed) {
+    return "لم يؤكد البريد";
+  }
+  if (account.portal_intent === "technician") {
+    return "لم يكمل بيانات الصنايعي";
+  }
+  if (account.auth_provider === "google") {
+    return "حساب Google — لم يُنشأ ملفه";
+  }
+  return "مؤكد — لم يُنشأ ملفه";
+}
+
 export function buildPendingAuthReminderContent(account: PendingAuthAccount): {
   subject: string;
   body: string;
@@ -59,12 +72,12 @@ export function buildPendingAuthReminderContent(account: PendingAuthAccount): {
   if (account.portal_intent === "client") {
     if (!account.email_confirmed) {
       return {
-        subject: "تأكيد بريدك الإلكتروني لإكمال حسابك في دليل الصنايعية",
+        subject: "تأكيد بريدك الإلكتروني لتفعيل حسابك في دليل الصنايعية",
         body: [
           `مرحباً ${displayName}،`,
           "",
           "شكراً لتسجيلك في دليل الصنايعية.",
-          "يرجى تأكيد بريدك الإلكتروني لإكمال ملفك الشخصي والاستفادة من إضافة التقييمات ومتابعة طلباتك.",
+          "يرجى تأكيد بريدك الإلكتروني لتفعيل حسابك والاستفادة من إضافة التقييمات ومتابعة طلباتك.",
           "",
           "مع تحيات فريق دليل الصنايعية",
         ].join("\n"),
@@ -72,11 +85,11 @@ export function buildPendingAuthReminderContent(account: PendingAuthAccount): {
     }
 
     return {
-      subject: "أكمل ملفك الشخصي في دليل الصنايعية",
+      subject: "تفعيل حسابك في دليل الصنايعية",
       body: [
         `مرحباً ${displayName}،`,
         "",
-        "تم تأكيد بريدك الإلكتروني بنجاح، ويتبقى فقط إكمال بياناتك الأساسية في صفحة إكمال الملف الشخصي.",
+        "تم تفعيل بريدك الإلكتروني، يمكنك تسجيل الدخول الآن في دليل الصنايعية لتفعيل حسابك وإضافة التقييمات.",
         "",
         "مع تحيات فريق دليل الصنايعية",
       ].join("\n"),
@@ -98,12 +111,11 @@ export function buildPendingAuthReminderContent(account: PendingAuthAccount): {
   }
 
   return {
-    subject: "أكمل بيانات حسابك في دليل الصنايعية",
+    subject: "متابعة تفعيل حسابك في دليل الصنايعية",
     body: [
       `مرحباً ${displayName}،`,
       "",
-      "لاحظنا تسجيل دخولك في دليل الصنايعية دون إكمال بيانات الملف الشخصي بعد.",
-      "يمكنك تسجيل الدخول مجدداً لإكمال حسابك كصنايعي أو كعميل.",
+      "لاحظنا تسجيل دخولك في دليل الصنايعية دون استكمال إنشاء ملفك بعد. يمكنك تسجيل الدخول مجدداً للمتابعة كصنايعي أو كعميل.",
       "",
       "مع تحيات فريق دليل الصنايعية",
     ].join("\n"),

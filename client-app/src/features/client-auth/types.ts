@@ -6,7 +6,6 @@ export interface ClientProfile {
   email: string;
   phone: string | null;
   auth_provider: ClientAuthProvider;
-  profile_completed: boolean;
   is_banned: boolean;
   banned_reason: string | null;
   is_deleted: boolean;

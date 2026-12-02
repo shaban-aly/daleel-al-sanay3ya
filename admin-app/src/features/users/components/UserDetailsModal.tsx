@@ -216,13 +216,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                 )}
               </span>
             </div>
-            <div>
-              اكتمال الملف:{" "}
-              <span className="font-bold text-foreground">
-                {user.profile_completed ? "مكتمل" : "غير مكتمل"}
-              </span>
-            </div>
-            <div className="sm:text-end flex flex-wrap items-center sm:justify-end gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span>
                 عدد التقييمات:{" "}
                 <span dir="ltr" className="font-bold text-foreground tabular-nums">
@@ -239,7 +233,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                 </Link>
               )}
             </div>
-            <div>
+            <div className="sm:text-end">
               تاريخ التسجيل:{" "}
               <span dir="ltr" className="font-mono tabular-nums text-foreground">
                 {formatUserDate(user.created_at)}

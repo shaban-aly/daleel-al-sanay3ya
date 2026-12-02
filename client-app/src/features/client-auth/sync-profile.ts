@@ -9,7 +9,7 @@ import {
 export { type BlockedAccountRole, getBlockedRoleErrorMessage };
 
 export const CLIENT_PROFILE_FIELDS =
-  "user_id, full_name, email, phone, auth_provider, profile_completed, is_banned, banned_reason, is_deleted, created_at";
+  "user_id, full_name, email, phone, auth_provider, is_banned, banned_reason, is_deleted, created_at";
 
 const AUTH_GUEST_PATHS = ["/login", "/forgot-password"];
 const CONTROL_CHAR_REGEX = /[\x00-\x1f\x7f]/;
@@ -144,7 +144,7 @@ export async function verifyClientExclusiveRole(
 
 export interface SyncClientProfileResult {
   profile: ClientProfile | null;
-  needsCompletion: boolean;
+  isNewProfile: boolean;
   isBanned: boolean;
   isDeleted: boolean;
   isEmailUnconfirmed: boolean;
@@ -164,7 +164,7 @@ export async function syncClientProfile(
   if (!user.email_confirmed_at) {
     return {
       profile: null,
-      needsCompletion: false,
+      isNewProfile: false,
       isBanned: false,
       isDeleted: false,
       isEmailUnconfirmed: true,
@@ -176,7 +176,7 @@ export async function syncClientProfile(
   if (!roleCheck.allowed) {
     return {
       profile: null,
-      needsCompletion: false,
+      isNewProfile: false,
       isBanned: false,
       isDeleted: false,
       isEmailUnconfirmed: false,
@@ -195,7 +195,7 @@ export async function syncClientProfile(
     console.error("Error reading client profile:", selectError);
     return {
       profile: null,
-      needsCompletion: false,
+      isNewProfile: false,
       isBanned: false,
       isDeleted: false,
       isEmailUnconfirmed: false,
@@ -207,7 +207,7 @@ export async function syncClientProfile(
     const profile = existing as ClientProfile;
     return {
       profile,
-      needsCompletion: !profile.profile_completed,
+      isNewProfile: false,
       isBanned: profile.is_banned,
       isDeleted: profile.is_deleted,
       isEmailUnconfirmed: false,
@@ -219,7 +219,7 @@ export async function syncClientProfile(
     console.error("Cannot create client_profiles row without valid email");
     return {
       profile: null,
-      needsCompletion: false,
+      isNewProfile: false,
       isBanned: false,
       isDeleted: false,
       isEmailUnconfirmed: false,
@@ -227,9 +227,7 @@ export async function syncClientProfile(
     };
   }
 
-  const metadataFullName = resolveMetadataFullName(user);
-  const fullName = metadataFullName ?? resolveDefaultFullName(user);
-  const hasValidMetadataName = metadataFullName !== null;
+  const fullName = resolveDefaultFullName(user);
   const authProvider = resolveAuthProvider(user);
 
   const { data: inserted, error: insertError } = await supabase
@@ -239,7 +237,6 @@ export async function syncClientProfile(
       full_name: fullName,
       email,
       auth_provider: authProvider,
-      profile_completed: hasValidMetadataName,
     })
     .select(CLIENT_PROFILE_FIELDS)
     .single();
@@ -257,7 +254,7 @@ export async function syncClientProfile(
         const profile = retryData as ClientProfile;
         return {
           profile,
-          needsCompletion: !profile.profile_completed,
+          isNewProfile: false,
           isBanned: profile.is_banned,
           isDeleted: profile.is_deleted,
           isEmailUnconfirmed: false,
@@ -268,7 +265,7 @@ export async function syncClientProfile(
     console.error("Error inserting client profile:", insertError);
     return {
       profile: null,
-      needsCompletion: false,
+      isNewProfile: false,
       isBanned: false,
       isDeleted: false,
       isEmailUnconfirmed: false,
@@ -279,7 +276,7 @@ export async function syncClientProfile(
   const profile = inserted as ClientProfile;
   return {
     profile,
-    needsCompletion: !profile.profile_completed,
+    isNewProfile: true,
     isBanned: profile.is_banned,
     isDeleted: profile.is_deleted,
     isEmailUnconfirmed: false,

@@ -23,7 +23,6 @@ const VALID_STATUSES: ReadonlyArray<ClientUserFilter> = [
   "all",
   "active",
   "banned",
-  "incomplete",
   "deleted",
   "auth_pending",
 ];

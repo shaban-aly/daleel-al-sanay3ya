@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 
 /**
  * عميل Supabase للخادم خاص بجلسة العميل الاختيارية فقط في client-app
- * يستخدم حصراً داخل /auth/* و /complete-profile و /account و actions المصادقة والتقييمات
+ * يستخدم حصراً داخل /auth/* و /account و actions المصادقة والتقييمات
  * ممنوع استخدامه في صفحات الدليل العام أو layout.tsx لضمان كاش ISR
  */
 export async function createClient() {

@@ -78,13 +78,6 @@ export function mapReviewGuardFailure(
             : "حسابك مقيد ولا يمكنه حذف التقييمات.",
         code: "RESTRICTED",
       };
-    case "incomplete_profile":
-      return mode === "upsert"
-        ? {
-            error: "يرجى إكمال بيانات حسابك أولاً قبل إضافة تقييم.",
-            code: "INCOMPLETE_PROFILE",
-          }
-        : { error: "تعذر التحقق من بيانات الحساب حالياً." };
   }
 }
 

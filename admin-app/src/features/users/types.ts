@@ -6,7 +6,6 @@ export type ClientUserFilter =
   | "all"
   | "active"
   | "banned"
-  | "incomplete"
   | "deleted"
   | "auth_pending";
 
@@ -31,7 +30,6 @@ export interface AdminClientUser {
   email: string;
   phone: string | null;
   auth_provider: ClientAuthProvider;
-  profile_completed: boolean;
   is_banned: boolean;
   banned_reason: string | null;
   banned_at: string | null;
@@ -45,7 +43,6 @@ export interface ClientUsersStats {
   total: number;
   active: number;
   banned: number;
-  incomplete: number;
   deleted: number;
   authPending: number;
 }

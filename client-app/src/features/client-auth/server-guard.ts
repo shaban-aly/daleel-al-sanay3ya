@@ -9,7 +9,6 @@ import type { BlockedAccountRole, ClientProfile } from "./types";
 
 export interface RequireVerifiedClientOptions {
   syncIfMissing?: boolean;
-  requireCompletedProfile?: boolean;
 }
 
 export type VerifiedClientGuardResult =
@@ -53,23 +52,16 @@ export type VerifiedClientGuardResult =
       isBanned: boolean;
       isDeleted: boolean;
       bannedReason: string | null;
-    }
-  | {
-      ok: false;
-      status: "incomplete_profile";
-      supabase: SupabaseClient;
-      user: User;
-      profile: ClientProfile;
     };
 
 /**
  * حارس خادم موحد للتحقق من جلسة العميل المؤكدة وحصرية الدور (1 Account = 1 Role)
- * وحالة الحظر/الحذف واكتمال الملف الشخصي قبل تنفيذ Server Actions.
+ * وحالة الحظر/الحذف قبل تنفيذ Server Actions.
  */
 export async function requireVerifiedClient(
   options: RequireVerifiedClientOptions = {}
 ): Promise<VerifiedClientGuardResult> {
-  const { syncIfMissing = true, requireCompletedProfile = false } = options;
+  const { syncIfMissing = true } = options;
 
   const supabase = await createClient();
   const {
@@ -142,16 +134,6 @@ export async function requireVerifiedClient(
       isBanned: profile.is_banned,
       isDeleted: profile.is_deleted,
       bannedReason: profile.banned_reason,
-    };
-  }
-
-  if (requireCompletedProfile && !profile.profile_completed) {
-    return {
-      ok: false,
-      status: "incomplete_profile",
-      supabase,
-      user,
-      profile,
     };
   }
 

@@ -89,7 +89,6 @@ export async function softPurgeClientUserAction(userId: string): Promise<
     banned_at: string;
     phone: null;
     full_name: string;
-    profile_completed: boolean;
     reviews_count: number;
   }>
 > {
@@ -147,7 +146,6 @@ export async function softPurgeClientUserAction(userId: string): Promise<
         banned_at: rpcData.banned_at ?? now,
         phone: null,
         full_name: SOFT_PURGE_NAME,
-        profile_completed: false,
         reviews_count: 0,
       },
     };

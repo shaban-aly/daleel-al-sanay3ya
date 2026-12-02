@@ -17,6 +17,7 @@ import {
   PORTAL_INTENT_META,
   buildPendingAuthMailto,
   buildPendingAuthReminderContent,
+  getPendingAuthStatusLabel,
 } from "./pending-auth-utils";
 import { PendingAuthMobileCards } from "./PendingAuthMobileCards";
 
@@ -47,7 +48,7 @@ export const PendingAuthUsersTable: React.FC<PendingAuthUsersTableProps> = ({
           aria-hidden="true"
         />
         <h3 className="text-base font-bold text-foreground">
-          لا توجد حسابات بانتظار الإكمال
+          لا توجد حسابات معلقة
         </h3>
         <p className="text-xs text-muted-foreground max-w-sm mx-auto">
           لا توجد حسابات مطابقة للفلتر أو البحث الحالي في قائمة التسجيل غير المكتمل.
@@ -132,11 +133,11 @@ export const PendingAuthUsersTable: React.FC<PendingAuthUsersTableProps> = ({
                     {account.email_confirmed ? (
                       <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold bg-accent/15 text-accent border border-accent/30">
                         <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-                        <span>أكّد البريد — لم يكمل البيانات</span>
+                        <span>{getPendingAuthStatusLabel(account)}</span>
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold bg-warning text-on-warning">
-                        <span>لم يؤكد البريد</span>
+                        <span>{getPendingAuthStatusLabel(account)}</span>
                       </span>
                     )}
                   </td>

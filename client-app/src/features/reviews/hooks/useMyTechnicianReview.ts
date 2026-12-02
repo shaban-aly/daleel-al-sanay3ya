@@ -8,7 +8,6 @@ import type { OwnReview } from "../types";
 export interface MyTechnicianReviewState {
   isLoading: boolean;
   isAuthenticated: boolean;
-  profileCompleted: boolean;
   isBanned: boolean;
   isDeleted: boolean;
   isSelfTechnician: boolean;
@@ -31,7 +30,6 @@ export function useMyTechnicianReview(
 ): MyTechnicianReviewState {
   const {
     user,
-    profileCompleted,
     isBanned,
     isDeleted,
     isLoading: isSessionLoading,
@@ -126,7 +124,6 @@ export function useMyTechnicianReview(
   return {
     isLoading: isSessionLoading || isReviewLoading,
     isAuthenticated: Boolean(userId),
-    profileCompleted,
     isBanned,
     isDeleted,
     isSelfTechnician:

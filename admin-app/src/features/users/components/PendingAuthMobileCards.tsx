@@ -10,6 +10,7 @@ import {
   PORTAL_INTENT_META,
   buildPendingAuthMailto,
   buildPendingAuthReminderContent,
+  getPendingAuthStatusLabel,
 } from "./pending-auth-utils";
 
 export interface PendingAuthMobileCardsProps {
@@ -77,11 +78,11 @@ export const PendingAuthMobileCards: React.FC<PendingAuthMobileCardsProps> = ({
               </span>
               {account.email_confirmed ? (
                 <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-bold bg-accent/15 text-accent border border-accent/30">
-                  أكّد البريد — لم يكمل البيانات
+                  {getPendingAuthStatusLabel(account)}
                 </span>
               ) : (
                 <span className="inline-flex items-center rounded-full px-2.5 py-0.5 font-bold bg-warning text-on-warning">
-                  لم يؤكد البريد
+                  {getPendingAuthStatusLabel(account)}
                 </span>
               )}
             </div>

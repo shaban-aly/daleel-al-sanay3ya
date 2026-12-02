@@ -30,7 +30,6 @@ interface RawClientProfileRow {
   email: string;
   phone: string | null;
   auth_provider: ClientAuthProvider;
-  profile_completed: boolean;
   is_banned: boolean;
   banned_reason: string | null;
   banned_at: string | null;
@@ -51,7 +50,6 @@ const EMPTY_RESULT: FetchAdminClientUsersResult = {
     total: 0,
     active: 0,
     banned: 0,
-    incomplete: 0,
     deleted: 0,
     authPending: 0,
   },
@@ -117,7 +115,7 @@ async function fetchPendingAuthOverviewStats(
 }
 
 const CLIENT_PROFILE_COLUMNS =
-  "user_id, full_name, email, phone, auth_provider, profile_completed, is_banned, banned_reason, banned_at, is_deleted, deleted_at, created_at";
+  "user_id, full_name, email, phone, auth_provider, is_banned, banned_reason, banned_at, is_deleted, deleted_at, created_at";
 
 async function fetchPinnedClientUser(
   supabase: AdminSupabaseClient,
@@ -187,10 +185,8 @@ function buildFilteredClientProfilesQuery(
     query = query.eq("is_deleted", false);
     if (statusFilter === "banned") {
       query = query.eq("is_banned", true);
-    } else if (statusFilter === "incomplete") {
-      query = query.eq("is_banned", false).eq("profile_completed", false);
     } else if (statusFilter === "active") {
-      query = query.eq("is_banned", false).eq("profile_completed", true);
+      query = query.eq("is_banned", false);
     }
   }
 
@@ -232,7 +228,6 @@ export async function fetchAdminClientUsers(
     const statusFilter: ClientUserFilter =
       params.status === "active" ||
       params.status === "banned" ||
-      params.status === "incomplete" ||
       params.status === "deleted"
         ? params.status
         : "all";
@@ -252,8 +247,7 @@ export async function fetchAdminClientUsers(
         .from("client_profiles")
         .select("user_id", { count: "exact", head: true })
         .eq("is_deleted", false)
-        .eq("is_banned", false)
-        .eq("profile_completed", true),
+        .eq("is_banned", false),
       supabase
         .from("client_profiles")
         .select("user_id", { count: "exact", head: true })
@@ -262,17 +256,11 @@ export async function fetchAdminClientUsers(
       supabase
         .from("client_profiles")
         .select("user_id", { count: "exact", head: true })
-        .eq("is_deleted", false)
-        .eq("is_banned", false)
-        .eq("profile_completed", false),
-      supabase
-        .from("client_profiles")
-        .select("user_id", { count: "exact", head: true })
         .eq("is_deleted", true),
     ] as const;
 
     if (hasRawSearch && !escapedQuery) {
-      const [activeRes, bannedRes, incompleteRes, deletedRes, authStats] =
+      const [activeRes, bannedRes, deletedRes, authStats] =
         await Promise.all([
           ...statsQueries,
           fetchPendingAuthOverviewStats(supabase),
@@ -284,12 +272,6 @@ export async function fetchAdminClientUsers(
       if (bannedRes.error) {
         console.error("Error counting banned clients:", bannedRes.error.message);
       }
-      if (incompleteRes.error) {
-        console.error(
-          "Error counting incomplete clients:",
-          incompleteRes.error.message
-        );
-      }
       if (deletedRes.error) {
         console.error(
           "Error counting deleted clients:",
@@ -299,17 +281,15 @@ export async function fetchAdminClientUsers(
 
       const activeCount = activeRes.count ?? 0;
       const bannedCount = bannedRes.count ?? 0;
-      const incompleteCount = incompleteRes.count ?? 0;
       const deletedCount = deletedRes.count ?? 0;
 
       return {
         users: [],
         pinnedUser: await fetchPinnedClientUser(supabase, params.pinnedId, []),
         stats: {
-          total: activeCount + bannedCount + incompleteCount,
+          total: activeCount + bannedCount,
           active: activeCount,
           banned: bannedCount,
-          incomplete: incompleteCount,
           deleted: deletedCount,
           authPending: authStats.total,
         },
@@ -319,7 +299,7 @@ export async function fetchAdminClientUsers(
       };
     }
 
-    const [activeRes, bannedRes, incompleteRes, deletedRes, authStats, pageRes] =
+    const [activeRes, bannedRes, deletedRes, authStats, pageRes] =
       await Promise.all([
         ...statsQueries,
         fetchPendingAuthOverviewStats(supabase),
@@ -337,12 +317,6 @@ export async function fetchAdminClientUsers(
     if (bannedRes.error) {
       console.error("Error counting banned clients:", bannedRes.error.message);
     }
-    if (incompleteRes.error) {
-      console.error(
-        "Error counting incomplete clients:",
-        incompleteRes.error.message
-      );
-    }
     if (deletedRes.error) {
       console.error(
         "Error counting deleted clients:",
@@ -352,14 +326,12 @@ export async function fetchAdminClientUsers(
 
     const activeCount = activeRes.count ?? 0;
     const bannedCount = bannedRes.count ?? 0;
-    const incompleteCount = incompleteRes.count ?? 0;
     const deletedCount = deletedRes.count ?? 0;
 
     const stats: ClientUsersStats = {
-      total: activeCount + bannedCount + incompleteCount,
+      total: activeCount + bannedCount,
       active: activeCount,
       banned: bannedCount,
-      incomplete: incompleteCount,
       deleted: deletedCount,
       authPending: authStats.total,
     };

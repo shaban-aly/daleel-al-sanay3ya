@@ -50,12 +50,8 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
     redirect(`/login?error=wrong_role_${blockedRole}`);
   }
 
-  if (!user) {
+  if (!user || !profile) {
     redirect("/login?next=/account");
-  }
-
-  if (!profile) {
-    redirect("/complete-profile?next=/account");
   }
 
   if (profile.is_deleted) {
@@ -95,18 +91,6 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
         >
           <CheckCircle2 className="size-4 shrink-0 text-action" aria-hidden="true" />
           <span>تم تحديث كلمة المرور بنجاح.</span>
-        </div>
-      )}
-
-      {!profile.profile_completed && !profile.is_banned && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/15 p-4 text-xs sm:text-sm font-semibold text-foreground">
-          <span>حسابك لم يكتمل بعد — أكمل بياناتك لتتمكن من تقييم الصنايعية.</span>
-          <Link
-            href="/complete-profile?next=/account"
-            className="inline-flex min-h-9 items-center rounded-lg bg-warning px-3 py-1.5 text-xs font-bold text-on-warning hover:opacity-90 transition-opacity"
-          >
-            إكمال البيانات الآن
-          </Link>
         </div>
       )}
 

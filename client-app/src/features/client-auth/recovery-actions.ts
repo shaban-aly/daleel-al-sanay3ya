@@ -117,7 +117,6 @@ export async function updatePasswordAction(
 
   const guard = await requireVerifiedClient({
     syncIfMissing: true,
-    requireCompletedProfile: false,
   });
 
   if (!guard.ok) {
@@ -146,14 +145,10 @@ export async function updatePasswordAction(
             ? "تم حذف هذا الحساب ولا يمكن تعديله."
             : "تم تقييد هذا الحساب من قِبل الإدارة ولا يمكن تغيير كلمة المرور.",
         };
-      case "incomplete_profile":
-        return {
-          error: "تعذر التحقق من صلاحية الحساب حالياً. يرجى المحاولة مرة أخرى.",
-        };
     }
   }
 
-  const { supabase, profile } = guard;
+  const { supabase } = guard;
   const { error } = await supabase.auth.updateUser({ password });
 
   if (error) {
@@ -161,15 +156,10 @@ export async function updatePasswordAction(
   }
 
   revalidatePath("/login");
-  revalidatePath("/complete-profile");
   revalidatePath("/account");
-
-  const targetUrl = !profile.profile_completed
-    ? "/complete-profile?next=/account"
-    : "/account?passwordUpdated=1";
 
   return {
     success: "تم تحديث كلمة المرور بنجاح، جاري التحويل...",
-    redirectTo: targetUrl,
+    redirectTo: "/account?passwordUpdated=1",
   };
 }

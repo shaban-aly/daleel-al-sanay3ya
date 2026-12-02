@@ -27,6 +27,6 @@ export interface OwnReview {
 export interface ReviewActionResult {
   error?: string;
   success?: string;
-  code?: "UNAUTHENTICATED" | "INCOMPLETE_PROFILE" | "RESTRICTED" | "VALIDATION";
+  code?: "UNAUTHENTICATED" | "RESTRICTED" | "VALIDATION";
   review?: OwnReview;
 }

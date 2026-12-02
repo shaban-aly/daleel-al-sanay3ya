@@ -19,7 +19,7 @@ export interface CurrentClientSession {
 
 /**
  * جلب بيانات العميل المسجل حالياً مع مزامنة ملفه الشخصي
- * يُستخدم حصراً في مسارات /account و /complete-profile و /reset-password و /login
+ * يُستخدم حصراً في مسارات /account و /reset-password و /login
  */
 export async function getCurrentClientProfile(): Promise<CurrentClientSession> {
   try {

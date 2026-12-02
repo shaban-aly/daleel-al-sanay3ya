@@ -16,7 +16,6 @@ import { CLIENT_AUTH_CHANGED_EVENT } from "./useClientSignOut";
 
 const AUTH_BOUNDARY_PREFIXES = [
   "/login",
-  "/complete-profile",
   "/reset-password",
   "/forgot-password",
   "/account",
@@ -33,7 +32,6 @@ function isAuthBoundaryPath(path: string | null): boolean {
 export interface ClientSessionSummary {
   user: User | null;
   fullName: string | null;
-  profileCompleted: boolean;
   isBanned: boolean;
   isDeleted: boolean;
   isLoading: boolean;
@@ -46,7 +44,6 @@ export interface ClientSessionContextValue extends ClientSessionSummary {
 const EMPTY_SESSION: ClientSessionSummary = {
   user: null,
   fullName: null,
-  profileCompleted: false,
   isBanned: false,
   isDeleted: false,
   isLoading: false,
@@ -111,7 +108,7 @@ export function useProvideClientSession(): ClientSessionContextValue {
 
       const { data: profile } = await supabase
         .from("client_profiles")
-        .select("full_name, profile_completed, is_banned, is_deleted")
+        .select("full_name, is_banned, is_deleted")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -127,7 +124,6 @@ export function useProvideClientSession(): ClientSessionContextValue {
       setState({
         user,
         fullName: profile?.full_name || metaName || "حسابي",
-        profileCompleted: profile?.profile_completed ?? false,
         isBanned: profile?.is_banned ?? false,
         isDeleted: profile?.is_deleted ?? false,
         isLoading: false,

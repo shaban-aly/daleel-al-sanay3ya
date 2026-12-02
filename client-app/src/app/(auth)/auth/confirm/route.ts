@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
   }
 
   const {
-    needsCompletion,
+    isNewProfile,
     isBanned,
     isDeleted,
     isEmailUnconfirmed,
@@ -111,7 +111,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/reset-password`);
   }
 
-  if (needsCompletion) {
+  if (isNewProfile) {
     return NextResponse.redirect(
       `${origin}/complete-profile?next=${encodeURIComponent(safeNext)}`
     );

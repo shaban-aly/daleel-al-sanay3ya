@@ -31,15 +31,12 @@ function ReviewEditor({
   onCancel,
   onSaved,
 }: ReviewEditorProps) {
-  const router = useRouter();
   const [rating, setRating] = useState<number>(ownReview?.rating ?? 5);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [comment, setComment] = useState<string>(ownReview?.comment || "");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const starRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const currentPath = `/technicians/${technicianId}`;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,9 +51,6 @@ function ReviewEditor({
 
       if (res.error) {
         setError(res.error);
-        if (res.code === "INCOMPLETE_PROFILE") {
-          router.push(`/complete-profile?next=${encodeURIComponent(currentPath)}`);
-        }
         return;
       }
 
@@ -214,7 +208,6 @@ export function ReviewForm({ technicianId }: ReviewFormProps) {
     !status.isLoading &&
     !status.error &&
     status.isAuthenticated &&
-    status.profileCompleted &&
     !status.isBanned &&
     !status.isDeleted &&
     !status.isSelfTechnician &&
@@ -228,7 +221,6 @@ export function ReviewForm({ technicianId }: ReviewFormProps) {
         error={status.error}
         onRetry={status.retry}
         isAuthenticated={status.isAuthenticated}
-        profileCompleted={status.profileCompleted}
         isBanned={status.isBanned}
         isDeleted={status.isDeleted}
         isSelfTechnician={status.isSelfTechnician}

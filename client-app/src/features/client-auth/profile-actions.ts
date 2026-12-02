@@ -72,11 +72,6 @@ export async function completeClientProfileAction(
           fieldValues,
           error: "حسابك مقيد ولا يمكن تعديل بياناته.",
         };
-      case "incomplete_profile":
-        return {
-          fieldValues,
-          error: "تعذر تحميل بيانات الحساب. يرجى المحاولة مرة أخرى.",
-        };
     }
   }
 
@@ -87,7 +82,6 @@ export async function completeClientProfileAction(
     .update({
       full_name: fullName,
       phone: sanitizedPhone,
-      profile_completed: true,
     })
     .eq("user_id", user.id);
 
@@ -184,11 +178,6 @@ export async function updateClientProfileAction(
           fieldValues,
           error: "حسابك مقيد ولا يمكن تعديل البيانات.",
         };
-      case "incomplete_profile":
-        return {
-          fieldValues,
-          error: "تعذر التحقق من بيانات الحساب حالياً.",
-        };
     }
   }
 
@@ -199,7 +188,6 @@ export async function updateClientProfileAction(
     .update({
       full_name: fullName,
       phone: sanitizedPhone,
-      profile_completed: true,
     })
     .eq("user_id", user.id)
     .select("user_id")

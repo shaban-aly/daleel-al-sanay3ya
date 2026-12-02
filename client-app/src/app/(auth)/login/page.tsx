@@ -74,15 +74,6 @@ export default async function ClientLoginPage({ searchParams }: LoginPageProps) 
       );
     }
 
-    if (!profile?.profile_completed) {
-      const validNext = resolveSafePostAuthPath(params.next, "");
-      redirect(
-        validNext
-          ? `/complete-profile?next=${encodeURIComponent(validNext)}`
-          : "/complete-profile"
-      );
-    }
-
     redirect(resolveSafePostAuthPath(params.next, "/account"));
   }
 

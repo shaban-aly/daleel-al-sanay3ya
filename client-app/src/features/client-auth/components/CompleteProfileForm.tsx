@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Phone, User, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button, Input } from "@/components/ui";
@@ -113,15 +114,24 @@ export function CompleteProfileForm({
           error={state.fieldErrors?.phone}
         />
 
-        <Button
-          type="submit"
-          variant="primary"
-          isLoading={isPending || isRedirecting}
-          loadingText="جاري الحفظ..."
-          className="w-full"
-        >
-          حفظ البيانات والمتابعة
-        </Button>
+        <div className="space-y-2.5 pt-1">
+          <Button
+            type="submit"
+            variant="primary"
+            isLoading={isPending || isRedirecting}
+            loadingText="جاري الحفظ..."
+            className="w-full"
+          >
+            حفظ البيانات والمتابعة
+          </Button>
+
+          <Link
+            href={nextPath}
+            className="inline-flex w-full items-center justify-center gap-2 min-h-12 px-5 py-2.5 rounded-xl font-semibold text-base leading-none bg-elevated text-foreground border border-border-strong hover:bg-popover transition-[background-color,border-color,color,box-shadow,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          >
+            تخطي الآن والمتابعة
+          </Link>
+        </div>
       </form>
     </div>
   );

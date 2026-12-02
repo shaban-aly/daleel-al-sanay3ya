@@ -6,7 +6,6 @@ import {
   Users,
   CheckCircle2,
   Ban,
-  Clock,
   Trash2,
   Shield,
   UserCog,
@@ -36,9 +35,8 @@ const TAB_CONFIG: {
   { id: "all", label: "الكل", icon: Users },
   { id: "active", label: "نشط", icon: CheckCircle2 },
   { id: "banned", label: "محظور", icon: Ban },
-  { id: "incomplete", label: "غير مكتمل", icon: Clock },
   { id: "deleted", label: "محذوف", icon: Trash2 },
-  { id: "auth_pending", label: "بانتظار الإكمال", icon: UserCog },
+  { id: "auth_pending", label: "حسابات معلقة", icon: UserCog },
 ];
 
 export interface UsersToolbarProps {
@@ -64,7 +62,6 @@ export const UsersToolbar: React.FC<UsersToolbarProps> = ({
     all: stats.total,
     active: stats.active,
     banned: stats.banned,
-    incomplete: stats.incomplete,
     deleted: stats.deleted,
     auth_pending: stats.authPending,
   };

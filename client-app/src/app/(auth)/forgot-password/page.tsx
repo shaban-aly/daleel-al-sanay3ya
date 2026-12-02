@@ -39,10 +39,6 @@ export default async function ForgotPasswordPage() {
       redirect("/login?error=restricted");
     }
 
-    if (!profile?.profile_completed) {
-      redirect("/complete-profile");
-    }
-
     redirect("/account");
   }
 

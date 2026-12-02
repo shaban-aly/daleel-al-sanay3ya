@@ -9,8 +9,7 @@ interface DrawerProfileCardProps {
 }
 
 export function DrawerProfileCard({ onNavigate }: DrawerProfileCardProps) {
-  const { user, fullName, profileCompleted, isDeleted, isLoading } =
-    useClientSession();
+  const { user, fullName, isDeleted, isLoading } = useClientSession();
   const { signOut, isLoading: isSignOutLoading } = useClientSignOut();
 
   if (isLoading) {
@@ -59,8 +58,6 @@ export function DrawerProfileCard({ onNavigate }: DrawerProfileCardProps) {
 
   const displayName = fullName?.trim() || "مستخدم دليل الصنايعية";
   const initialChar = (fullName?.trim() || user.email?.trim() || "ع").charAt(0).toUpperCase();
-  const accountHref = profileCompleted ? "/account" : "/complete-profile";
-  const accountLabel = profileCompleted ? "حسابي" : "إكمال الحساب";
 
   const handleSignOut = async () => {
     await signOut();
@@ -86,21 +83,14 @@ export function DrawerProfileCard({ onNavigate }: DrawerProfileCardProps) {
         </div>
       </div>
 
-      {!profileCompleted && (
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-warning/15 border border-warning/40 px-2.5 py-1 text-xs font-semibold text-foreground">
-          <span className="size-1.5 rounded-full bg-warning shrink-0" aria-hidden="true" />
-          <span>يرجى إكمال بيانات الحساب</span>
-        </div>
-      )}
-
       <div className="grid grid-cols-2 gap-2">
         <Link
-          href={accountHref}
+          href="/account"
           onClick={onNavigate}
           className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-2.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <UserCheck className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-          <span>{accountLabel}</span>
+          <span>حسابي</span>
         </Link>
 
         <button

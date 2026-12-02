@@ -29,7 +29,7 @@ function redirectWithCookies(
 }
 
 /**
- * Proxy خفيف لتحديث جلسة العميل وحماية المسارات الخاصة (/account, /complete-profile)
+ * Proxy خفيف لتحديث جلسة العميل وحماية المسارات الخاصة (/account)
  * دون تنفيذ استعلامات قاعدة بيانات أو إبطال الجلسة عند أخطاء الشبكة المؤقتة.
  */
 export async function proxy(request: NextRequest) {

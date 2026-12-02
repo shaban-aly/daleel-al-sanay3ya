@@ -19,14 +19,12 @@ const GENERIC_SIGNUP_SUCCESS =
 
 function revalidateClientAuthPaths(safeNext: string) {
   revalidatePath("/login");
-  revalidatePath("/complete-profile");
   revalidatePath("/account");
   const nextPathname = safeNext.split(/[?#]/)[0];
   if (
     nextPathname &&
     nextPathname.startsWith("/") &&
     nextPathname !== "/login" &&
-    nextPathname !== "/complete-profile" &&
     nextPathname !== "/account"
   ) {
     revalidatePath(nextPathname);
@@ -95,7 +93,7 @@ export async function signInWithPasswordAction(
   }
 
   const {
-    needsCompletion,
+    isNewProfile,
     isBanned,
     isDeleted,
     blockedRole,
@@ -131,16 +129,13 @@ export async function signInWithPasswordAction(
 
   revalidateClientAuthPaths(safeNext);
 
-  if (needsCompletion) {
-    return {
-      success: "تم تسجيل الدخول بنجاح، جاري تحويلك لاستكمال بياناتك...",
-      redirectTo: `/complete-profile?next=${encodeURIComponent(safeNext)}`,
-    };
-  }
+  const redirectTo = isNewProfile
+    ? `/complete-profile?next=${encodeURIComponent(safeNext)}`
+    : safeNext;
 
   return {
     success: "تم تسجيل الدخول بنجاح، جاري التحويل...",
-    redirectTo: safeNext,
+    redirectTo,
   };
 }
 
@@ -231,7 +226,7 @@ export async function signUpWithPasswordAction(
     }
 
     const {
-      needsCompletion,
+      isNewProfile,
       isBanned,
       isDeleted,
       blockedRole,
@@ -265,16 +260,13 @@ export async function signUpWithPasswordAction(
 
     revalidateClientAuthPaths(safeNext);
 
-    if (needsCompletion) {
-      return {
-        success: "تم إنشاء الحساب بنجاح، جاري تحويلك لاستكمال بياناتك...",
-        redirectTo: `/complete-profile?next=${encodeURIComponent(safeNext)}`,
-      };
-    }
+    const redirectTo = isNewProfile
+      ? `/complete-profile?next=${encodeURIComponent(safeNext)}`
+      : safeNext;
 
     return {
       success: "تم إنشاء الحساب بنجاح، جاري التحويل...",
-      redirectTo: safeNext,
+      redirectTo,
     };
   }
 

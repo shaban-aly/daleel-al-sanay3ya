@@ -38,7 +38,6 @@ export async function upsertReviewAction(input: {
 
   const guard = await requireVerifiedClient({
     syncIfMissing: true,
-    requireCompletedProfile: true,
   });
 
   if (!guard.ok) {
@@ -133,7 +132,6 @@ export async function deleteMyReviewAction(input: {
 
   const guard = await requireVerifiedClient({
     syncIfMissing: false,
-    requireCompletedProfile: false,
   });
 
   if (!guard.ok) {

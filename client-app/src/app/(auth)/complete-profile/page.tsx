@@ -63,10 +63,6 @@ export default async function CompleteProfilePage({
     );
   }
 
-  if (profile?.profile_completed) {
-    redirect(safeNext);
-  }
-
   const fallbackName =
     profile?.full_name ||
     (typeof user.user_metadata?.full_name === "string"

@@ -5,8 +5,7 @@ import { LogIn, User } from "lucide-react";
 import { useClientSession } from "../hooks/useClientSession";
 
 export function HeaderAccountButton() {
-  const { user, fullName, profileCompleted, isDeleted, isLoading } =
-    useClientSession();
+  const { user, fullName, isDeleted, isLoading } = useClientSession();
 
   if (isLoading) {
     return (
@@ -30,25 +29,16 @@ export function HeaderAccountButton() {
     );
   }
 
-  const targetHref = profileCompleted ? "/account" : "/complete-profile";
   const firstName = fullName ? fullName.trim().split(/\s+/)[0] : "حسابي";
 
   return (
     <Link
-      href={targetHref}
-      aria-label={
-        profileCompleted ? `حسابي: ${fullName || "العميل"}` : "إكمال بيانات الحساب"
-      }
+      href="/account"
+      aria-label={`حسابي: ${fullName || "العميل"}`}
       className="relative inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-card px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-foreground transition-colors hover:bg-popover hover:border-accent select-none max-w-[130px]"
     >
       <User className="size-4 shrink-0 text-accent" strokeWidth={2} aria-hidden="true" />
       <span className="hidden sm:inline truncate">{firstName}</span>
-      {!profileCompleted && (
-        <span
-          title="يرجى إكمال بيانات الحساب"
-          className="absolute -top-1 -end-1 size-2.5 rounded-full bg-warning ring-2 ring-elevated"
-        />
-      )}
     </Link>
   );
 }
