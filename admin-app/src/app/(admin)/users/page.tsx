@@ -31,7 +31,6 @@ export default async function UsersPage(props: UsersPageProps) {
 
   const status = pickSingleParam(params.status);
   const provider = pickSingleParam(params.provider);
-  const authType = pickSingleParam(params.type);
   const authStatus = pickSingleParam(params.auth_status);
   const q = pickSingleParam(params.q);
   const page = Number(pickSingleParam(params.page)) || 1;
@@ -48,7 +47,6 @@ export default async function UsersPage(props: UsersPageProps) {
     }),
     status === "auth_pending"
       ? fetchPendingAuthAccounts({
-          type: authType,
           authStatus,
           q,
           page,
@@ -64,7 +62,7 @@ export default async function UsersPage(props: UsersPageProps) {
             إدارة العملاء
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            متابعة حسابات العملاء المسجلين وحالة الإكمال وإدارة الحظر والتطهير
+            متابعة حسابات العملاء المسجلين والحسابات المعلقة وإدارة الحظر والتطهير
           </p>
         </div>
       </div>
@@ -81,7 +79,6 @@ export default async function UsersPage(props: UsersPageProps) {
           initialPendingAuthData={pendingAuthData}
           initialStatus={status}
           initialProvider={provider}
-          initialAuthType={authType}
           initialAuthStatus={authStatus}
           initialQuery={q}
           initialPage={page}

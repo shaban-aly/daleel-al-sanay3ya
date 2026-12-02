@@ -160,7 +160,7 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
             </p>
           </div>
           <Link
-            href="/users?status=auth_pending&type=technician"
+            href="/users?status=auth_pending"
             className="inline-flex items-center gap-1.5 font-bold text-accent hover:underline shrink-0 self-start sm:self-center"
           >
             <span>عرض الحسابات بانتظار الإكمال</span>

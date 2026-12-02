@@ -17,7 +17,6 @@ import type {
   PendingAuthPortalIntent,
   PendingAuthStats,
   PendingAuthStatusFilter,
-  PendingAuthTypeFilter,
 } from "./types";
 
 const PAGE_SIZE = 15;
@@ -459,13 +458,6 @@ export async function fetchPendingAuthAccounts(
         ? Math.min(rawPage, MAX_PAGE)
         : 1;
 
-    const typeFilter: PendingAuthTypeFilter =
-      params.type === "technician" ||
-      params.type === "client" ||
-      params.type === "unknown"
-        ? params.type
-        : "all";
-
     const statusFilter: PendingAuthStatusFilter =
       params.authStatus === "unconfirmed" ||
       params.authStatus === "confirmed_incomplete"
@@ -478,7 +470,7 @@ export async function fetchPendingAuthAccounts(
     const { data, error } = await supabase.rpc(
       "admin_list_pending_auth_accounts",
       {
-        p_type: typeFilter,
+        p_type: "all",
         p_status: statusFilter,
         p_search: queryTerm || null,
         p_limit: PAGE_SIZE,
@@ -498,7 +490,7 @@ export async function fetchPendingAuthAccounts(
       const firstPageRes = await supabase.rpc(
         "admin_list_pending_auth_accounts",
         {
-          p_type: typeFilter,
+          p_type: "all",
           p_status: statusFilter,
           p_search: queryTerm || null,
           p_limit: PAGE_SIZE,
@@ -519,7 +511,7 @@ export async function fetchPendingAuthAccounts(
             const clampedRes = await supabase.rpc(
               "admin_list_pending_auth_accounts",
               {
-                p_type: typeFilter,
+                p_type: "all",
                 p_status: statusFilter,
                 p_search: queryTerm || null,
                 p_limit: PAGE_SIZE,

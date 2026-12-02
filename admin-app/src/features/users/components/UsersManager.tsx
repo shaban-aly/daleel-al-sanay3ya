@@ -16,7 +16,6 @@ import type {
   FetchAdminClientUsersResult,
   FetchPendingAuthAccountsResult,
   PendingAuthStatusFilter,
-  PendingAuthTypeFilter,
 } from "../types";
 
 const VALID_STATUSES: ReadonlyArray<ClientUserFilter> = [
@@ -30,12 +29,6 @@ const VALID_PROVIDERS: ReadonlyArray<ClientProviderFilter> = [
   "all",
   "email",
   "google",
-];
-const VALID_AUTH_TYPES: ReadonlyArray<PendingAuthTypeFilter> = [
-  "all",
-  "technician",
-  "client",
-  "unknown",
 ];
 const VALID_AUTH_STATUSES: ReadonlyArray<PendingAuthStatusFilter> = [
   "all",
@@ -56,7 +49,6 @@ export interface UsersManagerProps {
   initialPendingAuthData?: FetchPendingAuthAccountsResult | null;
   initialStatus?: string;
   initialProvider?: string;
-  initialAuthType?: string;
   initialAuthStatus?: string;
   initialQuery?: string;
   initialPage?: number;
@@ -69,7 +61,6 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
   initialPendingAuthData,
   initialStatus,
   initialProvider,
-  initialAuthType,
   initialAuthStatus,
   initialQuery,
   initialModal,
@@ -107,15 +98,6 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
     rawProvider
   )
     ? rawProvider
-    : "all";
-
-  const rawAuthType = (
-    isHydrated ? getParam("type") : (initialAuthType ?? getParam("type"))
-  ) as PendingAuthTypeFilter;
-  const activeAuthType: PendingAuthTypeFilter = VALID_AUTH_TYPES.includes(
-    rawAuthType
-  )
-    ? rawAuthType
     : "all";
 
   const rawAuthStatus = (
@@ -224,8 +206,8 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
           setParams({
             status: status === "all" ? null : status,
             provider: status === "auth_pending" ? null : undefined,
-            type: status === "auth_pending" ? undefined : null,
             auth_status: status === "auth_pending" ? undefined : null,
+            type: null,
             page: null,
           })
         }
@@ -244,11 +226,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
       {activeStatus === "auth_pending" ? (
         <PendingAuthUsersPanel
           data={initialPendingAuthData ?? EMPTY_PENDING_DATA}
-          activeType={activeAuthType}
           activeAuthStatus={activeAuthStatus}
-          onTypeChange={(type) =>
-            setParams({ type: type === "all" ? null : type, page: null })
-          }
           onAuthStatusChange={(authStatus) =>
             setParams({
               auth_status: authStatus === "all" ? null : authStatus,

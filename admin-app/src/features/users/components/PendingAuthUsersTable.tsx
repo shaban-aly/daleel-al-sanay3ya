@@ -51,7 +51,7 @@ export const PendingAuthUsersTable: React.FC<PendingAuthUsersTableProps> = ({
           لا توجد حسابات معلقة
         </h3>
         <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-          لا توجد حسابات مطابقة للفلتر أو البحث الحالي في قائمة التسجيل غير المكتمل.
+          لا توجد حسابات معلقة مطابقة للفلتر أو البحث الحالي.
         </p>
       </div>
     );
