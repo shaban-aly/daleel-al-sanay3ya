@@ -58,7 +58,7 @@ export const OverviewRecentTechniciansCard: React.FC<
               <Link
                 key={tech.id}
                 href={`/technicians?modal=${
-                  tech.verificationStatus === "pending" ? "verify" : "edit"
+                  tech.verificationStatus === "pending" ? "verify" : "engagement"
                 }&id=${tech.id}`}
                 className="min-h-14 rounded-xl border border-border bg-elevated/60 hover:bg-elevated hover:border-border-strong px-3 py-2 flex items-center justify-between gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
