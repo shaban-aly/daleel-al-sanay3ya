@@ -32,6 +32,7 @@ CREATE POLICY "Completed non-banned client inserts own review"
   );
 
 -- 2. Update admin_soft_purge_client without profile_completed
+DROP FUNCTION IF EXISTS public.admin_soft_purge_client(uuid);
 CREATE OR REPLACE FUNCTION public.admin_soft_purge_client(
   p_user_id uuid
 )
