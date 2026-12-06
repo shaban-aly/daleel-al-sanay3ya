@@ -13,12 +13,14 @@ export interface OverviewEngagementCardProps {
   totalViews30d: number;
   totalContactClicks30d: number;
   expiringSoonCount: number;
+  expiringSoonDays: number;
 }
 
 export const OverviewEngagementCard: React.FC<OverviewEngagementCardProps> = ({
   totalViews30d,
   totalContactClicks30d,
   expiringSoonCount,
+  expiringSoonDays,
 }) => {
   const hasExpiring = expiringSoonCount > 0;
 
@@ -83,7 +85,7 @@ export const OverviewEngagementCard: React.FC<OverviewEngagementCardProps> = ({
         </div>
       </div>
 
-      {/* بطاقة الاشتراكات القريبة من الانتهاء (<= 5 أيام) */}
+      {/* بطاقة الاشتراكات القريبة من الانتهاء */}
       <Link
         href="/technicians?tab=expiring"
         className="group bg-card border border-border rounded-[var(--radius-card)] shadow-[var(--card-shadow)] p-4 sm:p-5 flex flex-col justify-between transition-[background-color,border-color,box-shadow] duration-200 hover:shadow-md hover:border-border-strong hover:bg-elevated/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -113,7 +115,7 @@ export const OverviewEngagementCard: React.FC<OverviewEngagementCardProps> = ({
           <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
             اشتراكات تنتهي خلال{" "}
             <span dir="ltr" className="tabular-nums">
-              5
+              {expiringSoonDays}
             </span>{" "}
             أيام
           </p>

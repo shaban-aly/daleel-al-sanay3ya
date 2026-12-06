@@ -14,13 +14,19 @@ import { TechnicianFeedbackBanner } from "./TechnicianFeedbackBanner";
 import { useTechnicianActions } from "./useTechnicianActions";
 import { useTechnicianFilters } from "./useTechnicianFilters";
 import type { TechnicianListItem } from "../types";
-import { computeDuplicatePhoneIds, isSameCairoDay } from "../utils";
+import {
+  DEFAULT_EXPIRING_SOON_DAYS,
+  computeDuplicatePhoneIds,
+  isSameCairoDay,
+} from "../utils";
 import type { Category, Area } from "@/features/taxonomy";
 
 export interface TechniciansManagerProps {
   initialTechnicians: TechnicianListItem[];
   categories: Category[];
   areas: Area[];
+  expiringSoonDays?: number;
+  isGlobalContactOverrideEnabled?: boolean;
   initialTab?: string;
   initialCategory?: string;
   initialArea?: string;
@@ -35,6 +41,8 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
   initialTechnicians,
   categories,
   areas,
+  expiringSoonDays = DEFAULT_EXPIRING_SOON_DAYS,
+  isGlobalContactOverrideEnabled = false,
   initialTab,
   initialCategory,
   initialArea,
@@ -56,12 +64,14 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
     handleCancelSubscription,
     handleToggleActive,
     handleToggleVerified,
+    handleToggleContactOverride,
     handleMarkExpiryReminded,
     handleDeleteTechnician,
     handleUpdateTechnician,
   } = useTechnicianActions(initialTechnicians, categories, areas);
 
   const filters = useTechnicianFilters(technicians, categories, areas, {
+    expiringSoonDays,
     initialTab,
     initialCategory,
     initialArea,
@@ -147,6 +157,7 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
         <ExpiringWarningBanner
           expiringCount={filters.counts.expiring}
           remindedTodayCount={remindedTodayCount}
+          expiringSoonDays={expiringSoonDays}
         />
       )}
 
@@ -173,6 +184,8 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
       <TechniciansTable
         technicians={filters.paginatedTechnicians}
         duplicatePhoneIds={duplicatePhoneIds}
+        expiringSoonDays={expiringSoonDays}
+        isGlobalContactOverrideEnabled={isGlobalContactOverrideEnabled}
         hasActiveFilters={filters.hasActiveFilters}
         onClearFilters={filters.handleClearFilters}
         onOpenEdit={(tech) => filters.openModal("edit", tech.id)}
@@ -184,6 +197,7 @@ export const TechniciansManager: React.FC<TechniciansManagerProps> = ({
         }
         onToggleActive={handleToggleActive}
         onToggleVerified={handleToggleVerified}
+        onToggleContactOverride={handleToggleContactOverride}
         onMarkExpiryReminded={handleMarkExpiryReminded}
         onOpenDelete={(tech) => filters.openModal("delete", tech.id)}
         isProcessing={isProcessing}

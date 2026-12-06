@@ -134,6 +134,7 @@ export const OverviewCards: React.FC<OverviewCardsProps> = ({ metrics }) => {
         totalViews30d={metrics.totalViews30d}
         totalContactClicks30d={metrics.totalContactClicks30d}
         expiringSoonCount={metrics.expiringSoonCount}
+        expiringSoonDays={metrics.expiringSoonDays}
       />
 
       {/* 3) بطاقات إحصائيات طلبات الفنيين والعملاء والتقييمات */}

@@ -8,11 +8,6 @@ const MAX_TAGS_PER_REQUEST = 30;
 export async function revalidateTechnicianTags(tags: string[]): Promise<void> {
   if (!tags || tags.length === 0) return;
 
-  const configuredUrl = process.env.TECHNICIAN_APP_URL?.trim();
-  if (!configuredUrl) {
-    return;
-  }
-
   const uniqueTags = Array.from(
     new Set(tags.map((tag) => tag.trim()).filter(Boolean))
   );
@@ -26,7 +21,18 @@ export async function revalidateTechnicianTags(tags: string[]): Promise<void> {
     return;
   }
 
-  const baseUrl = configuredUrl.replace(/\/$/, "");
+  const configuredUrl = process.env.TECHNICIAN_APP_URL?.trim();
+  if (process.env.NODE_ENV === "production" && !configuredUrl) {
+    console.warn(
+      "[revalidateTechnicianTags] TECHNICIAN_APP_URL is not configured in production. Skipping technician cache revalidation."
+    );
+    return;
+  }
+
+  const baseUrl = (configuredUrl || "http://localhost:3002").replace(
+    /\/$/,
+    ""
+  );
   const endpoint = `${baseUrl}/api/revalidate`;
 
   const batches: string[][] = [];

@@ -8,6 +8,7 @@ export interface OverviewMetrics {
   activeTechnicians: number;
   expiredSubscriptions: number;
   expiringSoonCount: number;
+  expiringSoonDays: number;
   newMessages: number;
   newServiceRequests: number;
   totalClients: number;

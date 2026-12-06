@@ -1,12 +1,15 @@
 export {
   getAdminSubscriptionPlans,
   getAdminAppSettings,
+  getExpiringSoonDaysSetting,
+  getContactOverrideSetting,
 } from "./queries";
 export {
   updateSubscriptionPlanAction,
   updateAppSettingAction,
+  updateContactOverrideAction,
 } from "./actions";
-export { SettingsManager } from "./components";
+export { SettingsManager, ContactOverrideCard } from "./components";
 export type {
   PlanCode,
   SubscriptionPlanRow,
@@ -15,4 +18,6 @@ export type {
   AppSettingRow,
   SettingsTab,
   ActionResult,
+  ContactOverrideConfig,
+  UpdateContactOverrideInput,
 } from "./types";

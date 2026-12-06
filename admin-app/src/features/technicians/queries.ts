@@ -1,4 +1,5 @@
 import { getCachedAdminAccess } from "@/features/auth/queries";
+import { getExpiringSoonDaysSetting } from "@/features/settings/queries";
 import { getSignedUrl, buildAvatarUrl } from "@/lib/storage";
 import type { TechnicianListItem, VerificationStatus } from "./types";
 
@@ -10,7 +11,7 @@ const VALID_VERIFICATION_STATUSES = new Set<string>([
   "rejected",
 ]);
 
-const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * دالة مساعدة لحساب الأيام المتبقية وحالة الاشتراك
@@ -59,6 +60,7 @@ interface RawTechnicianRow {
   id_card_path: string | null;
   verification_status: VerificationStatus;
   is_verified: boolean;
+  bypass_contact_override: boolean;
   rejection_reason: string | null;
   subscription_ends_at: string | null;
   last_expiry_reminder_at: string | null;
@@ -84,7 +86,8 @@ interface RawTechnicianStatsRow {
  * يدعم التصفية حسب الحالة: pending, approved, rejected, expiring, all
  */
 export async function fetchTechnicians(
-  status?: string
+  status?: string,
+  expiringSoonDays?: number
 ): Promise<TechnicianListItem[]> {
   if (
     status &&
@@ -102,7 +105,18 @@ export async function fetchTechnicians(
 
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
-  const fiveDaysIso = new Date(now + FIVE_DAYS_MS).toISOString();
+  const resolvedExpiringDays =
+    status === "expiring"
+      ? typeof expiringSoonDays === "number" &&
+        Number.isFinite(expiringSoonDays) &&
+        expiringSoonDays > 0
+        ? Math.floor(expiringSoonDays)
+        : await getExpiringSoonDaysSetting()
+      : null;
+  const expiringCutoffIso =
+    resolvedExpiringDays !== null
+      ? new Date(now + resolvedExpiringDays * DAY_MS).toISOString()
+      : null;
 
   let techQuery = access.supabase
     .from("technicians")
@@ -120,6 +134,7 @@ export async function fetchTechnicians(
       id_card_path,
       verification_status,
       is_verified,
+      bypass_contact_override,
       rejection_reason,
       subscription_ends_at,
       last_expiry_reminder_at,
@@ -143,12 +158,12 @@ export async function fetchTechnicians(
     .order("id", { ascending: false })
     .limit(1000);
 
-  if (status === "expiring") {
+  if (status === "expiring" && expiringCutoffIso) {
     techQuery = techQuery
       .eq("verification_status", "approved")
       .eq("is_active", true)
       .gt("subscription_ends_at", nowIso)
-      .lte("subscription_ends_at", fiveDaysIso);
+      .lte("subscription_ends_at", expiringCutoffIso);
   } else if (status && status !== "all") {
     techQuery = techQuery.eq("verification_status", status);
   }
@@ -250,6 +265,7 @@ export async function fetchTechnicians(
       id_card_path: item.id_card_path,
       verification_status: item.verification_status,
       is_verified: Boolean(item.is_verified),
+      bypass_contact_override: Boolean(item.bypass_contact_override),
       rejection_reason: item.rejection_reason,
       subscription_ends_at: item.subscription_ends_at,
       last_expiry_reminder_at: item.last_expiry_reminder_at ?? null,

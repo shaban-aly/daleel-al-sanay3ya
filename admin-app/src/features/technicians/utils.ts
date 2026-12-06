@@ -5,8 +5,8 @@ import {
 } from "@/lib/utils";
 import type { TechnicianListItem } from "./types";
 
-export const EXPIRING_SOON_DAYS = 5;
-const EXPIRING_SOON_MS = EXPIRING_SOON_DAYS * 24 * 60 * 60 * 1000;
+export const DEFAULT_EXPIRING_SOON_DAYS = 5;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_FULL_NAME_LENGTH = 100;
 const MAX_BIO_LENGTH = 1000;
 
@@ -55,9 +55,12 @@ export function validateTechnicianFormFields(input: {
 }
 
 /**
- * تحديد ما إذا كان الصنايعي معتمداً ونشطاً ولا يوجد لديه إيصال معلق وينتهي اشتراكه خلال 5 أيام أو أقل
+ * تحديد ما إذا كان الصنايعي معتمداً ونشطاً ولا يوجد لديه إيصال معلق وينتهي اشتراكه خلال المدة المحددة أو أقل
  */
-export function isTechnicianExpiringSoon(tech: TechnicianListItem): boolean {
+export function isTechnicianExpiringSoon(
+  tech: TechnicianListItem,
+  expiringSoonDays: number = DEFAULT_EXPIRING_SOON_DAYS
+): boolean {
   if (
     tech.has_pending_receipt ||
     tech.verification_status !== "approved" ||
@@ -69,7 +72,11 @@ export function isTechnicianExpiringSoon(tech: TechnicianListItem): boolean {
   const endMs = new Date(tech.subscription_ends_at).getTime();
   if (Number.isNaN(endMs)) return false;
   const nowMs = Date.now();
-  return endMs > nowMs && endMs <= nowMs + EXPIRING_SOON_MS;
+  const safeDays =
+    Number.isFinite(expiringSoonDays) && expiringSoonDays > 0
+      ? Math.floor(expiringSoonDays)
+      : DEFAULT_EXPIRING_SOON_DAYS;
+  return endMs > nowMs && endMs <= nowMs + safeDays * DAY_MS;
 }
 
 /**
@@ -208,10 +215,11 @@ export interface SubscriptionBadgeState {
 }
 
 /**
- * استخراج حالة عرض الأيام المتبقية بشكل متسق مع عتبة 5 أيام
+ * استخراج حالة عرض الأيام المتبقية بشكل متسق مع عتبة التنبيه المحددة
  */
 export function getSubscriptionBadgeState(
-  tech: TechnicianListItem
+  tech: TechnicianListItem,
+  expiringSoonDays: number = DEFAULT_EXPIRING_SOON_DAYS
 ): SubscriptionBadgeState {
   if (!tech.subscription_ends_at) {
     return { status: "none", days: null, isWarning: true };
@@ -222,7 +230,12 @@ export function getSubscriptionBadgeState(
     return { status: "expired", days: null, isWarning: true };
   }
 
-  if (days <= EXPIRING_SOON_DAYS) {
+  const safeDays =
+    Number.isFinite(expiringSoonDays) && expiringSoonDays > 0
+      ? Math.floor(expiringSoonDays)
+      : DEFAULT_EXPIRING_SOON_DAYS;
+
+  if (days <= safeDays) {
     return { status: "expiring", days, isWarning: true };
   }
 

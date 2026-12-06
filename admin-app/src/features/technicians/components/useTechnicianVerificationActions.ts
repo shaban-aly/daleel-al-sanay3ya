@@ -7,6 +7,7 @@ import {
   approveTechnicianAction,
   markExpiryRemindedAction,
   rejectTechnicianAction,
+  toggleTechnicianContactOverrideAction,
   toggleTechnicianVerifiedAction,
 } from "../actions";
 import type { FeedbackState } from "./useTechnicianActions";
@@ -176,10 +177,49 @@ export function useTechnicianVerificationActions({
     }
   };
 
+  const handleToggleContactOverride = async (
+    tech: TechnicianListItem
+  ): Promise<{ ok: boolean; error?: string }> => {
+    setIsProcessing(true);
+    setFeedback(null);
+    const nextBypass = !tech.bypass_contact_override;
+    try {
+      const res = await toggleTechnicianContactOverrideAction(
+        tech.id,
+        nextBypass
+      );
+      if (res.success && res.data) {
+        const confirmed = res.data.bypass_contact_override;
+        setTechnicians((prev) =>
+          prev.map((item) =>
+            item.id === tech.id
+              ? { ...item, bypass_contact_override: confirmed }
+              : item
+          )
+        );
+        setFeedback({
+          type: "success",
+          message: confirmed
+            ? `تم استثناء الصنايعي (${tech.full_name}): يستقبل المكالمات على رقمه مباشرة.`
+            : `تم تحويل مكالمات الصنايعي (${tech.full_name}) لتتبع أرقام الإدارة.`,
+        });
+        return { ok: true };
+      }
+      return reportError(
+        (!res.success ? res.error : null) || "فشل تحديث إعداد تحويل التواصل"
+      );
+    } catch {
+      return reportError("حدث خطأ غير متوقع أثناء تحديث إعداد تحويل التواصل");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   return {
     handleApprove,
     handleReject,
     handleToggleVerified,
+    handleToggleContactOverride,
     handleMarkExpiryReminded,
   };
 }

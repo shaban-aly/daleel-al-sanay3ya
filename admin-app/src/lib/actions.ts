@@ -87,6 +87,10 @@ const RPC_MESSAGE_MAP: Array<[string, string]> = [
     "Technician ID and verification flag are required",
     "معرف الصنايعي وحالة التوثيق مطلوبان",
   ],
+  [
+    "Technician ID and bypass flag are required",
+    "معرف الصنايعي وحالة استثناء التواصل مطلوبان",
+  ],
   ["Technician ID is required", "معرف الصنايعي مطلوب"],
   ["Technician not found", "الصنايعي غير موجود"],
   ["Invalid target account", "الحساب المستهدف غير صالح لهذا الإجراء"],

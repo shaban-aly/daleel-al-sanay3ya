@@ -7,6 +7,7 @@ import type { Area, Category } from "@/features/taxonomy";
 import type { SubscriptionStatusFilter, TechnicianListItem } from "../types";
 import type { TabType } from "./TechnicianStatsTabs";
 import {
+  DEFAULT_EXPIRING_SOON_DAYS,
   getSubscriptionBadgeState,
   isTechnicianExpiringSoon,
 } from "../utils";
@@ -30,6 +31,7 @@ const VALID_SUB_FILTERS: readonly SubscriptionStatusFilter[] = [
 const emptySubscribe = () => () => {};
 
 export interface InitialTechnicianFilterProps {
+  expiringSoonDays?: number;
   initialTab?: string;
   initialCategory?: string;
   initialArea?: string;
@@ -42,11 +44,12 @@ export interface InitialTechnicianFilterProps {
 
 function matchesSubscriptionFilter(
   tech: TechnicianListItem,
-  subFilter: SubscriptionStatusFilter
+  subFilter: SubscriptionStatusFilter,
+  expiringSoonDays: number
 ): boolean {
   if (subFilter === "all") return true;
   if (subFilter === "active") return tech.is_subscription_active;
-  const badgeStatus = getSubscriptionBadgeState(tech).status;
+  const badgeStatus = getSubscriptionBadgeState(tech, expiringSoonDays).status;
   return badgeStatus === subFilter;
 }
 
@@ -56,6 +59,8 @@ export function useTechnicianFilters(
   areas: Area[],
   initialProps: InitialTechnicianFilterProps = {}
 ) {
+  const expiringSoonDays =
+    initialProps.expiringSoonDays ?? DEFAULT_EXPIRING_SOON_DAYS;
   const {
     getParam,
     setParam,
@@ -154,7 +159,7 @@ export function useTechnicianFilters(
       if (activeAreaId !== "all" && tech.area_id !== activeAreaId) {
         return false;
       }
-      if (!matchesSubscriptionFilter(tech, activeSub)) {
+      if (!matchesSubscriptionFilter(tech, activeSub, expiringSoonDays)) {
         return false;
       }
       if (!q) return true;
@@ -166,7 +171,14 @@ export function useTechnicianFilters(
         tech.area_name.toLowerCase().includes(q)
       );
     });
-  }, [technicians, activeCategoryId, activeAreaId, activeSub, searchQuery]);
+  }, [
+    technicians,
+    activeCategoryId,
+    activeAreaId,
+    activeSub,
+    expiringSoonDays,
+    searchQuery,
+  ]);
 
   const counts = React.useMemo(
     () => ({
@@ -179,20 +191,24 @@ export function useTechnicianFilters(
       rejected: scopedTechnicians.filter(
         (t) => t.verification_status === "rejected"
       ).length,
-      expiring: scopedTechnicians.filter(isTechnicianExpiringSoon).length,
+      expiring: scopedTechnicians.filter((t) =>
+        isTechnicianExpiringSoon(t, expiringSoonDays)
+      ).length,
     }),
-    [scopedTechnicians]
+    [scopedTechnicians, expiringSoonDays]
   );
 
   const filteredTechnicians = React.useMemo(() => {
     if (activeTab === "all") return scopedTechnicians;
     if (activeTab === "expiring") {
-      return scopedTechnicians.filter(isTechnicianExpiringSoon);
+      return scopedTechnicians.filter((t) =>
+        isTechnicianExpiringSoon(t, expiringSoonDays)
+      );
     }
     return scopedTechnicians.filter(
       (tech) => tech.verification_status === activeTab
     );
-  }, [scopedTechnicians, activeTab]);
+  }, [scopedTechnicians, activeTab, expiringSoonDays]);
 
   const urlPage =
     Number(

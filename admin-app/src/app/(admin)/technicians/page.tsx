@@ -3,6 +3,10 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { fetchTechnicians } from "@/features/technicians/queries";
 import { fetchCategories, fetchAreas } from "@/features/taxonomy/queries";
+import {
+  getContactOverrideSetting,
+  getExpiringSoonDaysSetting,
+} from "@/features/settings/queries";
 import { TechniciansManager } from "@/features/technicians/components";
 
 export const metadata = {
@@ -29,11 +33,14 @@ export default async function TechniciansPage(props: TechniciansPageProps) {
   await connection();
   const params = await props.searchParams;
 
-  const [technicians, categories, areas] = await Promise.all([
-    fetchTechnicians(),
-    fetchCategories(),
-    fetchAreas(),
-  ]);
+  const [technicians, categories, areas, expiringSoonDays, contactOverride] =
+    await Promise.all([
+      fetchTechnicians(),
+      fetchCategories(),
+      fetchAreas(),
+      getExpiringSoonDaysSetting(),
+      getContactOverrideSetting(),
+    ]);
 
   const initialTab = pickSingleParam(params.tab);
   const initialCategory = pickSingleParam(params.category);
@@ -68,6 +75,8 @@ export default async function TechniciansPage(props: TechniciansPageProps) {
           initialTechnicians={technicians}
           categories={categories}
           areas={areas}
+          expiringSoonDays={expiringSoonDays}
+          isGlobalContactOverrideEnabled={contactOverride.enabled}
           initialTab={initialTab}
           initialCategory={initialCategory}
           initialArea={initialArea}

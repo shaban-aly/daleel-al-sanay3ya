@@ -2,6 +2,7 @@ import {
   getCachedAdminAccess,
   type AdminSupabaseClient,
 } from "@/features/auth/queries";
+import { getExpiringSoonDaysSetting } from "@/features/settings/queries";
 import { buildAvatarUrl } from "@/lib/storage";
 import type {
   OverviewFeeds,
@@ -19,6 +20,7 @@ const EMPTY_METRICS: OverviewMetrics = {
   activeTechnicians: 0,
   expiredSubscriptions: 0,
   expiringSoonCount: 0,
+  expiringSoonDays: 5,
   newMessages: 0,
   newServiceRequests: 0,
   totalClients: 0,
@@ -33,7 +35,7 @@ const EMPTY_FEEDS: OverviewFeeds = {
   topEngagedTechnicians: [],
 };
 
-const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const TOP_ENGAGED_CANDIDATE_LIMIT = 20;
 const TOP_ENGAGED_DISPLAY_LIMIT = 3;
 
@@ -346,9 +348,12 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
   }
 
   const supabase = access.supabase;
+  const expiringSoonDays = await getExpiringSoonDaysSetting();
   const now = Date.now();
   const nowIso = new Date(now).toISOString();
-  const fiveDaysFromNowIso = new Date(now + FIVE_DAYS_MS).toISOString();
+  const expiringSoonCutoffIso = new Date(
+    now + expiringSoonDays * DAY_MS
+  ).toISOString();
 
   try {
     const [
@@ -391,14 +396,14 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
         .eq("verification_status", "approved")
         .or(`subscription_ends_at.is.null,subscription_ends_at.lte.${nowIso}`),
 
-      // 5) الاشتراكات التي أوشكت على الانتهاء (<= 5 أيام)
+      // 5) الاشتراكات التي أوشكت على الانتهاء (<= expiringSoonDays أيام)
       supabase
         .from("technicians")
         .select("id")
         .eq("verification_status", "approved")
         .eq("is_active", true)
         .gt("subscription_ends_at", nowIso)
-        .lte("subscription_ends_at", fiveDaysFromNowIso)
+        .lte("subscription_ends_at", expiringSoonCutoffIso)
         .limit(1000),
 
       // 5ب) معرّفات الصنايعية أصحاب الإيصالات المعلقة لاستبعادهم من قائمة التذكير
@@ -528,6 +533,7 @@ export async function fetchOverviewMetrics(): Promise<OverviewMetrics> {
       activeTechnicians: activeTechRes.count ?? 0,
       expiredSubscriptions: expiredSubsRes.count ?? 0,
       expiringSoonCount,
+      expiringSoonDays,
       newMessages: newMessagesRes.count ?? 0,
       newServiceRequests: newServiceRequestsRes.count ?? 0,
       totalClients: totalClientsRes.count ?? 0,

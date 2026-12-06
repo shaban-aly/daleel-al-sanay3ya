@@ -11,8 +11,10 @@ import type {
   SubscriptionPlanRow,
 } from "../types";
 import { AppSettingsList } from "./AppSettingsList";
+import { ContactOverrideCard } from "./ContactOverrideCard";
 import { EditPlanModal } from "./EditPlanModal";
 import { SubscriptionPlansList } from "./SubscriptionPlansList";
+import { extractContactOverrideConfig } from "../utils";
 
 const emptySubscribe = () => () => {};
 
@@ -54,6 +56,11 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
         ? initialPlans.find((plan) => plan.code === activeCode) ?? null
         : null,
     [activeTab, activeModal, activeCode, initialPlans]
+  );
+
+  const contactOverrideConfig = React.useMemo(
+    () => extractContactOverrideConfig(initialSettings),
+    [initialSettings]
   );
 
   React.useEffect(() => {
@@ -131,7 +138,8 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
           />
         </TabsContent>
 
-        <TabsContent value="platform" className="mt-5">
+        <TabsContent value="platform" className="mt-5 space-y-5">
+          <ContactOverrideCard initialConfig={contactOverrideConfig} />
           <AppSettingsList settings={initialSettings} />
         </TabsContent>
       </Tabs>

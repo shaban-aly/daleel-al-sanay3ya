@@ -15,11 +15,16 @@ export type SettingGroupName =
   | "subscriptions"
   | "general";
 
-export type SettingValueType = "string" | "number" | "boolean" | "phone";
+export type SettingValueType =
+  | "string"
+  | "number"
+  | "boolean"
+  | "phone"
+  | "phone_list";
 
 export interface AppSettingRow {
   key: string;
-  value: string | number | boolean;
+  value: string | number | boolean | string[];
   group_name: SettingGroupName;
   label_ar: string;
   description_ar: string | null;
@@ -31,9 +36,19 @@ export interface AppSettingRow {
 
 export type SettingsTab = "plans" | "platform";
 
-export type ActionResult =
-  | { success: true }
+export type ActionResult<T = void> =
+  | { success: true; data?: T }
   | { success: false; error: string };
+
+export interface ContactOverrideConfig {
+  enabled: boolean;
+  numbers: string[];
+}
+
+export interface UpdateContactOverrideInput {
+  enabled: boolean;
+  numbers: string[];
+}
 
 export interface UpdateSubscriptionPlanInput {
   code: PlanCode;

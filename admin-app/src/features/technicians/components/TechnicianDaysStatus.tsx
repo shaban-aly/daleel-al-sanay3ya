@@ -2,16 +2,21 @@
 
 import * as React from "react";
 import type { TechnicianListItem } from "../types";
-import { getSubscriptionBadgeState } from "../utils";
+import {
+  DEFAULT_EXPIRING_SOON_DAYS,
+  getSubscriptionBadgeState,
+} from "../utils";
 
 export interface TechnicianDaysStatusProps {
   tech: TechnicianListItem;
+  expiringSoonDays?: number;
 }
 
 export const TechnicianDaysStatus: React.FC<TechnicianDaysStatusProps> = ({
   tech,
+  expiringSoonDays = DEFAULT_EXPIRING_SOON_DAYS,
 }) => {
-  const sub = getSubscriptionBadgeState(tech);
+  const sub = getSubscriptionBadgeState(tech, expiringSoonDays);
   if (sub.status === "none") {
     return <span className="text-muted-foreground font-normal">بدون اشتراك</span>;
   }

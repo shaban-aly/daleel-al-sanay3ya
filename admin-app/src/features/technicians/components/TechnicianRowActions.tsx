@@ -8,12 +8,15 @@ import {
   CalendarPlus,
   CalendarX,
   Pencil,
+  Phone,
+  PhoneForwarded,
   Power,
   BellRing,
   Trash2,
 } from "lucide-react";
 import type { TechnicianListItem } from "../types";
 import {
+  DEFAULT_EXPIRING_SOON_DAYS,
   formatExpiryReminderWhatsAppUrl,
   isSameCairoDay,
   isTechnicianExpiringSoon,
@@ -22,6 +25,8 @@ import {
 export interface TechnicianRowActionsProps {
   tech: TechnicianListItem;
   layout?: "table" | "card";
+  expiringSoonDays?: number;
+  isGlobalContactOverrideEnabled?: boolean;
   onOpenEdit: (tech: TechnicianListItem) => void;
   onOpenVerification: (tech: TechnicianListItem) => void;
   onOpenEngagement: (tech: TechnicianListItem) => void;
@@ -29,6 +34,7 @@ export interface TechnicianRowActionsProps {
   onOpenCancelSubscription: (tech: TechnicianListItem) => void;
   onToggleActive: (tech: TechnicianListItem) => void;
   onToggleVerified: (tech: TechnicianListItem) => void;
+  onToggleContactOverride: (tech: TechnicianListItem) => void;
   onMarkExpiryReminded: (tech: TechnicianListItem) => void;
   onOpenDelete: (tech: TechnicianListItem) => void;
   isProcessing: boolean;
@@ -37,6 +43,8 @@ export interface TechnicianRowActionsProps {
 export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
   tech,
   layout = "table",
+  expiringSoonDays = DEFAULT_EXPIRING_SOON_DAYS,
+  isGlobalContactOverrideEnabled = false,
   onOpenEdit,
   onOpenVerification,
   onOpenEngagement,
@@ -44,11 +52,12 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
   onOpenCancelSubscription,
   onToggleActive,
   onToggleVerified,
+  onToggleContactOverride,
   onMarkExpiryReminded,
   onOpenDelete,
   isProcessing,
 }) => {
-  const showExpiryReminder = isTechnicianExpiringSoon(tech);
+  const showExpiryReminder = isTechnicianExpiringSoon(tech, expiringSoonDays);
   const remindedToday = isSameCairoDay(tech.last_expiry_reminder_at);
   const reminderUrl = showExpiryReminder
     ? formatExpiryReminderWhatsAppUrl(tech)
@@ -191,7 +200,51 @@ export const TechnicianRowActions: React.FC<TechnicianRowActionsProps> = ({
         </a>
       )}
 
-      {/* 6) تبديل التفعيل */}
+      {/* 6) استثناء تحويل مكالمات التواصل */}
+      <button
+        type="button"
+        onClick={() => onToggleContactOverride(tech)}
+        disabled={isProcessing}
+        aria-label={
+          tech.bypass_contact_override
+            ? `تحويل مكالمات الصنايعي ${tech.full_name} لأرقام الإدارة`
+            : `استثناء الصنايعي ${tech.full_name} لاستقبال المكالمات على رقمه مباشرة`
+        }
+        title={
+          tech.bypass_contact_override
+            ? "يستقبل على رقمه مباشرة — اضغط للتحويل لأرقام الإدارة"
+            : isGlobalContactOverrideEnabled
+              ? "موجّه لأرقام الإدارة — اضغط للاستثناء برقم الفني"
+              : "سيتبع أرقام الإدارة عند تفعيل الميزة — اضغط للاستثناء المسبق"
+        }
+        className={`${btnBase} ${
+          tech.bypass_contact_override
+            ? "bg-action/15 border-action/40 text-foreground hover:bg-action/25"
+            : isGlobalContactOverrideEnabled
+              ? "bg-warning/15 border-warning/40 text-foreground hover:bg-warning/25"
+              : "bg-elevated hover:bg-popover border-border text-foreground hover:border-warning"
+        }`}
+      >
+        {tech.bypass_contact_override ? (
+          <Phone className="size-4 shrink-0 text-action" aria-hidden="true" />
+        ) : (
+          <PhoneForwarded
+            className={`size-4 shrink-0 ${
+              isGlobalContactOverrideEnabled
+                ? "text-warning"
+                : "text-muted-foreground"
+            }`}
+            aria-hidden="true"
+          />
+        )}
+        {showLabels && (
+          <span>
+            {tech.bypass_contact_override ? "مكالمات: رقم الفني" : "مكالمات: الإدارة"}
+          </span>
+        )}
+      </button>
+
+      {/* 7) تبديل التفعيل */}
       <button
         type="button"
         onClick={() => onToggleActive(tech)}

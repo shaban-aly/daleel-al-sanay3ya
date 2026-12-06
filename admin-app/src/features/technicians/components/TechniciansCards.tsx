@@ -15,12 +15,17 @@ import { Badge, Avatar, AvatarImage, AvatarFallback } from "@/components/ui";
 import { cn, formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
 import { TechnicianRowActions } from "./TechnicianRowActions";
 import { TechnicianDaysStatus } from "./TechnicianDaysStatus";
-import { isTechnicianExpiringSoon } from "../utils";
+import {
+  DEFAULT_EXPIRING_SOON_DAYS,
+  isTechnicianExpiringSoon,
+} from "../utils";
 import type { TechnicianListItem } from "../types";
 
 export interface TechniciansCardsProps {
   technicians: TechnicianListItem[];
   duplicatePhoneIds: Set<string>;
+  expiringSoonDays?: number;
+  isGlobalContactOverrideEnabled?: boolean;
   onOpenEdit: (tech: TechnicianListItem) => void;
   onOpenVerification: (tech: TechnicianListItem) => void;
   onOpenEngagement: (tech: TechnicianListItem) => void;
@@ -28,6 +33,7 @@ export interface TechniciansCardsProps {
   onOpenCancelSubscription: (tech: TechnicianListItem) => void;
   onToggleActive: (tech: TechnicianListItem) => void;
   onToggleVerified: (tech: TechnicianListItem) => void;
+  onToggleContactOverride: (tech: TechnicianListItem) => void;
   onMarkExpiryReminded: (tech: TechnicianListItem) => void;
   onOpenDelete: (tech: TechnicianListItem) => void;
   isProcessing: boolean;
@@ -36,6 +42,8 @@ export interface TechniciansCardsProps {
 export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
   technicians,
   duplicatePhoneIds,
+  expiringSoonDays = DEFAULT_EXPIRING_SOON_DAYS,
+  isGlobalContactOverrideEnabled = false,
   onOpenEdit,
   onOpenVerification,
   onOpenEngagement,
@@ -43,6 +51,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
   onOpenCancelSubscription,
   onToggleActive,
   onToggleVerified,
+  onToggleContactOverride,
   onMarkExpiryReminded,
   onOpenDelete,
   isProcessing,
@@ -64,7 +73,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
         const contextBadge =
           tech.verification_status === "pending"
             ? "اعتماد معلق"
-            : isTechnicianExpiringSoon(tech)
+            : isTechnicianExpiringSoon(tech, expiringSoonDays)
               ? "تذكير متاح"
               : null;
 
@@ -143,7 +152,10 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
               <div className="flex items-center gap-2">
                 <span className="text-muted-foreground">صلاحية الاشتراك:</span>
                 <span className="font-semibold">
-                  <TechnicianDaysStatus tech={tech} />
+                  <TechnicianDaysStatus
+                    tech={tech}
+                    expiringSoonDays={expiringSoonDays}
+                  />
                 </span>
               </div>
               <span
@@ -221,6 +233,8 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                 <TechnicianRowActions
                   tech={tech}
                   layout="card"
+                  expiringSoonDays={expiringSoonDays}
+                  isGlobalContactOverrideEnabled={isGlobalContactOverrideEnabled}
                   onOpenEdit={onOpenEdit}
                   onOpenVerification={onOpenVerification}
                   onOpenEngagement={onOpenEngagement}
@@ -228,6 +242,7 @@ export const TechniciansCards: React.FC<TechniciansCardsProps> = ({
                   onOpenCancelSubscription={onOpenCancelSubscription}
                   onToggleActive={onToggleActive}
                   onToggleVerified={onToggleVerified}
+                  onToggleContactOverride={onToggleContactOverride}
                   onMarkExpiryReminded={onMarkExpiryReminded}
                   onOpenDelete={onOpenDelete}
                   isProcessing={isProcessing}

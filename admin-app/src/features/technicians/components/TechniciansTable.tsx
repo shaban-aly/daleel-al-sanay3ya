@@ -24,11 +24,14 @@ import { formatEgyptianWhatsAppUrl, formatTelUrl } from "@/lib/utils";
 import { TechniciansCards } from "./TechniciansCards";
 import { TechnicianRowActions } from "./TechnicianRowActions";
 import { TechnicianDaysStatus } from "./TechnicianDaysStatus";
+import { DEFAULT_EXPIRING_SOON_DAYS } from "../utils";
 import type { TechnicianListItem } from "../types";
 
 export interface TechniciansTableProps {
   technicians: TechnicianListItem[];
   duplicatePhoneIds: Set<string>;
+  expiringSoonDays?: number;
+  isGlobalContactOverrideEnabled?: boolean;
   hasActiveFilters?: boolean;
   onClearFilters?: () => void;
   onOpenEdit: (tech: TechnicianListItem) => void;
@@ -38,6 +41,7 @@ export interface TechniciansTableProps {
   onOpenCancelSubscription: (tech: TechnicianListItem) => void;
   onToggleActive: (tech: TechnicianListItem) => void;
   onToggleVerified: (tech: TechnicianListItem) => void;
+  onToggleContactOverride: (tech: TechnicianListItem) => void;
   onMarkExpiryReminded: (tech: TechnicianListItem) => void;
   onOpenDelete: (tech: TechnicianListItem) => void;
   isProcessing: boolean;
@@ -46,6 +50,8 @@ export interface TechniciansTableProps {
 export const TechniciansTable: React.FC<TechniciansTableProps> = ({
   technicians,
   duplicatePhoneIds,
+  expiringSoonDays = DEFAULT_EXPIRING_SOON_DAYS,
+  isGlobalContactOverrideEnabled = false,
   hasActiveFilters = false,
   onClearFilters,
   onOpenEdit,
@@ -55,6 +61,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
   onOpenCancelSubscription,
   onToggleActive,
   onToggleVerified,
+  onToggleContactOverride,
   onMarkExpiryReminded,
   onOpenDelete,
   isProcessing,
@@ -222,7 +229,10 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                       ) : (
                         <Clock className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
                       )}
-                      <TechnicianDaysStatus tech={tech} />
+                      <TechnicianDaysStatus
+                        tech={tech}
+                        expiringSoonDays={expiringSoonDays}
+                      />
                     </div>
                   </td>
 
@@ -242,6 +252,8 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                     <TechnicianRowActions
                       tech={tech}
                       layout="table"
+                      expiringSoonDays={expiringSoonDays}
+                      isGlobalContactOverrideEnabled={isGlobalContactOverrideEnabled}
                       onOpenEdit={onOpenEdit}
                       onOpenVerification={onOpenVerification}
                       onOpenEngagement={onOpenEngagement}
@@ -249,6 +261,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
                       onOpenCancelSubscription={onOpenCancelSubscription}
                       onToggleActive={onToggleActive}
                       onToggleVerified={onToggleVerified}
+                      onToggleContactOverride={onToggleContactOverride}
                       onMarkExpiryReminded={onMarkExpiryReminded}
                       onOpenDelete={onOpenDelete}
                       isProcessing={isProcessing}
@@ -264,6 +277,8 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
       <TechniciansCards
         technicians={technicians}
         duplicatePhoneIds={duplicatePhoneIds}
+        expiringSoonDays={expiringSoonDays}
+        isGlobalContactOverrideEnabled={isGlobalContactOverrideEnabled}
         onOpenEdit={onOpenEdit}
         onOpenVerification={onOpenVerification}
         onOpenEngagement={onOpenEngagement}
@@ -271,6 +286,7 @@ export const TechniciansTable: React.FC<TechniciansTableProps> = ({
         onOpenCancelSubscription={onOpenCancelSubscription}
         onToggleActive={onToggleActive}
         onToggleVerified={onToggleVerified}
+        onToggleContactOverride={onToggleContactOverride}
         onMarkExpiryReminded={onMarkExpiryReminded}
         onOpenDelete={onOpenDelete}
         isProcessing={isProcessing}

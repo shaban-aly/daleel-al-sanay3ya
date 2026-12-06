@@ -30,6 +30,7 @@ export interface TechnicianListItem {
   id_card_path: string | null;
   verification_status: VerificationStatus;
   is_verified: boolean;
+  bypass_contact_override: boolean;
   rejection_reason: string | null;
   subscription_ends_at: string | null;
   last_expiry_reminder_at: string | null;

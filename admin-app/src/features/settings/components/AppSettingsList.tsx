@@ -13,6 +13,10 @@ import {
 } from "@/components/ui";
 import { updateAppSettingAction } from "../actions";
 import type { AppSettingRow, SettingGroupName } from "../types";
+import {
+  CONTACT_OVERRIDE_ENABLED_KEY,
+  CONTACT_OVERRIDE_NUMBERS_KEY,
+} from "../utils";
 
 export interface AppSettingsListProps {
   settings: AppSettingRow[];
@@ -178,7 +182,13 @@ const SettingRowItem: React.FC<SettingRowItemProps> = ({ setting }) => {
 export const AppSettingsList: React.FC<AppSettingsListProps> = ({
   settings,
 }) => {
-  if (settings.length === 0) {
+  const visibleSettings = settings.filter(
+    (item) =>
+      item.key !== CONTACT_OVERRIDE_ENABLED_KEY &&
+      item.key !== CONTACT_OVERRIDE_NUMBERS_KEY
+  );
+
+  if (visibleSettings.length === 0) {
     return (
       <Card>
         <CardContent className="py-12 text-center text-sm text-muted-foreground">
@@ -191,7 +201,7 @@ export const AppSettingsList: React.FC<AppSettingsListProps> = ({
   const grouped = GROUP_ORDER.map((group) => ({
     group,
     label: GROUP_LABELS[group],
-    items: settings.filter((item) => item.group_name === group),
+    items: visibleSettings.filter((item) => item.group_name === group),
   })).filter((entry) => entry.items.length > 0);
 
   return (

@@ -379,3 +379,84 @@ export async function markExpiryRemindedAction(
     };
   }
 }
+
+/**
+ * تبديل استثناء صنايعي محدد من تحويل أرقام التواصل لأرقام الإدارة
+ */
+export async function toggleTechnicianContactOverrideAction(
+  technicianId: string,
+  bypassContactOverride: boolean
+): Promise<TechnicianActionResult<{ bypass_contact_override: boolean }>> {
+  try {
+    const validId = parseValidUuid(technicianId);
+    if (!validId) {
+      return { success: false, error: "معرف الصنايعي غير صالح" };
+    }
+
+    if (typeof bypassContactOverride !== "boolean") {
+      return { success: false, error: "قيمة حالة استثناء التواصل غير صالحة" };
+    }
+
+    const access = await verifyAdminAccess();
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    const { data, error } = await access.supabase.rpc(
+      "admin_set_technician_contact_override",
+      {
+        p_technician_id: validId,
+        p_bypass_contact_override: bypassContactOverride,
+      }
+    );
+
+    if (error) {
+      console.error(
+        "Error setting technician contact override:",
+        error.message
+      );
+      return {
+        success: false,
+        error: mapMutationError(error, "فشل تحديث إعداد تحويل التواصل"),
+      };
+    }
+
+    const payload = (data && typeof data === "object" ? data : {}) as {
+      bypass_contact_override?: unknown;
+      category_slug?: unknown;
+      is_publicly_visible?: unknown;
+    };
+
+    const confirmedBypass =
+      typeof payload.bypass_contact_override === "boolean"
+        ? payload.bypass_contact_override
+        : bypassContactOverride;
+    const categorySlug =
+      typeof payload.category_slug === "string" ? payload.category_slug : null;
+    const isPubliclyVisible = Boolean(payload.is_publicly_visible);
+
+    revalidatePath("/technicians");
+
+    if (isPubliclyVisible) {
+      const tags = buildTechnicianCacheTags(validId, categorySlug, {
+        includeListings: true,
+        includeCategoriesTaxonomy: false,
+      });
+      await revalidateClientTags(tags);
+    }
+
+    return {
+      success: true,
+      data: { bypass_contact_override: confirmedBypass },
+    };
+  } catch (err) {
+    console.error(
+      "Exception in toggleTechnicianContactOverrideAction:",
+      err
+    );
+    return {
+      success: false,
+      error: "حدث خطأ غير متوقع أثناء تحديث إعداد تحويل التواصل",
+    };
+  }
+}

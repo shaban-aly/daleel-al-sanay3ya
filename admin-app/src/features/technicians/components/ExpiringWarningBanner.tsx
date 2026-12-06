@@ -3,14 +3,18 @@
 import * as React from "react";
 import { AlertTriangle, MessageSquareWarning } from "lucide-react";
 
+import { DEFAULT_EXPIRING_SOON_DAYS } from "../utils";
+
 export interface ExpiringWarningBannerProps {
   expiringCount: number;
   remindedTodayCount: number;
+  expiringSoonDays?: number;
 }
 
 export const ExpiringWarningBanner: React.FC<ExpiringWarningBannerProps> = ({
   expiringCount,
   remindedTodayCount,
+  expiringSoonDays = DEFAULT_EXPIRING_SOON_DAYS,
 }) => {
   const isNearDailyCap = remindedTodayCount >= 5;
 
@@ -52,7 +56,7 @@ export const ExpiringWarningBanner: React.FC<ExpiringWarningBannerProps> = ({
             </strong>{" "}
             صنايعي ينتهي اشتراكهم خلال{" "}
             <span dir="ltr" className="tabular-nums">
-              5
+              {expiringSoonDays}
             </span>{" "}
             أيام أو أقل.
           </p>
