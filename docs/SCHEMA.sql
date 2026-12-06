@@ -115,6 +115,8 @@ CREATE TABLE public.technicians (
   -- [Stage 1 Target: Migration 013] فصل شارة التوثيق اليدوي وموعد آخر تذكير بالانتهاء
   is_verified boolean NOT NULL DEFAULT false,
   last_expiry_reminder_at timestamptz NULL,
+  -- [Migration 023] استثناء فردي من توجيه الاتصالات لأرقام الإدارة
+  bypass_contact_override boolean NOT NULL DEFAULT false,
   avg_rating numeric(3,2) NOT NULL DEFAULT 0,
   reviews_count int NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -189,7 +191,8 @@ BEGIN
      OR NEW.subscription_ends_at IS DISTINCT FROM OLD.subscription_ends_at
      OR NEW.is_active IS DISTINCT FROM OLD.is_active
      OR NEW.is_verified IS DISTINCT FROM OLD.is_verified
-     OR NEW.last_expiry_reminder_at IS DISTINCT FROM OLD.last_expiry_reminder_at THEN
+     OR NEW.last_expiry_reminder_at IS DISTINCT FROM OLD.last_expiry_reminder_at
+     OR NEW.bypass_contact_override IS DISTINCT FROM OLD.bypass_contact_override THEN
     RAISE EXCEPTION 'Not authorized to modify subscription or account status fields';
   END IF;
 
@@ -251,7 +254,7 @@ CREATE POLICY "Admins can delete technician"
 --   - يتيح للـ anon قراءة بيانات الصنايعية الموثّقين بدون GRANT على جدول technicians.
 --   - يضمن إخفاء id_card_path وكل الحسابات غير المؤهلة بشكل مطلق بغض النظر عن RLS.
 --   - أي تعديل على WHERE conditions هنا هو خط الدفاع الأول للخصوصية — لا تعدّله بدون مراجعة.
--- [Stage 1 Target: Migration 013] إضافة t.is_verified كعمود 18 بعد category_slug
+-- [Stage 1 Target: Migration 013 + Migration 023] إضافة t.is_verified (18) و is_contact_overridden (19) مع تغطية الأرقام عند التفعيل
 CREATE OR REPLACE VIEW public.public_technicians AS
 SELECT
   t.id,
@@ -260,8 +263,14 @@ SELECT
   c.name AS category_name,
   t.area_id,
   a.name AS area_name,
-  t.phone,
-  t.whatsapp,
+  CASE
+    WHEN ov.apply_override AND ov.picked_phone IS NOT NULL THEN ov.picked_phone
+    ELSE t.phone
+  END AS phone,
+  CASE
+    WHEN ov.apply_override AND ov.picked_phone IS NOT NULL THEN '2' || ov.picked_phone
+    ELSE t.whatsapp
+  END AS whatsapp,
   t.bio,
   t.avatar_url,
   t.created_at,
@@ -271,10 +280,38 @@ SELECT
   t.avg_rating,
   t.reviews_count,
   c.slug AS category_slug,
-  t.is_verified
+  t.is_verified,
+  ov.apply_override AS is_contact_overridden
 FROM public.technicians t
 JOIN public.categories c ON c.id = t.category_id AND c.is_active = true
 JOIN public.areas a ON a.id = t.area_id AND a.is_active = true
+CROSS JOIN (
+  SELECT
+    (
+      COALESCE(s_en.value = 'true'::jsonb, false)
+      AND s_num.value IS NOT NULL
+      AND jsonb_typeof(s_num.value) = 'array'
+      AND jsonb_array_length(s_num.value) > 0
+    ) AS is_override_active,
+    COALESCE(s_num.value, '[]'::jsonb) AS override_numbers,
+    CASE
+      WHEN s_num.value IS NOT NULL AND jsonb_typeof(s_num.value) = 'array'
+      THEN jsonb_array_length(s_num.value)
+      ELSE 0
+    END AS numbers_count
+  FROM (SELECT 1) AS _seed
+  LEFT JOIN public.app_settings s_en ON s_en.key = 'technician_contact_override_enabled'
+  LEFT JOIN public.app_settings s_num ON s_num.key = 'technician_contact_override_numbers'
+) cfg
+CROSS JOIN LATERAL (
+  SELECT
+    (cfg.is_override_active AND t.bypass_contact_override = false) AS apply_override,
+    CASE
+      WHEN cfg.is_override_active AND t.bypass_contact_override = false THEN
+        cfg.override_numbers ->> ((abs(hashtext(t.id::text)::bigint) % GREATEST(cfg.numbers_count, 1))::integer)
+      ELSE NULL
+    END AS picked_phone
+) ov
 WHERE t.verification_status = 'approved'
   AND t.is_active = true
   AND t.subscription_ends_at IS NOT NULL
@@ -1499,6 +1536,7 @@ CREATE POLICY "Technician creates own profile"
     AND is_active = true
     AND is_verified = false
     AND last_expiry_reminder_at IS NULL
+    AND bypass_contact_override = false
     AND avg_rating = 0
     AND reviews_count = 0
   );
@@ -2177,6 +2215,7 @@ AS $$
 DECLARE
   v_expected_secret text;
   v_today date;
+  v_is_contact_overridden boolean;
 BEGIN
   SELECT value
   INTO v_expected_secret
@@ -2197,11 +2236,17 @@ BEGIN
     RAISE EXCEPTION 'Invalid event type';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.public_technicians pt
-    WHERE pt.id = p_technician_id
-  ) THEN
+  SELECT pt.is_contact_overridden
+  INTO v_is_contact_overridden
+  FROM public.public_technicians pt
+  WHERE pt.id = p_technician_id;
+
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  IF p_event_type IN ('phone_click', 'whatsapp_click')
+     AND COALESCE(v_is_contact_overridden, false) = true THEN
     RETURN;
   END IF;
 
@@ -2515,7 +2560,7 @@ CREATE TABLE IF NOT EXISTS public.app_settings (
   group_name text NOT NULL CHECK (group_name IN ('contact', 'payment', 'subscriptions', 'general')),
   label_ar text NOT NULL,
   description_ar text,
-  value_type text NOT NULL CHECK (value_type IN ('string', 'number', 'boolean', 'phone')),
+  value_type text NOT NULL CHECK (value_type IN ('string', 'number', 'boolean', 'phone', 'phone_list')),
   is_public boolean NOT NULL DEFAULT false,
   sort_order integer NOT NULL DEFAULT 0,
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -2554,7 +2599,9 @@ VALUES
   ('admin_whatsapp', '"201019979315"'::jsonb, 'contact', 'رقم واتساب الإدارة (بالصيغة الدولية)', 'يُستخدم لبناء روابط واتساب المباشرة مثل 2010xxxxxxxx', 'phone', true, 2),
   ('vodafone_cash_number', '"01019979315"'::jsonb, 'payment', 'رقم محفظة فودافون كاش', 'يظهر للصنايعية في صفحة الدفع وتجديد الاشتراك', 'phone', true, 3),
   ('instapay_handle', '""'::jsonb, 'payment', 'حساب أو رابط إنستاباي (InstaPay)', 'عنوان الدفع الفوري الظاهر للصنايعية عند التحويل (اختياري)', 'string', true, 4),
-  ('expiring_soon_days', '5'::jsonb, 'subscriptions', 'أيام التنبيه قبل انتهاء الاشتراك', 'عدد الأيام قبل انتهاء الباقة لظهور تنبيه قرب الانتهاء', 'number', true, 5)
+  ('expiring_soon_days', '5'::jsonb, 'subscriptions', 'أيام التنبيه قبل انتهاء الاشتراك', 'عدد الأيام قبل انتهاء الباقة لظهور تنبيه قرب الانتهاء', 'number', true, 5),
+  ('technician_contact_override_enabled', 'false'::jsonb, 'contact', 'تحويل اتصالات الفنيين لأرقام الإدارة', 'عند التفعيل يتم استبدال أرقام الفنيين في الدليل العام بتوزيع عشوائي من الأرقام المضافة أدناه (باستثناء الفنيين المفعّل لهم الاستقبال المباشر)', 'boolean', false, 6),
+  ('technician_contact_override_numbers', '[]'::jsonb, 'contact', 'أرقام الإدارة البديلة للتواصل', 'قائمة مرنة من أرقام الموبايل المصرية (رقم أو أكثر) تتوزع تلقائياً على الفنيين عند تفعيل الميزة', 'phone_list', false, 7)
 ON CONFLICT (key) DO NOTHING;
 
 -- ============================================================
@@ -2789,3 +2836,231 @@ $$;
 
 REVOKE ALL ON FUNCTION public.admin_confirm_pending_auth_email(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_confirm_pending_auth_email(uuid) TO authenticated;
+
+-- ============================================================
+-- 19) توجيه اتصالات الفنيين لأرقام الإدارة + الاستثناء الفردي (Migration 023)
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.validate_contact_override_numbers(p_numbers jsonb)
+RETURNS boolean
+LANGUAGE plpgsql
+IMMUTABLE
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_len integer;
+  v_total integer;
+  v_valid integer;
+  v_distinct integer;
+BEGIN
+  IF p_numbers IS NULL OR jsonb_typeof(p_numbers) <> 'array' THEN
+    RETURN false;
+  END IF;
+
+  v_len := jsonb_array_length(p_numbers);
+  IF v_len < 0 OR v_len > 50 THEN
+    RETURN false;
+  END IF;
+
+  IF v_len = 0 THEN
+    RETURN true;
+  END IF;
+
+  SELECT
+    COUNT(*),
+    COUNT(*) FILTER (
+      WHERE jsonb_typeof(elem) = 'string'
+        AND (elem #>> '{}') ~ '^01[0125][0-9]{8}$'
+    ),
+    COUNT(DISTINCT (elem #>> '{}'))
+  INTO v_total, v_valid, v_distinct
+  FROM jsonb_array_elements(p_numbers) AS elem;
+
+  RETURN v_total = v_len AND v_valid = v_len AND v_distinct = v_len;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.validate_contact_override_numbers(jsonb) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.guard_contact_override_settings()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_numbers jsonb;
+  v_enabled jsonb;
+BEGIN
+  IF NEW.key NOT IN ('technician_contact_override_enabled', 'technician_contact_override_numbers') THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+     AND current_setting('app.allow_contact_override_update', true) IS DISTINCT FROM 'on' THEN
+    RAISE EXCEPTION 'Use admin_update_contact_override() to update contact override settings';
+  END IF;
+
+  IF NEW.key = 'technician_contact_override_enabled' THEN
+    IF NEW.value IS NULL OR jsonb_typeof(NEW.value) <> 'boolean' THEN
+      RAISE EXCEPTION 'technician_contact_override_enabled must be a JSON boolean';
+    END IF;
+
+    IF NEW.value = 'true'::jsonb THEN
+      SELECT s.value INTO v_numbers
+      FROM public.app_settings s
+      WHERE s.key = 'technician_contact_override_numbers';
+
+      IF v_numbers IS NULL OR jsonb_typeof(v_numbers) <> 'array' OR jsonb_array_length(v_numbers) < 1 THEN
+        RAISE EXCEPTION 'At least one valid phone number is required to enable contact override';
+      END IF;
+    END IF;
+  END IF;
+
+  IF NEW.key = 'technician_contact_override_numbers' THEN
+    IF NOT public.validate_contact_override_numbers(NEW.value) THEN
+      RAISE EXCEPTION 'Invalid contact override numbers list';
+    END IF;
+
+    IF jsonb_array_length(NEW.value) < 1 THEN
+      SELECT s.value INTO v_enabled
+      FROM public.app_settings s
+      WHERE s.key = 'technician_contact_override_enabled';
+
+      IF v_enabled = 'true'::jsonb THEN
+        RAISE EXCEPTION 'Cannot clear contact override numbers while contact override is enabled';
+      END IF;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.guard_contact_override_settings() FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER trg_guard_contact_override_settings
+  BEFORE INSERT OR UPDATE ON public.app_settings
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_contact_override_settings();
+
+CREATE OR REPLACE FUNCTION public.admin_update_contact_override(
+  p_enabled boolean,
+  p_numbers jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Forbidden: Admin access required';
+  END IF;
+
+  IF p_enabled IS NULL THEN
+    RAISE EXCEPTION 'Override enabled flag is required';
+  END IF;
+
+  IF NOT public.validate_contact_override_numbers(p_numbers) THEN
+    RAISE EXCEPTION 'Invalid contact override numbers list';
+  END IF;
+
+  IF p_enabled = true AND jsonb_array_length(p_numbers) < 1 THEN
+    RAISE EXCEPTION 'At least one valid phone number is required to enable contact override';
+  END IF;
+
+  PERFORM set_config('app.allow_contact_override_update', 'on', true);
+
+  IF p_enabled = true THEN
+    UPDATE public.app_settings SET value = p_numbers, updated_by = auth.uid(), updated_at = now()
+    WHERE key = 'technician_contact_override_numbers';
+    IF NOT FOUND THEN RAISE EXCEPTION 'Setting technician_contact_override_numbers not found'; END IF;
+
+    UPDATE public.app_settings SET value = to_jsonb(p_enabled), updated_by = auth.uid(), updated_at = now()
+    WHERE key = 'technician_contact_override_enabled';
+    IF NOT FOUND THEN RAISE EXCEPTION 'Setting technician_contact_override_enabled not found'; END IF;
+  ELSE
+    UPDATE public.app_settings SET value = to_jsonb(p_enabled), updated_by = auth.uid(), updated_at = now()
+    WHERE key = 'technician_contact_override_enabled';
+    IF NOT FOUND THEN RAISE EXCEPTION 'Setting technician_contact_override_enabled not found'; END IF;
+
+    UPDATE public.app_settings SET value = p_numbers, updated_by = auth.uid(), updated_at = now()
+    WHERE key = 'technician_contact_override_numbers';
+    IF NOT FOUND THEN RAISE EXCEPTION 'Setting technician_contact_override_numbers not found'; END IF;
+  END IF;
+
+  PERFORM set_config('app.allow_contact_override_update', 'off', true);
+
+  RETURN jsonb_build_object('enabled', p_enabled, 'numbers', p_numbers);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_update_contact_override(boolean, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_update_contact_override(boolean, jsonb) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_set_technician_contact_override(
+  p_technician_id uuid,
+  p_bypass_contact_override boolean
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_category_id uuid;
+  v_area_id uuid;
+  v_verification_status text;
+  v_is_active boolean;
+  v_subscription_ends_at timestamptz;
+  v_cat_slug text;
+  v_cat_active boolean;
+  v_area_active boolean;
+  v_is_publicly_visible boolean;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Forbidden: Admin access required';
+  END IF;
+
+  IF p_technician_id IS NULL OR p_bypass_contact_override IS NULL THEN
+    RAISE EXCEPTION 'Technician ID and bypass flag are required';
+  END IF;
+
+  SELECT t.category_id, t.area_id, t.verification_status, t.is_active, t.subscription_ends_at
+  INTO v_category_id, v_area_id, v_verification_status, v_is_active, v_subscription_ends_at
+  FROM public.technicians t
+  WHERE t.id = p_technician_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Technician not found';
+  END IF;
+
+  SELECT c.slug, c.is_active INTO v_cat_slug, v_cat_active FROM public.categories c WHERE c.id = v_category_id;
+  SELECT a.is_active INTO v_area_active FROM public.areas a WHERE a.id = v_area_id;
+
+  v_is_publicly_visible := (
+    v_verification_status = 'approved'
+    AND v_is_active = true
+    AND v_subscription_ends_at IS NOT NULL
+    AND v_subscription_ends_at > now()
+    AND COALESCE(v_cat_active, false) = true
+    AND COALESCE(v_area_active, false) = true
+  );
+
+  UPDATE public.technicians
+  SET bypass_contact_override = p_bypass_contact_override
+  WHERE id = p_technician_id;
+
+  RETURN jsonb_build_object(
+    'id', p_technician_id,
+    'bypass_contact_override', p_bypass_contact_override,
+    'category_slug', v_cat_slug,
+    'is_publicly_visible', v_is_publicly_visible
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_set_technician_contact_override(uuid, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_set_technician_contact_override(uuid, boolean) TO authenticated;
