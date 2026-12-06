@@ -4,12 +4,13 @@ import {
   Briefcase,
   Calendar,
   MapPin,
+  Phone,
   ShieldCheck,
   Star,
   UserCheck,
 } from "lucide-react";
 import { buildAvatarUrl } from "@/lib/storage";
-import { formatArabicDate } from "@/lib/utils";
+import { formatArabicDate, formatPhoneNumber } from "@/lib/utils";
 import { FavoriteButton } from "@/features/favorites";
 import {
   TechnicianReviewsSection,
@@ -17,6 +18,7 @@ import {
   type RatingBreakdownRow,
 } from "@/features/reviews";
 import type { PublicTechnician } from "../types";
+import { CopyPhoneButton } from "./CopyPhoneButton";
 import { TechnicianHeroImage } from "./TechnicianHeroImage";
 import { StickyProfileBar } from "./StickyProfileBar";
 import { ShareButtons } from "./ShareButtons";
@@ -45,6 +47,8 @@ export function TechnicianProfileView({
 }: TechnicianProfileViewProps) {
   const avatarSrc = buildAvatarUrl(technician.avatar_url);
   const joinedDate = formatArabicDate(technician.created_at);
+  const formattedPhone = formatPhoneNumber(technician.phone);
+  const isOverridden = technician.is_contact_overridden === true;
   const categoryUrl = categorySlug ? `/categories/${categorySlug}` : "/categories";
 
   return (
@@ -152,6 +156,30 @@ export function TechnicianProfileView({
         </div>
       </section>
 
+      {/* شريط رقم الهاتف والنسخ السريع للموبايل */}
+      <section
+        aria-label={isOverridden ? "رقم التواصل المعتمد" : "رقم الهاتف المباشر"}
+        className="lg:hidden flex items-center justify-between gap-3 rounded-[var(--radius-card)] border border-border bg-card px-4 py-3 shadow-[var(--card-shadow)]"
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <Phone className="size-4" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <span className="block text-xs font-medium text-muted-foreground">
+              {isOverridden ? "رقم التواصل المعتمد" : "رقم الهاتف المباشر"}
+            </span>
+            <bdi
+              className="font-mono text-base font-extrabold text-foreground tabular-nums"
+              dir="ltr"
+            >
+              {formattedPhone}
+            </bdi>
+          </div>
+        </div>
+        <CopyPhoneButton phone={technician.phone} size="sm" />
+      </section>
+
       {/* 3. سكشن «عن الصنايعي وشغله» */}
       <section
         aria-label="عن الصنايعي وشغله"
@@ -168,7 +196,9 @@ export function TechnicianProfileView({
 
       {/* 4. سكشن «بيانات اتصال معتمدة ومراجعة» */}
       <section
-        aria-label="بيانات اتصال معتمدة ومراجعة"
+        aria-label={
+          isOverridden ? "بيانات تواصل معتمدة ومراجعة" : "بيانات اتصال معتمدة ومراجعة"
+        }
         className="rounded-[var(--radius-card)] border border-border/80 bg-card/60 p-5 shadow-xs sm:p-6"
       >
         <div className="flex items-start gap-3.5">
@@ -177,10 +207,14 @@ export function TechnicianProfileView({
           </div>
           <div>
             <h2 className="text-sm sm:text-base font-bold text-foreground">
-              بيانات اتصال معتمدة ومراجعة
+              {isOverridden
+                ? "بيانات تواصل معتمدة ومراجعة"
+                : "بيانات اتصال معتمدة ومراجعة"}
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              تمت مراجعة أرقام الهاتف وبيانات الهوية لاعتماد الحساب في الدليل وضمان تواصل مباشر بدون أي وسيط أو عمولات في محافظة السويس.
+              {isOverridden
+                ? "تمت مراجعة بيانات الفني في الدليل، ويتم التنسيق والتواصل مجاناً عبر فريق خدمة عملاء دليل الصنايعية بالسويس بدون أي عمولات."
+                : "تمت مراجعة أرقام الهاتف وبيانات الهوية لاعتماد الحساب في الدليل وضمان تواصل مباشر بدون أي وسيط أو عمولات في محافظة السويس."}
             </p>
           </div>
         </div>
@@ -227,6 +261,9 @@ export function TechnicianProfileView({
         phone={technician.phone}
         whatsapp={technician.whatsapp}
         fullName={technician.full_name}
+        isContactOverridden={technician.is_contact_overridden}
+        categoryName={technician.category_name}
+        areaName={technician.area_name}
       />
     </div>
   );

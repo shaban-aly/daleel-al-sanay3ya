@@ -64,8 +64,8 @@ function fetchCategoryTechniciansCached(
   boundedLimit: number
 ): Promise<PublicTechnician[]> {
   const tags: string[] = slug
-    ? [CACHE_TAGS.category(slug)]
-    : [CACHE_TAGS.categories];
+    ? [CACHE_TAGS.category(slug), CACHE_TAGS.contactOverride]
+    : [CACHE_TAGS.categories, CACHE_TAGS.contactOverride];
 
   return cachedQuery(
     async (): Promise<PublicTechnician[]> =>

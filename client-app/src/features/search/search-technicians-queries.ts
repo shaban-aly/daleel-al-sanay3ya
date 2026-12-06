@@ -114,7 +114,12 @@ const fetchSearchTechniciansCached = cachedQuery(
     runSearchTechniciansQuery(category, area, sort, verifiedOnly, limit),
   ["search", "technicians"],
   {
-    tags: [CACHE_TAGS.categories, CACHE_TAGS.areas, CACHE_TAGS.homeFeatured],
+    tags: [
+      CACHE_TAGS.categories,
+      CACHE_TAGS.areas,
+      CACHE_TAGS.homeFeatured,
+      CACHE_TAGS.contactOverride,
+    ],
   }
 );
 

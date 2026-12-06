@@ -23,9 +23,6 @@ export const ADMIN_PHONE_NUMBER = "01019979315";
 // رقم الواتساب بالصيغة الدولية بدون '+'
 export const ADMIN_WHATSAPP_NUMBER = "201019979315";
 
-// عدد الأيام الافتراضي لتنبيه قرب انتهاء الاشتراك
-export const DEFAULT_EXPIRING_SOON_DAYS = 5;
-
 export interface AdminContactInfo {
   phone: string;
   whatsapp: string;

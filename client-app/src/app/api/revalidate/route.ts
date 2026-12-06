@@ -8,6 +8,7 @@ const ALLOWED_STATIC_TAGS = new Set([
   "taxonomy:areas",
   "home:featured",
   "settings:public",
+  "settings:contact-override",
 ]);
 
 /**
@@ -102,7 +103,11 @@ export async function POST(req: NextRequest) {
     for (const rawTag of tags) {
       const validTag = normalizeAndValidateTag(rawTag);
       if (validTag) {
-        if (validTag.startsWith("technician:")) {
+        if (
+          validTag.startsWith("technician:") ||
+          validTag === "settings:public" ||
+          validTag === "settings:contact-override"
+        ) {
           revalidateTag(validTag, { expire: 0 });
         } else {
           revalidateTag(validTag, "max");

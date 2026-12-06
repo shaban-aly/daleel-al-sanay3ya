@@ -4,7 +4,7 @@ import { isValidUuid, safeDecodeURIComponent } from "@/lib/utils";
 import type { PublicTechnician } from "./types";
 
 export const PUBLIC_TECHNICIAN_FIELDS =
-  "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count, category_slug, is_verified";
+  "id, full_name, category_id, category_name, area_id, area_name, phone, whatsapp, bio, avatar_url, created_at, category_technician_title, category_plural_title, category_short_name, avg_rating, reviews_count, category_slug, is_verified, is_contact_overridden";
 
 /**
  * جلب بيانات فني موثق محدد بالمعرف من الـ View المحمي public_technicians
@@ -37,7 +37,7 @@ export async function getPublicTechnicianById(
     },
     ["technicians", "by-id", id],
     {
-      tags: [CACHE_TAGS.technician(id)],
+      tags: [CACHE_TAGS.technician(id), CACHE_TAGS.contactOverride],
     }
   )();
 }
@@ -59,8 +59,12 @@ export async function getRelatedPublicTechnicians(
   const decodedSlug = categorySlug ? safeDecodeURIComponent(categorySlug) : "";
 
   const tags: string[] = decodedSlug
-    ? [CACHE_TAGS.category(decodedSlug)]
-    : [CACHE_TAGS.categories, CACHE_TAGS.homeFeatured];
+    ? [CACHE_TAGS.category(decodedSlug), CACHE_TAGS.contactOverride]
+    : [
+        CACHE_TAGS.categories,
+        CACHE_TAGS.homeFeatured,
+        CACHE_TAGS.contactOverride,
+      ];
 
   const fetchRelated = cachedQuery(
     async (): Promise<PublicTechnician[]> => {

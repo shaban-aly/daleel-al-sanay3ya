@@ -6,6 +6,7 @@ export const CACHE_TAGS = {
   areas: "taxonomy:areas",
   homeFeatured: "home:featured",
   publicSettings: "settings:public",
+  contactOverride: "settings:contact-override",
   category: (slug: string) => `category:${slug}`,
   technician: (id: string) => `technician:${id}`,
 } as const;

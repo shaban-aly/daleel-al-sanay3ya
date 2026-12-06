@@ -35,11 +35,18 @@ export function TechnicianCard({
   const colorVar = getCategoryColorVar(effectiveSortOrder ?? 0);
   const firstLetter = technician.full_name ? technician.full_name.trim().charAt(0) : "ص";
 
-  // روابط الاتصال والمراسلة المباشرة
+  const isOverridden = technician.is_contact_overridden === true;
+
+  // روابط الاتصال والمراسلة
   const { telLink, waLink } = buildTechnicianContactLinks(
     technician.phone,
     technician.whatsapp,
-    technician.full_name
+    technician.full_name,
+    {
+      isOverridden: technician.is_contact_overridden,
+      categoryName: technician.category_name,
+      areaName: technician.area_name,
+    }
   );
 
   const hasImage = Boolean(avatarSrc && !imageError);
@@ -184,9 +191,14 @@ export function TechnicianCard({
           <TrackedContactLink
             technicianId={technician.id}
             eventType="phone_click"
+            isContactOverridden={technician.is_contact_overridden}
             href={telLink}
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs sm:text-sm font-bold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
-            aria-label={`اتصال هاتفي بالفني ${technician.full_name}`}
+            aria-label={
+              isOverridden
+                ? `اتصال هاتفي بفريق الدليل لطلب الفني ${technician.full_name}`
+                : `اتصال هاتفي بالفني ${technician.full_name}`
+            }
           >
             <Phone className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>اتصال</span>
@@ -195,11 +207,16 @@ export function TechnicianCard({
           <TrackedContactLink
             technicianId={technician.id}
             eventType="whatsapp_click"
+            isContactOverridden={technician.is_contact_overridden}
             href={waLink}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-action px-3 py-2 text-xs sm:text-sm font-bold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
-            aria-label={`مراسلة الفني ${technician.full_name} عبر واتساب`}
+            aria-label={
+              isOverridden
+                ? `مراسلة فريق الدليل عبر واتساب لطلب الفني ${technician.full_name}`
+                : `مراسلة الفني ${technician.full_name} عبر واتساب`
+            }
           >
             <WhatsAppIcon className="size-4 shrink-0" aria-hidden="true" />
             <span>واتساب</span>

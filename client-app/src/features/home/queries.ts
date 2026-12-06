@@ -75,7 +75,7 @@ const fetchHomeFeaturedTechnicians = cachedQuery(
   },
   ["home", "featured-technicians"],
   {
-    tags: [CACHE_TAGS.homeFeatured],
+    tags: [CACHE_TAGS.homeFeatured, CACHE_TAGS.contactOverride],
   }
 );
 

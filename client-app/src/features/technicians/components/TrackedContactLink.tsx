@@ -7,6 +7,7 @@ export interface TrackedContactLinkProps
   extends AnchorHTMLAttributes<HTMLAnchorElement> {
   technicianId: string;
   eventType: "phone_click" | "whatsapp_click";
+  isContactOverridden?: boolean;
 }
 
 /**
@@ -15,12 +16,16 @@ export interface TrackedContactLinkProps
 export function TrackedContactLink({
   technicianId,
   eventType,
+  isContactOverridden,
   onClick,
   children,
   ...anchorProps
 }: TrackedContactLinkProps) {
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e);
+    if (isContactOverridden === true) {
+      return;
+    }
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("src") === "tech_preview") {

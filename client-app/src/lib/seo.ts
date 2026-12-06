@@ -104,10 +104,6 @@ export function buildTechnicianJsonLd(
   const siteUrl = getSiteUrl();
   const imageUrl = buildAvatarUrl(technician.avatar_url);
   const roleTitle = technician.category_technician_title || technician.category_name;
-  const sanitizedPhone = sanitizeEgyptianPhone(technician.phone);
-  const formattedTelephone = sanitizedPhone
-    ? `+2${sanitizedPhone}`
-    : technician.phone;
 
   const data: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -117,7 +113,6 @@ export function buildTechnicianJsonLd(
       technician.bio ||
       `${roleTitle} ${technician.is_verified ? "معتمد وموثق" : "معتمد"} في منطقة ${technician.area_name} بالسويس.`,
     url: `${siteUrl}/technicians/${technician.id}`,
-    telephone: formattedTelephone,
     areaServed: "محافظة السويس",
     address: {
       "@type": "PostalAddress",
@@ -127,6 +122,13 @@ export function buildTechnicianJsonLd(
       addressCountry: "EG",
     },
   };
+
+  if (!technician.is_contact_overridden) {
+    const sanitizedPhone = sanitizeEgyptianPhone(technician.phone);
+    data.telephone = sanitizedPhone
+      ? `+2${sanitizedPhone}`
+      : technician.phone;
+  }
 
   if (imageUrl) {
     data.image = imageUrl;

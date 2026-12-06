@@ -24,10 +24,16 @@ export function TechnicianContactCard({
   technician,
   className = "",
 }: TechnicianContactCardProps) {
+  const isOverridden = technician.is_contact_overridden === true;
   const { telLink, waLink } = buildTechnicianContactLinks(
     technician.phone,
     technician.whatsapp,
-    technician.full_name
+    technician.full_name,
+    {
+      isOverridden: technician.is_contact_overridden,
+      categoryName: technician.category_name,
+      areaName: technician.area_name,
+    }
   );
   const formattedPhone = formatPhoneNumber(technician.phone);
   const joinedDate = formatArabicDate(technician.created_at);
@@ -43,7 +49,11 @@ export function TechnicianContactCard({
             <span className="absolute inline-flex size-full animate-ping motion-reduce:animate-none rounded-full bg-action opacity-75" />
             <span className="relative inline-flex size-2 rounded-full bg-action" />
           </span>
-          <span>متاح للتواصل المباشر</span>
+          <span>
+            {isOverridden
+              ? "التواصل عبر خدمة عملاء الدليل"
+              : "متاح للتواصل المباشر"}
+          </span>
         </span>
 
         {technician.is_verified === true && (
@@ -54,10 +64,10 @@ export function TechnicianContactCard({
         )}
       </div>
 
-      {/* رقم الهاتف المباشر مع زر النسخ السريع */}
+      {/* رقم الهاتف مع زر النسخ السريع */}
       <div className="rounded-2xl border border-border/80 bg-background/60 p-3.5 text-center">
         <span className="block text-xs font-medium text-muted-foreground mb-1">
-          رقم الهاتف المباشر
+          {isOverridden ? "رقم التواصل المعتمد" : "رقم الهاتف المباشر"}
         </span>
         <div className="flex items-center justify-center gap-2">
           <bdi
@@ -70,27 +80,37 @@ export function TechnicianContactCard({
         </div>
       </div>
 
-      {/* أزرار الاتصال المباشر والواتساب */}
+      {/* أزرار الاتصال والواتساب */}
       <div className="flex flex-col gap-2.5">
         <TrackedContactLink
           technicianId={technician.id}
           eventType="phone_click"
+          isContactOverridden={technician.is_contact_overridden}
           href={telLink}
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm sm:text-base font-bold text-on-accent transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
-          aria-label={`اتصال هاتفي بالفني: ${formattedPhone}`}
+          aria-label={
+            isOverridden
+              ? `اتصال هاتفي بفريق الدليل بخصوص ${technician.full_name}: ${formattedPhone}`
+              : `اتصال هاتفي بالفني: ${formattedPhone}`
+          }
         >
           <Phone className="size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
-          <span>اتصال هاتفي مباشر</span>
+          <span>{isOverridden ? "اتصال هاتفي" : "اتصال هاتفي مباشر"}</span>
         </TrackedContactLink>
 
         <TrackedContactLink
           technicianId={technician.id}
           eventType="whatsapp_click"
+          isContactOverridden={technician.is_contact_overridden}
           href={waLink}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-action px-4 py-3 text-sm sm:text-base font-bold text-on-action transition-all duration-150 hover:opacity-90 active:scale-[0.98] select-none text-center shadow-xs"
-          aria-label={`مراسلة الفني ${technician.full_name} عبر واتساب`}
+          aria-label={
+            isOverridden
+              ? `مراسلة فريق الدليل عبر واتساب بخصوص الفني ${technician.full_name}`
+              : `مراسلة الفني ${technician.full_name} عبر واتساب`
+          }
         >
           <WhatsAppIcon className="size-5 shrink-0" aria-hidden="true" />
           <span>مراسلة عبر واتساب</span>
@@ -102,7 +122,9 @@ export function TechnicianContactCard({
       {/* نص الطمأنينة وأزرار المشاركة */}
       <div className="border-t border-border/80 pt-3 flex flex-col gap-3">
         <p className="text-center text-xs text-muted-foreground leading-tight">
-          اتصال وتواصل مجاني 100% — بدون وسيط أو عمولة
+          {isOverridden
+            ? "تنسيق مجاني عبر إدارة الدليل — بدون أي عمولة"
+            : "اتصال وتواصل مجاني 100% — بدون وسيط أو عمولة"}
         </p>
         {joinedDate && (
           <p className="text-center text-xs text-muted-foreground">

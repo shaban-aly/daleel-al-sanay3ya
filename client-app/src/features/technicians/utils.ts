@@ -5,17 +5,33 @@ export interface TechnicianContactLinks {
   waLink: string;
 }
 
+export interface BuildTechnicianContactLinksOptions {
+  isOverridden?: boolean;
+  categoryName?: string | null;
+  areaName?: string | null;
+}
+
 /**
- * بناء روابط الاتصال والواتساب المباشر للصنايعي برسالة ترحيب موحدة
+ * بناء روابط الاتصال والواتساب للصنايعي برسالة ترحيب مناسبة أو سياقية عند تفعيل تواصل خدمة العملاء
  */
 export function buildTechnicianContactLinks(
   phone: string,
   whatsapp: string,
-  name: string
+  name: string,
+  options?: BuildTechnicianContactLinksOptions
 ): TechnicianContactLinks {
   const cleanName = name.trim();
-  const greeting = cleanName ? `يا أستاذ: ${cleanName}` : "يا أستاذ";
-  const waMessage = `السلام عليكم ${greeting}، شفت رقمك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
+  let waMessage: string;
+
+  if (options?.isOverridden === true) {
+    const contextPart = [options.categoryName?.trim(), options.areaName?.trim()]
+      .filter((part): part is string => Boolean(part))
+      .join(" — ");
+    waMessage = `السلام عليكم، أستفسر عن ${cleanName ? `الفني: ${cleanName}` : "فني"}${contextPart ? ` (${contextPart})` : ""} عبر دليل الصنايعية.`;
+  } else {
+    const greeting = cleanName ? `يا أستاذ: ${cleanName}` : "يا أستاذ";
+    waMessage = `السلام عليكم ${greeting}، شفت رقمك على دليل الصنايعية ومحتاج استفسر عن شغل.`;
+  }
 
   return {
     telLink: formatTelUrl(phone),

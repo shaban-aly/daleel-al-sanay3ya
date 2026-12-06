@@ -17,6 +17,7 @@ export interface PublicTechnician {
   reviews_count: number;
   category_slug?: string | null;
   is_verified: boolean;
+  is_contact_overridden?: boolean;
 }
 
 export interface TechnicianCardProps {
