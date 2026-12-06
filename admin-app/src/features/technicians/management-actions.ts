@@ -26,7 +26,7 @@ const MAX_FULL_NAME_LENGTH = 100;
 const MAX_BIO_LENGTH = 1000;
 
 const AVATAR_PATH_REGEX =
-  /^(admin-managed\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-zA-Z0-9._-]+)\.(jpg|jpeg|png|webp)$/i;
+  /^(admin-managed\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|technicians\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-zA-Z0-9._-]+)\.(jpg|jpeg|png|webp)$/i;
 
 const MIME_TO_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -44,15 +44,18 @@ interface ValidatedTechnicianFields {
   safeAvatarUrl: string | null;
 }
 
-function validateTechnicianFields(input: {
-  fullName: unknown;
-  categoryId: unknown;
-  areaId: unknown;
-  phone: unknown;
-  whatsapp: unknown;
-  bio?: unknown;
-  avatarUrl?: unknown;
-}):
+function validateTechnicianFields(
+  input: {
+    fullName: unknown;
+    categoryId: unknown;
+    areaId: unknown;
+    phone: unknown;
+    whatsapp: unknown;
+    bio?: unknown;
+    avatarUrl?: unknown;
+  },
+  existingAvatarPath?: string | null
+):
   | { ok: true; data: ValidatedTechnicianFields }
   | { ok: false; error: string } {
   const fullName =
@@ -111,7 +114,12 @@ function validateTechnicianFields(input: {
     typeof input.avatarUrl === "string" ? input.avatarUrl.trim() : "";
   if (trimmedAvatar) {
     const sanitized = sanitizeStoragePath(trimmedAvatar);
-    if (!sanitized || !AVATAR_PATH_REGEX.test(sanitized)) {
+    const isUnchangedExisting =
+      Boolean(existingAvatarPath) && sanitized === existingAvatarPath;
+    if (
+      !sanitized ||
+      (!AVATAR_PATH_REGEX.test(sanitized) && !isUnchangedExisting)
+    ) {
       return { ok: false, error: "مسار الصورة الشخصية غير صالح" };
     }
     safeAvatarUrl = sanitized;
@@ -462,7 +470,7 @@ export async function updateTechnicianByAdminAction(
 
     const existingAvatarPath = sanitizeStoragePath(existing.avatar_url);
 
-    const validated = validateTechnicianFields(input);
+    const validated = validateTechnicianFields(input, existingAvatarPath);
     if (!validated.ok) {
       await cleanupUnreferencedAdminAvatar(
         access.supabase,
