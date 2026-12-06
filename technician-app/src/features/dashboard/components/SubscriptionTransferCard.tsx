@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Copy, CreditCard, Wallet } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui";
 import {
-  ADMIN_PHONE_NUMBER,
   ADMIN_WHATSAPP_NUMBER,
   INSTAPAY_HANDLE,
   VODAFONE_CASH_NUMBER,
@@ -19,7 +18,6 @@ export interface SubscriptionTransferCardProps {
   vodafoneCashNumber?: string;
   instapayHandle?: string;
   adminWhatsapp?: string;
-  adminPhone?: string;
 }
 
 export function SubscriptionTransferCard({
@@ -28,9 +26,7 @@ export function SubscriptionTransferCard({
   vodafoneCashNumber = VODAFONE_CASH_NUMBER,
   instapayHandle = INSTAPAY_HANDLE,
   adminWhatsapp = ADMIN_WHATSAPP_NUMBER,
-  adminPhone: _adminPhone = ADMIN_PHONE_NUMBER,
 }: SubscriptionTransferCardProps) {
-  void _adminPhone;
   const [copiedField, setCopiedField] = useState<"vf" | "ip" | null>(null);
   const [copyError, setCopyError] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

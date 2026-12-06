@@ -2,38 +2,45 @@ import Link from "next/link";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 import { formatMetricNumber } from "@/lib/utils";
 
-const FAQ_ITEMS = [
-  {
-    question: `هل لازم أدفع ${formatMetricNumber(500)} جنيه دلوقتي؟`,
-    answer:
-      "لا تماماً. التسجيل ومراجعة وجه البطاقة مجاناً — لا تدفع أي مبلغ إلا بعد موافقة الإدارة على حسابك. بعد الاعتماد تختار الباقة المناسبة وتحوّل المبلغ عبر فودافون كاش أو إنستاباي للظهور في الدليل.",
-  },
-  {
-    question: "هل فيه عمولة على الشغل؟",
-    answer:
-      "عمولة المنصة 0% نهائياً. العميل بيتواصل معاك مباشرة على رقم تليفونك أو الواتساب، والاتفاق والمحاسبة بينك وبين العميل بالكامل بدون أي وسطاء.",
-  },
-  {
-    question: "ليه صورة البطاقة ومين بيشوفها؟",
-    answer:
-      "صورة وجه البطاقة بتتطلب مرة واحدة وقت التسجيل لتأكيد الهوية الحقيقية ومنع الحسابات الوهمية. الصورة مشفرة ومقفولة للإدارة فقط ومستحيل تظهر للعملاء أو لأي شخص.",
-  },
-  {
-    question: "إزاي أفعّل أو أجدد اشتراكي؟",
-    answer:
-      "من داخل لوحة التحكم بعد اعتماد حسابك بتختار الباقة المناسبة لك (تبدأ من شهر أو 3 شهور أو 6 شهور أو سنة)، تحوّل المبلغ عبر فودافون كاش أو إنستاباي، وترفع صورة الإيصال عشان يتفعل أو يتمدد اشتراكك.",
-  },
-  {
-    question: "نسيت إيميلي أو واجهتني مشكلة؟",
-    answer:
-      "لو نسيت كلمة المرور تقدر تعيد تعيينها بسهولة من صفحة تسجيل الدخول. ولو نسيت الإيميل أو احتجت أي مساعدة، تواصل معانا مباشرة عبر زر واتساب الإدارة أسفل الصفحة.",
-  },
-] as const;
+export interface LandingFaqAndCtaProps {
+  startingPrice?: number;
+}
+
+function buildFaqItems(startingPrice: number) {
+  return [
+    {
+      question: `هل لازم أدفع ${formatMetricNumber(startingPrice)} جنيه دلوقتي؟`,
+      answer:
+        "لا تماماً. التسجيل ومراجعة وجه البطاقة مجاناً — لا تدفع أي مبلغ إلا بعد موافقة الإدارة على حسابك. بعد الاعتماد تختار الباقة المناسبة وتحوّل المبلغ عبر فودافون كاش أو إنستاباي للظهور في الدليل.",
+    },
+    {
+      question: "هل فيه عمولة على الشغل؟",
+      answer:
+        "عمولة المنصة 0% نهائياً. العميل بيتواصل معاك مباشرة على رقم تليفونك أو الواتساب، والاتفاق والمحاسبة بينك وبين العميل بالكامل بدون أي وسطاء.",
+    },
+    {
+      question: "ليه صورة البطاقة ومين بيشوفها؟",
+      answer:
+        "صورة وجه البطاقة بتتطلب مرة واحدة وقت التسجيل لتأكيد الهوية الحقيقية ومنع الحسابات الوهمية. الصورة مشفرة ومقفولة للإدارة فقط ومستحيل تظهر للعملاء أو لأي شخص.",
+    },
+    {
+      question: "إزاي أفعّل أو أجدد اشتراكي؟",
+      answer:
+        "من داخل لوحة التحكم بعد اعتماد حسابك بتختار الباقة المناسبة لك (تبدأ من شهر أو 3 شهور أو 6 شهور أو سنة)، تحوّل المبلغ عبر فودافون كاش أو إنستاباي، وترفع صورة الإيصال عشان يتفعل أو يتمدد اشتراكك.",
+    },
+    {
+      question: "نسيت إيميلي أو واجهتني مشكلة؟",
+      answer:
+        "لو نسيت كلمة المرور تقدر تعيد تعيينها بسهولة من صفحة تسجيل الدخول. ولو نسيت الإيميل أو احتجت أي مساعدة، تواصل معانا مباشرة عبر زر واتساب الإدارة أسفل الصفحة.",
+    },
+  ] as const;
+}
 
 /**
  * قسم الأسئلة الشائعة وشريط التحويل النهائي قبل الفوتر
  */
-export function LandingFaqAndCta() {
+export function LandingFaqAndCta({ startingPrice = 500 }: LandingFaqAndCtaProps) {
+  const faqItems = buildFaqItems(startingPrice);
   return (
     <>
       <section
@@ -55,7 +62,7 @@ export function LandingFaqAndCta() {
           </div>
 
           <div className="rounded-card border border-border bg-card divide-y divide-border overflow-hidden">
-            {FAQ_ITEMS.map((item) => (
+            {faqItems.map((item) => (
               <details key={item.question} className="group">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-start text-sm sm:text-base font-bold text-foreground select-none transition-colors hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
                   <span>{item.question}</span>

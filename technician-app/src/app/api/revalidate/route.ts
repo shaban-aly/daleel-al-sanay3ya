@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     for (const rawTag of tags) {
       const validTag = normalizeAndValidateTag(rawTag);
       if (validTag) {
-        revalidateTag(validTag, "max");
+        revalidateTag(validTag, { expire: 0 });
         revalidatedTags.push(validTag);
       } else {
         rejectedTags.push(String(rawTag));

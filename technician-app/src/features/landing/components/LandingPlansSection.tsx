@@ -5,12 +5,22 @@ import type { PublicSubscriptionPlan } from "../types";
 
 interface LandingPlansSectionProps {
   plans: PublicSubscriptionPlan[];
+  startingPrice?: number;
 }
 
 /**
  * قسم الباقات والأسعار مع توضيح أن الدفع يبدأ فقط بعد اعتماد الإدارة
  */
-export function LandingPlansSection({ plans }: LandingPlansSectionProps) {
+export function LandingPlansSection({
+  plans,
+  startingPrice,
+}: LandingPlansSectionProps) {
+  const positivePrices = plans
+    .map((plan) => plan.price_egp)
+    .filter((price) => Number.isFinite(price) && price > 0);
+  const resolvedStartingPrice =
+    startingPrice ?? (positivePrices.length > 0 ? Math.min(...positivePrices) : 500);
+
   const baseDailyRate = plans.reduce((maxRate, plan) => {
     if (plan.duration_days <= 0) return maxRate;
     return Math.max(maxRate, plan.price_egp / plan.duration_days);
@@ -43,9 +53,9 @@ export function LandingPlansSection({ plans }: LandingPlansSectionProps) {
           <p className="text-sm sm:text-base font-bold text-foreground leading-relaxed">
             لا توجد أي رسوم عند إنشاء الحساب؛ تبدأ باقات الظهور في الدليل من{" "}
             <span dir="ltr" className="tabular-nums text-accent-text">
-              {formatMetricNumber(500)}
+              {formatMetricNumber(resolvedStartingPrice)}
             </span>{" "}
-            ج.م / شهر بعد مراجعة وجه البطاقة واعتماد الإدارة.
+            ج.م بعد مراجعة وجه البطاقة واعتماد الإدارة.
           </p>
         </div>
 

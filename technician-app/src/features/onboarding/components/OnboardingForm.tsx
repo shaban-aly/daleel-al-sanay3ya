@@ -18,6 +18,7 @@ export interface OnboardingFormProps {
   categories: OnboardingCategoryOption[];
   areas: OnboardingAreaOption[];
   defaultName?: string;
+  adminWhatsapp?: string;
 }
 
 const initialState: OnboardingActionState = {};
@@ -25,7 +26,7 @@ const BIO_MAX = 500;
 const UPLOAD_CONNECTION_ERROR =
   "حدث خطأ في الاتصال أثناء رفع الصورة، يرجى التأكد من الإنترنت والمحاولة مرة أخرى";
 
-export function OnboardingForm({ categories, areas, defaultName = "" }: OnboardingFormProps) {
+export function OnboardingForm({ categories, areas, defaultName = "", adminWhatsapp }: OnboardingFormProps) {
   const [state, formAction, isPending] = useActionState(
     async (prevState: OnboardingActionState, formData: FormData) => {
       try {
@@ -291,7 +292,7 @@ export function OnboardingForm({ categories, areas, defaultName = "" }: Onboardi
       </div>
 
       <div className="lg:col-span-5">
-        <OnboardingGuideAside />
+        <OnboardingGuideAside adminWhatsapp={adminWhatsapp} />
       </div>
     </div>
   );

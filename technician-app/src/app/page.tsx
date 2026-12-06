@@ -42,6 +42,11 @@ export default async function TechnicianLandingPage() {
   }
 
   const clientAppUrl = getClientAppUrl();
+  const positivePlanPrices = plans
+    .map((plan) => plan.price_egp)
+    .filter((price) => Number.isFinite(price) && price > 0);
+  const startingPrice =
+    positivePlanPrices.length > 0 ? Math.min(...positivePlanPrices) : 500;
 
   return (
     <>
@@ -52,8 +57,8 @@ export default async function TechnicianLandingPage() {
       <LandingHero clientAppUrl={clientAppUrl} />
       <LandingBenefitsAndPrivacy />
       <LandingHowItWorks />
-      <LandingPlansSection plans={plans} />
-      <LandingFaqAndCta />
+      <LandingPlansSection plans={plans} startingPrice={startingPrice} />
+      <LandingFaqAndCta startingPrice={startingPrice} />
     </>
   );
 }

@@ -28,7 +28,6 @@ export interface SubscriptionPlansSectionProps {
   vodafoneCashNumber?: string;
   instapayHandle?: string;
   adminWhatsapp?: string;
-  adminPhone?: string;
 }
 
 export function SubscriptionPlansSection({
@@ -44,7 +43,6 @@ export function SubscriptionPlansSection({
   vodafoneCashNumber,
   instapayHandle,
   adminWhatsapp,
-  adminPhone,
 }: SubscriptionPlansSectionProps) {
   const [selectedPlanCode, setSelectedPlanCode] = useState<PlanCode>(
     plans[0]?.code ?? "1m"
@@ -214,7 +212,6 @@ export function SubscriptionPlansSection({
             vodafoneCashNumber={vodafoneCashNumber}
             instapayHandle={instapayHandle}
             adminWhatsapp={adminWhatsapp}
-            adminPhone={adminPhone}
           />
           <ReceiptUploadForm
             selectedPlan={selectedPlan}

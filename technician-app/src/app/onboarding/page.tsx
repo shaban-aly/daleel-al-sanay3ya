@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AlertCircle } from "lucide-react";
 import { Card } from "@/components/ui";
+import { getPublicAppSettings } from "@/lib/settings";
 import {
   RoleConflictCard,
   requireUnboardedTechnician,
@@ -47,7 +48,10 @@ export default async function OnboardingPage() {
     );
   }
 
-  const options = await getOnboardingFormOptions(guard.supabase);
+  const [options, publicSettings] = await Promise.all([
+    getOnboardingFormOptions(guard.supabase),
+    getPublicAppSettings(),
+  ]);
   const metadataName =
     typeof guard.user.user_metadata?.full_name === "string"
       ? guard.user.user_metadata.full_name
@@ -69,6 +73,7 @@ export default async function OnboardingPage() {
         categories={options.categories}
         areas={options.areas}
         defaultName={metadataName}
+        adminWhatsapp={publicSettings.adminWhatsapp}
       />
     </div>
   );

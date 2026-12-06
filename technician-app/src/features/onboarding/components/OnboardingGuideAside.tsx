@@ -1,6 +1,6 @@
 import { CheckCircle2, Camera, Clock, Globe, HelpCircle, Wallet } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui";
-import { getAdminContact } from "@/lib/constants";
+import { ADMIN_WHATSAPP_NUMBER } from "@/lib/constants";
 import { formatEgyptianWhatsAppUrl } from "@/lib/utils";
 import { IdCardPrivacyNotice } from "./IdCardPrivacyNotice";
 
@@ -34,13 +34,20 @@ const PHOTO_TIPS = [
   "تُقبل صور JPG و PNG و WebP وتُضغط تلقائياً على جهازك.",
 ];
 
-export function OnboardingGuideAside() {
-  const adminContact = getAdminContact();
+export interface OnboardingGuideAsideProps {
+  adminWhatsapp?: string;
+}
+
+const ONBOARDING_WHATSAPP_MESSAGE =
+  "السلام عليكم، أحتاج مساعدة في إكمال بيانات التسجيل ببوابة الصنايعية.";
+
+export function OnboardingGuideAside({
+  adminWhatsapp = ADMIN_WHATSAPP_NUMBER,
+}: OnboardingGuideAsideProps) {
+  const whatsappTarget = adminWhatsapp?.trim() || ADMIN_WHATSAPP_NUMBER;
   const supportWhatsappUrl =
-    formatEgyptianWhatsAppUrl(
-      adminContact.whatsapp,
-      "السلام عليكم، أحتاج مساعدة في إكمال بيانات التسجيل ببوابة الصنايعية."
-    ) || adminContact.whatsappLink;
+    formatEgyptianWhatsAppUrl(whatsappTarget, ONBOARDING_WHATSAPP_MESSAGE) ||
+    formatEgyptianWhatsAppUrl(ADMIN_WHATSAPP_NUMBER, ONBOARDING_WHATSAPP_MESSAGE);
 
   return (
     <aside

@@ -102,7 +102,6 @@ export function DashboardView({
                 vodafoneCashNumber={publicSettings?.vodafoneCashNumber}
                 instapayHandle={publicSettings?.instapayHandle}
                 adminWhatsapp={publicSettings?.adminWhatsapp}
-                adminPhone={publicSettings?.adminPhone}
               />
             )}
 
